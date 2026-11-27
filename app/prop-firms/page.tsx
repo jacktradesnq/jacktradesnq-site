@@ -17,7 +17,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { BackBar, CSS, META, SiteFooter, money, useBodyBackground } from './shared';
 import { FAMILIES, type Family, type FirmView } from './firm-view';
-import { EXTRA_PROMO_ENDS, futuresFirms } from './futures';
+import { EXTRA_PROMO_ENDS, dealPlans, futuresFirms } from './futures';
+import { BEST_DEALS_CSS, BestDealsPanel, DealsTicker, type Deal } from './BestDeals';
+import { rankDeals } from '@/lib/best-deals.mjs';
 import { PERPS_PROMO, PERPS_PROMO_FIRM_ID, PROMO_ENDS_MS, perpsFirms, usePromoLive } from './perps';
 import { usePromoClock } from './promo-clock';
 import { FirmLogo, PromoClock } from './FirmTable';
@@ -32,12 +34,15 @@ import { ComparePanel } from './compare/ComparePanel';
 // A fourth, the comparator (Angelo, 01/11/2026: 4th button, « Prop compare pour qu'ils
 // comprennent on compare quoi »); #compare=<firm-id> opens it on one firm.
 // Neither is a firm family: each opens its own panel instead of firm cards.
-type Tab = Family | 'trade-copier' | 'compare';
+// A fifth, the discounted plans ranked (Angelo, 27/11/2026: « un coin best deals »), #best-deals.
+type Tab = Family | 'trade-copier' | 'compare' | 'best-deals';
 const TABS: { id: Tab; label: string }[] = [
   ...FAMILIES,
   { id: 'trade-copier', label: 'Trade copier' },
   { id: 'compare', label: 'Prop compare' },
+  { id: 'best-deals', label: 'Best deals' },
 ];
+const DEALS_SHOWN = 10;
 const COMPARE_FIRM = /^compare=([a-z0-9-]+)$/;
 
 const byName = (a: FirmView, b: FirmView) => a.name.localeCompare(b.name, 'en');
@@ -54,6 +59,7 @@ export default function PropFirms() {
     }),
     [futuresAt, promoLive],
   );
+  const deals = useMemo<Deal[]>(() => rankDeals(dealPlans(futuresAt), DEALS_SHOWN), [futuresAt]);
 
   const [family, setFamily] = useState<Tab>('futures');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -131,7 +137,8 @@ export default function PropFirms() {
 
   const isCopier = family === 'trade-copier';
   const isCompare = family === 'compare';
-  const firms = isCopier || isCompare ? [] : firmsBy[family];
+  const isDeals = family === 'best-deals';
+  const firms = isCopier || isCompare || isDeals ? [] : firmsBy[family];
   const shownFirms = firms.filter((f) => firmMatches(f.name, query));
   const open = firms.find((f) => f.id === openId) ?? null;
 
@@ -148,6 +155,9 @@ export default function PropFirms() {
       <style>{CSS}</style>
       <style>{FAMILY_CSS}</style>
       <style>{TRADE_COPIER_CSS}</style>
+      <style>{BEST_DEALS_CSS}</style>
+
+      <DealsTicker deals={deals} />
 
       <main>
         <section className="hero">
@@ -189,6 +199,8 @@ export default function PropFirms() {
               <TradeCopierPanel />
             ) : isCompare ? (
               <ComparePanel firm={compareFirm} onFirmChange={compareOn} />
+            ) : isDeals ? (
+              <BestDealsPanel deals={deals} />
             ) : (
             <>
             <FirmSearch value={query} onChange={search} names={[...firmsBy.futures, ...firmsBy.perps].map((f) => f.name)} />

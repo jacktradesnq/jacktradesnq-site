@@ -14,6 +14,7 @@ import rawExtra from '@/public/data/compare-extra-firms.json';
 import { goHref } from '@/lib/go-links';
 import { firstNumber } from '@/lib/compare-order.mjs';
 import { firmAt, promoEnds } from '@/lib/promo-ends.mjs';
+import { hasConsistency } from '@/lib/best-deals.mjs';
 import { money, sizeLabel } from './shared';
 import {
   cellVal, cheapest, humanDate, pillValue, textVal,
@@ -652,6 +653,54 @@ export function futuresFirms(at: number): FirmView[] {
       return firmView(firm, rowsOf(firm, link), link, true);
     }),
   ];
+}
+
+// What the « Best deals » ranking reads (lib/best-deals.mjs), one per plan of a partner futures firm
+// at time `at` (the promo clock): the price paid with his code, the list price, the rules the score
+// is made of, and the plan's comparator row for its link and code. A firm whose prices were not read
+// at the last daily sync is left out, a deal at a stale price being worse than no deal. Lucid, not a
+// partner, is out (Angelo, 23/11/2026, on his deals: « les propfirms où on est affilié »).
+export type DealPlan = {
+  row: CompareRow;
+  firmName: string;
+  size: number;
+  price: number;
+  was: number | null;
+  drawdown: number;
+  target: number | null;
+  activationFee: number;
+  consistency: boolean;
+  dailyLoss: boolean;
+};
+export function dealPlans(at: number): DealPlan[] {
+  const firms: { firm: Firm; link: Link }[] = [
+    ...DATA.firms.filter((f) => !f.stale && f.lastChecked === DATA.generatedAt).map((f) => ({ firm: f, link: partnerLink(f) })),
+    ...EXTRA_ONLY.filter((f) => f.affiliate)
+      .map((f) => firmAt(f, at))
+      .filter((f) => !f.stale)
+      .map((f) => ({ firm: f, link: extraLink(f) })),
+  ];
+  return firms.flatMap(({ firm, link }) => {
+    // rowsOf walks programs then plans in this same order.
+    const rows = rowsOf(firm, link);
+    return firm.programs
+      .flatMap((pr) => pr.plans)
+      .map((plan, i) => {
+        const p = effectivePrice(firm, plan);
+        return {
+          row: rows[i],
+          firmName: firm.name,
+          size: plan.size,
+          price: p.now,
+          was: p.was,
+          drawdown: plan.maxDrawdown,
+          target: plan.profitTarget,
+          activationFee: plan.activationFee ?? 0,
+          consistency: hasConsistency(plan.consistency),
+          dailyLoss: (plan.dailyLoss ?? 0) > 0,
+        };
+      });
+  });
 }
 
 // Partners and the extra firms, one row per plan, at time `at` (the promo clock). A firm in

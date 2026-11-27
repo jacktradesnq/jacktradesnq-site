@@ -28,6 +28,8 @@ export const FAMILY_CSS = `
 @media (max-width: 560px){
   .jtnq-cmp .fam-tabs{ display: grid; grid-template-columns: 1fr 1fr; border-radius: 24px; width: 100%; max-width: 400px; }
   .jtnq-cmp .fam-tab{ padding: 12px 8px; }
+  /* Five tabs since « Best deals » (27/11/2026): the last one takes the whole third row. */
+  .jtnq-cmp .fam-tab:last-child:nth-child(odd){ grid-column: 1 / -1; }
 }
 .jtnq-cmp .fam-tab:hover{ color: var(--c-accent); }
 .jtnq-cmp .fam-tab.active{ color: var(--c-bg); background: var(--c-accent); }
