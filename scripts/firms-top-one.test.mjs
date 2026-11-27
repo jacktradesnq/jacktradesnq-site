@@ -22,12 +22,12 @@ const PAGE = MENU + HTML; // la page avec ses boutons d'onglets
 const BLOCK = JSON.parse(fs.readFileSync(new URL('./lib/firms/fixtures/topone-firm-2026-11-23.json', import.meta.url), 'utf8'));
 const CARDS = readTopOne(HTML);
 
-// La phrase de l'option Intraday d'Elite Access dans la note, par taille, lue sur la page du 23/11.
-const INTRADAY = {
-  25000: 'Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $90 (was $139); with No DLL: activation fee $144 (was $222).',
-  50000: 'Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $123 (was $189); with No DLL: activation fee $196 (was $302).',
-  100000: 'Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $168 (was $259); with No DLL: activation fee $269 (was $414).',
-  150000: 'Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $233 (was $359); with No DLL: activation fee $373 (was $574).',
+// Les options No DLL et Intraday d'Elite Access dans la note, par taille, lues sur la page du 23/11.
+const OPTIONS = {
+  25000: 'Funded Daily Loss Limit No DLL: activation fee $167 (was $222). Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $90 (was $139); with No DLL: activation fee $144 (was $222).',
+  50000: 'Funded Daily Loss Limit No DLL: activation fee $227 (was $302). Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $123 (was $189); with No DLL: activation fee $196 (was $302).',
+  100000: 'Funded Daily Loss Limit No DLL: activation fee $311 (was $414). Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $168 (was $259); with No DLL: activation fee $269 (was $414).',
+  150000: 'Funded Daily Loss Limit No DLL: activation fee $431 (was $574). Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $233 (was $359); with No DLL: activation fee $373 (was $574).',
 };
 
 /** Le bloc du site apres la synchro quotidienne sur cette page : { firm, changes }. */
@@ -88,7 +88,8 @@ test('Elite Access tel que le visiteur le voit : le script de la page applique',
     },
     toggles: {
       dllPanes: ['Elite Access'], intradayDiscount: 0.35, roundIntraday: true, nodllMarkup: 0.6,
-      ddLabel: 'Funded Drawdown Mode', ddIntraday: 'Intraday', dllOff: 'No DLL',
+      ddLabel: 'Funded Drawdown Mode', ddIntraday: 'Intraday', dllLabel: 'Daily Loss Limit',
+      dllLabelByPane: { 'Elite Access': 'Funded Daily Loss Limit' }, dllOff: 'No DLL',
     },
   });
   const ea = CARDS.find((c) => c.programName === 'Elite Access' && c.size === 25000);
@@ -147,13 +148,14 @@ test('les interrupteurs d’Elite Access : chaque position a l’activation fee 
   assert.ok(CARDS.filter((c) => c.programName !== 'Elite Access').every((c) => c.variants == null));
 });
 
-test('sans les reglages de l’interrupteur Intraday, la note n’en dit rien et les prix restent lus', async () => {
+test('sans les reglages de l’interrupteur Intraday, la note n’en dit rien, l’option No DLL reste', async () => {
   const html = HTML.replace(/var INTRADAY_DISCOUNT\s*=\s*[^;]+;/, '');
   const ea = readTopOne(html).find((c) => c.programName === 'Elite Access' && c.size === 25000);
   assert.equal(ea.variants.intraday, undefined);
   assert.equal(ea.variants.nodll.activationFee, 167);
   const { firm } = await sync(html);
-  assert.equal(planOf(firm, 'Elite Access', 25000).note, 'Reset fee $35. Activation fee $104 (was $139). Profit Target $1,000 (was $1,500). Max 20 accounts (was 10).');
+  assert.equal(planOf(firm, 'Elite Access', 25000).note,
+    'Reset fee $35. Activation fee $104 (was $139). Profit Target $1,000 (was $1,500). Max 20 accounts (was 10). Funded Daily Loss Limit No DLL: activation fee $167 (was $222).');
 });
 
 test('la promo est au code JTNQ, lue dans les pastilles de chaque onglet', () => {
@@ -188,10 +190,10 @@ test('le code public de la firme ne sort jamais du lecteur', () => {
 
 /* ---------------- le catalogue (chemin `programs`) ---------------- */
 
-test('relu sur sa page, le bloc du 23/11 ne gagne que l’option Intraday dans la note d’Elite Access', async () => {
+test('relu sur sa page, le bloc du 23/11 ne gagne que les options No DLL et Intraday dans la note d’Elite Access', async () => {
   assert.deepEqual(FIRST.changes, [25000, 50000, 100000, 150000].map((size) => {
     const before = BLOCK.programs[1].plans.find((p) => p.size === size).note;
-    return `Top One Futures / Elite Access $${size / 1000}K: note ${JSON.stringify(before)} -> ${JSON.stringify(`${before} ${INTRADAY[size]}`)}`;
+    return `Top One Futures / Elite Access $${size / 1000}K: note ${JSON.stringify(before)} -> ${JSON.stringify(`${before} ${OPTIONS[size]}`)}`;
   }));
   for (const name of ['Elite Daily', 'Instant Sim Funded', 'Ignite'])
     assert.deepEqual(NOW.programs.find((p) => p.name === name), BLOCK.programs.find((p) => p.name === name));
@@ -210,7 +212,7 @@ test('une activation fee qui revient au prix plein est ecrite, la note suit', as
   const { firm, changes } = await sync(html);
   const ea = planOf(firm, 'Elite Access', 25000);
   assert.equal(ea.activationFee, 139);
-  assert.equal(ea.note, `Reset fee $35. Profit Target $1,000 (was $1,500). Max 20 accounts (was 10). ${INTRADAY[25000]}`);
+  assert.equal(ea.note, `Reset fee $35. Profit Target $1,000 (was $1,500). Max 20 accounts (was 10). ${OPTIONS[25000]}`);
   assert.equal(changes.length, 8);
 });
 
@@ -339,8 +341,8 @@ test('une evaluation dont la carte n’a plus de ligne Activation Fee perd l’a
   const { firm, changes } = await sync(swap(HTML, first, first.replace(row, '')));
   assert.deepEqual(changes, [
     'Top One Futures / Elite Access $25K: activationFee 104 -> null',
-    // Sans ligne, la page n'affiche d'activation fee dans aucune position : l'option Intraday non plus.
-    `Top One Futures / Elite Access $25K: note "Reset fee $35. Activation fee $104 (was $139). Profit Target $1,000 (was $1,500). Max 20 accounts (was 10). ${INTRADAY[25000]}" -> "Reset fee $35. Profit Target $1,000 (was $1,500). Max 20 accounts (was 10)."`,
+    // Sans ligne, la page n'affiche d'activation fee dans aucune position : les options No DLL et Intraday non plus.
+    `Top One Futures / Elite Access $25K: note "Reset fee $35. Activation fee $104 (was $139). Profit Target $1,000 (was $1,500). Max 20 accounts (was 10). ${OPTIONS[25000]}" -> "Reset fee $35. Profit Target $1,000 (was $1,500). Max 20 accounts (was 10)."`,
   ]);
   assert.equal(planOf(firm, 'Elite Access', 25000).activationFee, null);
   // Les comptes sans evaluation n'ont jamais eu la ligne : pas de cle ajoutee.

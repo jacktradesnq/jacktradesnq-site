@@ -127,6 +127,9 @@ function toggleSettings(src) {
   };
   const bool = (name) => ({ true: true, false: false })[raw(name)] ?? null;
   const list = src.match(/var DLL_PANES\s*=\s*\[([^\]]*)\]/)?.[1];
+  // Le libelle de l'interrupteur de daily loss : DLL_LABEL_BY_PANE (« Funded Daily Loss Limit » sur
+  // Elite Access), sinon DLL_LABEL.
+  const byPane = src.match(/var DLL_LABEL_BY_PANE\s*=\s*\{([^}]*)\}/)?.[1] ?? '';
   return {
     dllPanes: list == null ? [] : [...list.matchAll(/'([^']*)'/g)].map((m) => m[1]),
     intradayDiscount: num('INTRADAY_DISCOUNT'),
@@ -134,6 +137,8 @@ function toggleSettings(src) {
     nodllMarkup: num('NODLL_MARKUP'),
     ddLabel: str('DD_LABEL'),
     ddIntraday: str('DD_INTRADAY_TEXT'),
+    dllLabel: str('DLL_LABEL'),
+    dllLabelByPane: Object.fromEntries([...byPane.matchAll(/'([^']*)'\s*:\s*'([^']*)'/g)].map((m) => [m[1], m[2]])),
     dllOff: str('DLL_OFF_TEXT'),
   };
 }
@@ -396,7 +401,7 @@ function toggleVariants(cardHtml, tab, regular, script) {
       price: attr('data-both-price'),
     };
   if (!Object.keys(out).length) return null;
-  out.words = { ddLabel: t.ddLabel, ddIntraday: t.ddIntraday, ddOld: script.ddOld, dllOff: t.dllOff };
+  out.words = { ddLabel: t.ddLabel, ddIntraday: t.ddIntraday, ddOld: script.ddOld, dllLabel: t.dllLabelByPane[tab] ?? t.dllLabel, dllOff: t.dllOff };
   return out;
 }
 
@@ -498,21 +503,30 @@ function noteOf(card) {
   const accounts = face['max accounts'];
   if (accounts) parts.push(`Max ${accounts.value} accounts${accounts.old ? ` (was ${accounts.old})` : ''}`);
   for (const line of card.info) if (/copy trade/i.test(line)) parts.push(line);
-  const intraday = intradayNote(card.variants);
-  if (intraday) parts.push(intraday);
+  for (const option of [noDllNote(card.variants), intradayNote(card.variants)]) if (option) parts.push(option);
   return parts.length ? `${parts.join('. ')}.` : undefined;
 }
 
-// L'option Intraday du drawdown funded (Elite Access) n'a pas de bouton sur le site : elle va dans la
-// note, avec les mots et les prix de leur page (« Funded Drawdown Mode Intraday (evaluation Drawdown
-// Mode EOD): activation fee $90 (was $139), $144 with No DLL (was $222) »). Sans les mots du script, rien.
+// Les positions des interrupteurs d'Elite Access n'ont pas de bouton sur le site : elles vont dans la
+// note, avec les mots et les prix de leur page, comme l'autre version de Lucid (vendue avec et sans
+// daily loss, sans bouton ; le comparateur futures n'a pas de colonne Daily loss, regle d'Angelo du
+// 01/11/2026). Sans les mots du script, rien.
+const optionFee = ({ activationFee, was }) => `${money$(activationFee)}${was != null && was !== activationFee ? ` (was ${money$(was)})` : ''}`;
+// Un prix de carte propre a la position (data-{mode}-price), s'il y en a un, est dit avant.
+const optionPrice = ({ price: p }) => (p != null ? `price ${money$(p)}, ` : '');
+
+// « Funded Daily Loss Limit No DLL: activation fee $167 (was $222) » (25K, drawdown funded EOD).
+function noDllNote(v) {
+  if (!v?.nodll || !v.words.dllLabel || !v.words.dllOff) return null;
+  return `${v.words.dllLabel} ${v.words.dllOff}: ${optionPrice(v.nodll)}activation fee ${optionFee(v.nodll)}`;
+}
+
+// « Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $90 (was $139); with
+// No DLL: activation fee $144 (was $222) » (25K).
 function intradayNote(v) {
   if (!v?.intraday || !v.words.ddLabel || !v.words.ddIntraday) return null;
-  const fee = ({ activationFee, was }) => `${money$(activationFee)}${was != null && was !== activationFee ? ` (was ${money$(was)})` : ''}`;
-  // Un prix de carte propre a la position (data-{mode}-price), s'il y en a un, est dit avant.
-  const price = ({ price: p }) => (p != null ? `price ${money$(p)}, ` : '');
-  let out = `${v.words.ddLabel} ${v.words.ddIntraday} (evaluation Drawdown Mode ${v.words.ddOld}): ${price(v.intraday)}activation fee ${fee(v.intraday)}`;
-  if (v.both && v.words.dllOff) out += `; with ${v.words.dllOff}: ${price(v.both)}activation fee ${fee(v.both)}`;
+  let out = `${v.words.ddLabel} ${v.words.ddIntraday} (evaluation Drawdown Mode ${v.words.ddOld}): ${optionPrice(v.intraday)}activation fee ${optionFee(v.intraday)}`;
+  if (v.both && v.words.dllOff) out += `; with ${v.words.dllOff}: ${optionPrice(v.both)}activation fee ${optionFee(v.both)}`;
   return out;
 }
 
