@@ -689,21 +689,24 @@ export function dealPlans(at: number): DealPlan[] {
     // rowsOf walks programs then plans in this same order.
     const rows = rowsOf(firm, link);
     return firm.programs
-      .flatMap((pr) => pr.plans)
-      .map((plan, i) => {
+      .flatMap((pr) => pr.plans.map((plan) => ({ pr, plan })))
+      .flatMap(({ pr, plan }, i): DealPlan[] => {
+        // A rule no source states (no key, a plan the daily sync just created) cannot be scored: an
+        // evaluation without its target would pass as an instant account. Left out, never guessed.
+        if (plan.maxDrawdown == null || (pr.type === 'eval' && plan.profitTarget == null)) return [];
         const p = effectivePrice(firm, plan);
-        return {
+        return [{
           row: rows[i],
           firmName: firm.name,
           size: plan.size,
           price: p.now,
           was: p.was,
           drawdown: plan.maxDrawdown,
-          target: plan.profitTarget,
+          target: pr.type === 'instant' ? null : (plan.profitTarget ?? null),
           activationFee: plan.activationFee ?? 0,
           consistency: hasConsistency(plan.consistency),
           dailyLoss: (plan.dailyLoss ?? 0) > 0,
-        };
+        }];
       });
   });
 }
