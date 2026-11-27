@@ -82,30 +82,32 @@ const BLUSKY_PRODUCTS = JSON.parse(
 );
 const BLUSKY_PLANS = readFileSync(new URL('./lib/firms/fixtures/blusky-plans-2026-11-28.html', import.meta.url), 'utf8');
 
-test('every BluSky plan of the JSON is returned by the extractor, with all five rules', () => {
+test('every BluSky plan of the JSON is returned by the extractor, its rules equal to the JSON or left out', () => {
   const { rules } = readBluSky(BLUSKY_PRODUCTS, BLUSKY_PLANS);
   const bs = DATA.firms.find((f) => f.id === 'blusky');
   for (const program of bs.programs) {
     for (const plan of program.plans) {
       const m = rules.find((r) => r.programName === program.name && r.size === plan.size);
       assert.ok(m, `${program.name} ${plan.size}: not returned`);
-      assert.equal(m.rules.profitTarget, plan.profitTarget, `${program.name} ${plan.size} profitTarget`);
-      assert.equal(m.rules.maxDrawdown, plan.maxDrawdown, `${program.name} ${plan.size} maxDrawdown`);
-      for (const field of ['consistency', 'contracts']) assert.equal(typeof m.rules[field], 'string', `${program.name} ${plan.size} ${field}`);
+      // Left out (undefined) only where BluSky's pages disagree: skipped, never a drift.
+      for (const field of ['profitTarget', 'maxDrawdown']) {
+        if (field in m.rules) assert.equal(m.rules[field], plan[field], `${program.name} ${plan.size} ${field}`);
+      }
+      assert.equal(typeof m.rules.consistency, 'string', `${program.name} ${plan.size} consistency`);
     }
   }
 });
 
-test('BluSky: where the checkout and blusky.pro disagree, what a visitor of blusky.pro reads is compared', () => {
-  const { rules } = readBluSky(BLUSKY_PRODUCTS, BLUSKY_PLANS);
+test('BluSky: where its own pages disagree, the field is skipped (never a drift) and the log says why', () => {
+  const { rules, notes } = readBluSky(BLUSKY_PRODUCTS, BLUSKY_PLANS);
   const at = (program, size) => rules.find((r) => r.programName === program && r.size === size).rules;
-  // Checkout 2 minis / 25 micros, blusky.pro and the help center 4 Mini / 40 Micros: the JSON's 2/25 is a drift.
-  assert.equal(at('Propel', 25000).contracts, '4 minis or 40 micros');
-  // Checkout $20,001 / $5,001 (rounded percentages), blusky.pro $20,000 / $5,000: no drift.
-  assert.equal(at('Propel', 300000).profitTarget, 20000);
-  assert.equal(at('Propel', 300000).maxDrawdown, 5000);
-  // A daily loss above the max drawdown is not a rule: left out, skipped by the report.
-  assert.equal('dailyLoss' in at('Propel', 300000), false);
+  // Checkout 2 minis / 25 micros and 1 / 15, blusky.pro and the help center 4 / 40 and 1 / 10.
+  assert.equal('contracts' in at('Propel', 25000), false);
+  assert.equal('contracts' in at('Propel', 150000), false);
+  // Checkout $20,001 / $5,001 (rounded percentages), blusky.pro $20,000 / $5,000; checkout daily
+  // loss $20,001 above the max drawdown.
+  for (const field of ['profitTarget', 'maxDrawdown', 'dailyLoss']) assert.equal(field in at('Propel', 300000), false);
+  assert.equal(notes.filter((n) => /sources BluSky en desaccord/.test(n)).length, 5);
   // The Propel evaluation is at 55% on all three pages (JSON 34% on 19/11): a drift.
   assert.equal(at('Propel', 50000).consistency, '55%');
   assert.equal(at('Orbit', 50000).consistency, 'None');

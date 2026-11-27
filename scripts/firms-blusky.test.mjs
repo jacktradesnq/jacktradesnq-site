@@ -186,14 +186,18 @@ test('quand le checkout et blusky.pro se contredisent, la regle n est pas ecrite
   // Sa perte journaliere du checkout ($20,001, plus grande que la perte max) n'est pas ecrite non plus.
   assert.equal('dailyLoss' in p300, false);
   assert.equal(p300.consistency, '55%'); // les deux pages disent 55 %
-  assert.equal(notes.filter((n) => /se contredisent/.test(n)).length, 4);
-  // Le controle des regles compare ce que lit un visiteur de blusky.pro.
+  // Le journal dit lesquelles, et ce que dit chaque page.
+  const disagree = notes.filter((n) => /sources BluSky en desaccord/.test(n));
+  assert.equal(disagree.length, 5);
+  assert.ok(disagree.some((n) => n.includes('Propel $25K') && n.includes('"2 minis or 25 micros"') && n.includes('"4 minis or 40 micros"')));
+  // Le controle des regles saute ces champs : ni ecart ni valeur choisie.
   const r25 = rules.find((r) => r.programName === 'Propel' && r.size === 25000).rules;
-  assert.equal(r25.contracts, '4 minis or 40 micros');
+  assert.equal('contracts' in r25, false);
+  assert.equal(r25.consistency, '55%');
+  const r150 = rules.find((r) => r.programName === 'Propel' && r.size === 150000).rules;
+  assert.equal('contracts' in r150, false);
   const r300 = rules.find((r) => r.programName === 'Propel' && r.size === 300000).rules;
-  assert.equal(r300.profitTarget, 20000);
-  assert.equal(r300.maxDrawdown, 5000);
-  assert.equal('dailyLoss' in r300, false);
+  assert.deepEqual(Object.keys(r300).sort(), ['consistency', 'contracts']);
 });
 
 test('une regle illisible au checkout est une cle absente, jamais devinee', () => {
@@ -225,11 +229,17 @@ test('sur le JSON du site : aucun plan ajoute ni retire, prix identiques, regles
   assert.equal(propel(300000).profitTarget, 20000);
   assert.equal(propel(300000).maxDrawdown, 5000);
   assert.equal('dailyLoss' in propel(300000), false);
-  // Les notes ecrites a la main restent.
+  // Les phrases du help center restent en tete de la note, les lots du checkout s'y ajoutent.
   const orbit = firm.programs.find((p) => p.name === 'Orbit').plans[0];
-  assert.equal(orbit.note, '30 days to pass from purchase, a reset does not extend it.');
+  assert.equal(
+    orbit.note,
+    '30 days to pass from purchase, a reset does not extend it. Bundle of 3 accounts: 25% off, $149.25 per account.',
+  );
   const d2f = firm.programs.find((p) => p.name === 'Direct 2 Funded').plans[0];
   assert.match(d2f.note, /^Profit split 50% for 30 trading days, then 80%\./);
+  assert.ok(changes.some((c) => c.startsWith('BluSky / Orbit $50K: note ')), changes.join('\n'));
+  // Une perte journaliere « (Soft) » au checkout.
+  assert.equal(d2f.dailyLossSoft, true);
   // Les frais de Launch, deja dans le JSON, ne bougent pas.
   assert.deepEqual(
     firm.programs.find((p) => p.name === 'Launch').plans.map((pl) => pl.activationFee),
@@ -269,6 +279,7 @@ test('un programme ou une taille que BluSky ajoute apparait seul, avec ses regle
     minDays: 0,
     contracts: '5 minis or 50 micros',
     activationFee: 0,
+    note: null,
   });
   // Un programme que JTNQ_OFF ne connait pas : son prix catalogue, sans prix barre.
   const sg = firm.programs.find((p) => p.name === 'Static Growth');
@@ -310,4 +321,77 @@ test('la synchro passe BluSky par le chemin catalogue, la promo reste ecrite a l
   assert.ok(Array.isArray(res.programs));
   assert.equal('updates' in res, false);
   assert.equal('firmPromo' in res, false);
+});
+
+/* ---------------- perte journaliere « (Soft) » ---------------- */
+
+test('la perte journaliere « (Soft) » du checkout : dailyLossSoft, seulement a cote d une perte journaliere', () => {
+  const { programs } = readBluSky(PRODUCTS, PLANS_PAGE);
+  assert.equal(planOf(programs, 'Direct 2 Funded', 3500).dailyLossSoft, true);
+  assert.equal(planOf(programs, 'Instant Funded', 50000).dailyLossSoft, true);
+  // Pas de perte journaliere (Launch, soft_breach true) : rien a dire sur sa nature.
+  assert.equal('dailyLossSoft' in planOf(programs, 'Launch', 50000), false);
+  // Propel 300K : sa perte journaliere n'est pas ecrite, son « Soft » non plus.
+  assert.equal('dailyLossSoft' in planOf(programs, 'Propel', 300000), false);
+  // Le checkout n'ecrit « (Soft) » que si le challenge a soft_breach: true.
+  const list = structuredClone(PRODUCTS);
+  list.find((g) => g.challenge_type === 'Instant Funded').products[0].challenge.soft_breach = false;
+  assert.equal(planOf(readBluSky(list, PLANS_PAGE).programs, 'Instant Funded', 50000).dailyLossSoft, false);
+});
+
+/* ---------------- lots de 3 comptes ---------------- */
+
+test('les lots du checkout, dans la note, avec leur remise et leur prix par compte', () => {
+  const { programs } = readBluSky(PRODUCTS, PLANS_PAGE);
+  assert.equal(
+    planOf(programs, 'Orbit', 100000).note,
+    '30 days to pass from purchase, a reset does not extend it. Bundle of 3 accounts: 25% off, $224.25 per account.',
+  );
+  assert.equal(
+    planOf(programs, 'Direct 2 Funded', 3500).note,
+    'Profit split 50% for 30 trading days, then 80%. No more than 3 losing days in any 10 trading days. ' +
+      'Bundle of 3 accounts: 25% off, $561.75 per account.',
+  );
+  assert.equal(
+    planOf(programs, 'Instant Funded', 50000).note,
+    'Profit split 80%. The trailing drawdown stops at $51,000 once the balance passes $53,000. ' +
+      'Bundle of 3 accounts: 55% off, $269.55 per account.',
+  );
+  // Sans lot ni phrase du help center : null, pour qu'une ancienne note ne reste pas.
+  assert.equal(planOf(programs, 'Launch', 50000).note, null);
+});
+
+test('un lot qui disparait du checkout disparait de la note, un lot nouveau y entre', () => {
+  const list = structuredClone(PRODUCTS);
+  for (const v of list.find((g) => g.challenge_type === 'ORBIT').products[0].variants) v.bundles = [];
+  const launch = list.find((g) => g.challenge_type === 'Launch').products[0];
+  for (const v of launch.variants) {
+    v.bundles = [{ quantity: 5, discount_type: 'percentage', discount_value: '0.1000', effective_discount_value: '0.1000', unit_price: '53.1000', pre_discount_unit_price: '59.00' }];
+  }
+  const firm = firmJSON();
+  const changes = [];
+  syncCatalog(firm, readBluSky(list, PLANS_PAGE).programs, changes);
+  const plan = (name, size) => firm.programs.find((p) => p.name === name).plans.find((pl) => pl.size === size);
+  assert.equal(plan('Orbit', 50000).note, '30 days to pass from purchase, a reset does not extend it.');
+  assert.equal(plan('Launch', 50000).note, 'Bundle of 5 accounts: 10% off, $53.10 per account.');
+});
+
+test('des lots qui different selon la plateforme ne sont pas ecrits', () => {
+  const list = structuredClone(PRODUCTS);
+  list.find((g) => g.challenge_type === 'ORBIT').products[0].variants[0].bundles[0].discount_value = '0.3000';
+  list.find((g) => g.challenge_type === 'ORBIT').products[0].variants[0].bundles[0].effective_discount_value = '0.3000';
+  const { programs, notes } = readBluSky(list, PLANS_PAGE);
+  assert.equal(planOf(programs, 'Orbit', 50000).note, '30 days to pass from purchase, a reset does not extend it.');
+  assert.ok(notes.includes('Orbit $50K: lots differents selon la plateforme, non ecrits'));
+});
+
+test('un lot a prix fixe : son prix par compte et le prix d avant', () => {
+  const list = structuredClone(PRODUCTS);
+  for (const v of list.find((g) => g.challenge_type === 'Instant Funded').products[0].variants) {
+    v.bundles = [{ quantity: 3, discount_type: 'fixed', discount_value: '100', unit_price: '499.00', pre_discount_unit_price: '599.00' }];
+  }
+  assert.match(
+    planOf(readBluSky(list, PLANS_PAGE).programs, 'Instant Funded', 50000).note,
+    / Bundle of 3 accounts: \$499 per account \(was \$599\)\.$/,
+  );
 });
