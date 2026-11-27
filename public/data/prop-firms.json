@@ -550,11 +550,11 @@
       "split": "90%",
       "payout": "On-demand",
       "promo": {
-        "label": "55% off Elite Daily, Elite Access at $39, 30% off Instant Sim Funded, 60% off Ignite",
+        "label": "55% off Elite Daily, Elite Access at $39 (1 + 1 FREE), 30% off Instant Sim Funded, 60% off Ignite",
         "code": "JTNQ"
       },
       "url": "https://toponefutures.com/?linkId=lp_707970&sourceId=jtnq&tenantId=toponefutures",
-      "lastChecked": "2026-11-27",
+      "lastChecked": "2026-11-28",
       "stale": false,
       "programs": [
         {
@@ -633,7 +633,7 @@
               "contracts": "1 mini (10 micros)",
               "minDays": 1,
               "activationFee": 104,
-              "note": "Reset fee $35. Activation fee $104 (was $139). Profit Target $1,000 (was $1,500). Max 20 accounts (was 10)."
+              "note": "Reset fee $35. Activation fee $104 (was $139). Profit Target $1,000 (was $1,500). Max 20 accounts (was 10). Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $90 (was $139); with No DLL: activation fee $144 (was $222)."
             },
             {
               "size": 50000,
@@ -647,7 +647,7 @@
               "contracts": "3 minis (30 micros)",
               "minDays": 1,
               "activationFee": 142,
-              "note": "Reset fee $35. Activation fee $142 (was $189). Profit Target $2,000 (was $3,000). Max 20 accounts (was 10)."
+              "note": "Reset fee $35. Activation fee $142 (was $189). Profit Target $2,000 (was $3,000). Max 20 accounts (was 10). Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $123 (was $189); with No DLL: activation fee $196 (was $302)."
             },
             {
               "size": 100000,
@@ -661,7 +661,7 @@
               "contracts": "5 minis (50 micros)",
               "minDays": 1,
               "activationFee": 194,
-              "note": "Reset fee $35. Activation fee $194 (was $259). Profit Target $4,000 (was $6,000). Max 20 accounts (was 10)."
+              "note": "Reset fee $35. Activation fee $194 (was $259). Profit Target $4,000 (was $6,000). Max 20 accounts (was 10). Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $168 (was $259); with No DLL: activation fee $269 (was $414)."
             },
             {
               "size": 150000,
@@ -675,7 +675,7 @@
               "contracts": "7 minis (70 micros)",
               "minDays": 1,
               "activationFee": 269,
-              "note": "Reset fee $35. Activation fee $269 (was $359). Profit Target $6,000 (was $9,000). Max 20 accounts (was 10)."
+              "note": "Reset fee $35. Activation fee $269 (was $359). Profit Target $6,000 (was $9,000). Max 20 accounts (was 10). Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $233 (was $359); with No DLL: activation fee $373 (was $574)."
             }
           ]
         },
