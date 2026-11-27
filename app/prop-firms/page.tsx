@@ -59,7 +59,8 @@ export default function PropFirms() {
     }),
     [futuresAt, promoLive],
   );
-  const deals = useMemo<Deal[]>(() => rankDeals(dealPlans(futuresAt), DEALS_SHOWN), [futuresAt]);
+  const allDeals = useMemo<Deal[]>(() => rankDeals(dealPlans(futuresAt)), [futuresAt]);
+  const deals = allDeals.slice(0, DEALS_SHOWN);
 
   const [family, setFamily] = useState<Tab>('futures');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -200,7 +201,7 @@ export default function PropFirms() {
             ) : isCompare ? (
               <ComparePanel firm={compareFirm} onFirmChange={compareOn} />
             ) : isDeals ? (
-              <BestDealsPanel deals={deals} />
+              <BestDealsPanel deals={allDeals} shown={DEALS_SHOWN} />
             ) : (
             <>
             <FirmSearch value={query} onChange={search} names={[...firmsBy.futures, ...firmsBy.perps].map((f) => f.name)} />

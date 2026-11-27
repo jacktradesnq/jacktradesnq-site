@@ -13,7 +13,7 @@ import rawData from '@/public/data/prop-firms.json';
 import rawExtra from '@/public/data/compare-extra-firms.json';
 import { goHref } from '@/lib/go-links';
 import { firstNumber } from '@/lib/compare-order.mjs';
-import { firmAt, promoEnds } from '@/lib/promo-ends.mjs';
+import { endMs, firmAt, promoEnds } from '@/lib/promo-ends.mjs';
 import { hasConsistency } from '@/lib/best-deals.mjs';
 import { money, sizeLabel } from './shared';
 import {
@@ -676,6 +676,8 @@ export type DealPlan = {
   activationFee: number;
   consistency: boolean;
   dailyLoss: boolean;
+  // When the firm's promo ends (ms), the same end the firm card's clock uses; null: no end date given.
+  endsMs: number | null;
 };
 export function dealPlans(at: number): DealPlan[] {
   const firms: { firm: Firm; link: Link }[] = [
@@ -706,6 +708,8 @@ export function dealPlans(at: number): DealPlan[] {
           activationFee: plan.activationFee ?? 0,
           consistency: hasConsistency(plan.consistency),
           dailyLoss: (plan.dailyLoss ?? 0) > 0,
+          // A program's own promo code carries no end date (promoFor above).
+          endsMs: pr.promoCode ? null : endMs(firm.promo?.ends),
         }];
       });
   });
