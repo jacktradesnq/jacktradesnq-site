@@ -107,7 +107,40 @@ export function topOnePageScript(html) {
   const ddStatic = str('DD_STATIC_TEXT');
   if (!pane || !Number.isFinite(discount) || discount < 0 || discount >= 1 || !/^(true|false)$/.test(round ?? '') || !ddOld || !ddStatic)
     throw new Error('script de prix de la page introuvable ou change (DRAWDOWN_PANE / ACTIVATION_DISCOUNT / DD_*_TEXT)');
-  return { pane, activationDiscount: discount, roundActivation: round === 'true', ddOld, ddStatic, targets: targetScript(html) };
+  return { pane, activationDiscount: discount, roundActivation: round === 'true', ddOld, ddStatic, targets: targetScript(html), toggles: toggleSettings(src) };
+}
+
+/**
+ * Les interrupteurs des cartes, lus dans le meme script (28/11/2026) : « Funded Drawdown Mode »
+ * (EOD | Intraday, onglet DRAWDOWN_PANE) et « Funded Daily Loss Limit » (le montant | No DLL, onglets
+ * DLL_PANES). Chaque position a son activation fee : l'attribut data-{intraday|nodll|both}-activation
+ * de la carte, sinon le calcul du script (fee « No DLL » avant remise = fee du HTML x (1 + NODLL_MARKUP),
+ * puis INTRADAY_DISCOUNT avec Intraday, ACTIVATION_DISCOUNT sans). Un reglage absent : null, et la
+ * position qui en depend n'est pas decrite (jamais un montant devine). Les mots sont ceux du script.
+ */
+function toggleSettings(src) {
+  const str = (name) => src.match(new RegExp(`var ${name}\\s*=\\s*'([^']*)'`))?.[1] ?? null;
+  const raw = (name) => src.match(new RegExp(`var ${name}\\s*=\\s*([^;\\n]+);`))?.[1]?.trim();
+  const num = (name) => {
+    const n = Number(raw(name));
+    return raw(name) != null && Number.isFinite(n) ? n : null;
+  };
+  const bool = (name) => ({ true: true, false: false })[raw(name)] ?? null;
+  const list = src.match(/var DLL_PANES\s*=\s*\[([^\]]*)\]/)?.[1];
+  // Le libelle de l'interrupteur de daily loss : DLL_LABEL_BY_PANE (« Funded Daily Loss Limit » sur
+  // Elite Access), sinon DLL_LABEL.
+  const byPane = src.match(/var DLL_LABEL_BY_PANE\s*=\s*\{([^}]*)\}/)?.[1] ?? '';
+  return {
+    dllPanes: list == null ? [] : [...list.matchAll(/'([^']*)'/g)].map((m) => m[1]),
+    intradayDiscount: num('INTRADAY_DISCOUNT'),
+    roundIntraday: bool('ROUND_INTRADAY'),
+    nodllMarkup: num('NODLL_MARKUP'),
+    ddLabel: str('DD_LABEL'),
+    ddIntraday: str('DD_INTRADAY_TEXT'),
+    dllLabel: str('DLL_LABEL'),
+    dllLabelByPane: Object.fromEntries([...byPane.matchAll(/'([^']*)'\s*:\s*'([^']*)'/g)].map((m) => [m[1], m[2]])),
+    dllOff: str('DLL_OFF_TEXT'),
+  };
 }
 
 /**
@@ -155,12 +188,20 @@ export function topOnePane(html, tab) {
  * l'ecrit : le premier texte du bouton, avant sa pastille (« 55% OFF »). null sans bouton lisible.
  */
 export function topOneTabLabel(html, tab) {
+  return tabTexts(html, tab)[0] ?? null;
+}
+
+/** Les pastilles du bouton d'un onglet, apres son libelle (« 55% OFF », « 1 + 1 FREE »). */
+export function topOneTabTags(html, tab) {
+  return tabTexts(html, tab).slice(1);
+}
+
+function tabTexts(html, tab) {
   for (const m of html.matchAll(/<a\b[^>]*\bdata-w-tab="([^"]+)"[^>]*class="v3-tab-btn[^"]*"[^>]*>([\s\S]*?)<\/a>/g)) {
     if (m[1] !== tab) continue;
-    const texts = [...m[2].replace(/<svg[\s\S]*?<\/svg>/g, '').matchAll(/<div[^>]*>([^<]+)<\/div>/g)].map((t) => text(t[1])).filter(Boolean);
-    return texts[0] ?? null;
+    return [...m[2].replace(/<svg[\s\S]*?<\/svg>/g, '').matchAll(/<div[^>]*>([^<]+)<\/div>/g)].map((t) => text(t[1])).filter(Boolean);
   }
-  return null;
+  return [];
 }
 
 /** Les cartes d'un onglet : [{ size, title, html }], dans l'ordre de la page. */
@@ -268,6 +309,7 @@ export function readTopOne(html) {
     if (cards.length === 0) throw new Error(`${tab}: aucune carte de prix dans l'onglet`);
     if (new Set(cards.map((c) => c.size)).size !== cards.length) throw new Error(`${tab}: deux cartes pour la meme taille`);
     const type = PROGRAM_TYPES[programName] ?? titleType(cards, tab);
+    const tabTags = topOneTabTags(html, tab);
     cards.forEach((card) => {
       const price = money(card.html.match(/<div class="v3-price-current">([^<]*)</)?.[1]);
       if (price == null) throw new Error(`${tab} $${card.size / 1000}K: prix illisible`);
@@ -285,10 +327,12 @@ export function readTopOne(html) {
       const feeRow = main['activation fee'];
       let activationFee = null;
       let activationFeeOld = null;
+      let regular = null; // le montant du HTML, avant la remise du script
       if (feeRow) {
         if (isNone(feeRow.value)) activationFee = 0;
         else {
           const fee = money(feeRow.value);
+          regular = fee;
           if (fee == null || fee <= 0 || fee > 6000) throw new Error(`${tab} $${card.size / 1000}K: activation fee « ${feeRow.value} » illisible`);
           if (tab === script.pane && script.activationDiscount > 0) {
             activationFee = feeAt(fee, script.activationDiscount, script.roundActivation);
@@ -314,9 +358,50 @@ export function readTopOne(html) {
       const wrap = card.html.match(/<div class="v3-pricing-info-wrap">([\s\S]*?)<div class="v3-price-wrap">/)?.[1] ?? '';
       const info = [...wrap.replace(/<svg[\s\S]*?<\/svg>/g, '').matchAll(/<div>([^<]+)<\/div>/g)].map((m) => text(m[1])).filter(Boolean);
       const priceType = priceTypeOf(card.html);
-      out.push({ programName, tab, type, priceType, size: card.size, price, originalPrice, badge, activationFee, activationFeeOld, info, faces });
+      // Les autres positions des interrupteurs de la carte (Elite Access) : leur activation fee.
+      const variants = regular != null ? toggleVariants(card.html, tab, regular, script) : null;
+      out.push({ programName, tab, type, priceType, size: card.size, price, originalPrice, badge, activationFee, activationFeeOld, info, faces, tabTags, variants });
     });
   }
+  return out;
+}
+
+/**
+ * Les positions des interrupteurs d'une carte de l'onglet DRAWDOWN_PANE (Elite Access), comme le
+ * script les affiche : { intraday, nodll, both } -> { activationFee, was, price }, plus les mots du
+ * script (words). was = le montant barre a cote (fee du HTML, ou fee « No DLL » avant remise) ;
+ * price = data-{mode}-price de la carte, null sans (le prix ne bouge pas). null : rien a decrire.
+ * Les attributs sont lus sur l'ouverture de la carte (.v3-pricing-slide), la ou la page les pose.
+ */
+function toggleVariants(cardHtml, tab, regular, script) {
+  const t = script.toggles;
+  if (tab !== script.pane) return null;
+  const open = cardHtml.match(/^<div[^>]*>/)?.[0] ?? '';
+  const attr = (name) => money(open.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1]);
+  const drawdown = t.intradayDiscount != null && t.roundIntraday != null;
+  const dll = t.dllPanes.includes(tab) && t.nodllMarkup != null;
+  const nodllList = dll ? Math.round(regular * (1 + t.nodllMarkup)) : null;
+  const out = {};
+  if (drawdown)
+    out.intraday = {
+      activationFee: attr('data-intraday-activation') ?? attr('data-hard-activation') ?? feeAt(regular, t.intradayDiscount, t.roundIntraday),
+      was: regular,
+      price: attr('data-intraday-price'),
+    };
+  if (dll)
+    out.nodll = {
+      activationFee: attr('data-nodll-activation') ?? feeAt(nodllList, script.activationDiscount, script.roundActivation),
+      was: nodllList,
+      price: attr('data-nodll-price'),
+    };
+  if (drawdown && dll)
+    out.both = {
+      activationFee: attr('data-both-activation') ?? feeAt(nodllList, t.intradayDiscount, t.roundIntraday),
+      was: nodllList,
+      price: attr('data-both-price'),
+    };
+  if (!Object.keys(out).length) return null;
+  out.words = { ddLabel: t.ddLabel, ddIntraday: t.ddIntraday, ddOld: script.ddOld, dllLabel: t.dllLabelByPane[tab] ?? t.dllLabel, dllOff: t.dllOff };
   return out;
 }
 
@@ -329,18 +414,21 @@ export function readTopOne(html) {
  * banniere ni d'une phrase hors de l'onglet) : « 55% off Elite Daily » pour une pastille en
  * pourcentage ; un onglet a pastille sans pourcentage (Elite Access « SAVE NOW ») dont toutes les
  * cartes sont au meme prix barre dit « Elite Access at $39 ». null quand plus rien n'est remise.
+ * Une offre que le bouton de l'onglet affiche sans pourcentage (« 1 + 1 FREE » sur Elite Access,
+ * 28/11/2026) s'y ajoute dans ses mots, entre parentheses. Un pourcentage du bouton (« UP TO 70%
+ * OFF » sur Ignite) ne compte pas : la remise vient des prix des cartes (CLAUDE.md, discount-words).
  */
 export function topOnePromo(cards) {
   const parts = [];
   for (const programName of new Set(cards.map((c) => c.programName))) {
     const mine = cards.filter((c) => c.programName === programName);
+    const offers = (mine[0].tabTags ?? []).filter((tag) => !/%\s*off\b/i.test(tag));
+    const extra = offers.length ? ` (${offers.join(', ')})` : '';
     const pcts = new Set(mine.map((c) => c.badge?.match(/^(\d+)% OFF$/i)?.[1]).filter(Boolean));
-    if (pcts.size === 1 && mine.every((c) => c.badge && c.originalPrice > c.price)) {
-      parts.push(`${[...pcts][0]}% off ${programName}`);
-      continue;
-    }
     const prices = new Set(mine.map((c) => c.price));
-    if (prices.size === 1 && mine.every((c) => c.originalPrice > c.price)) parts.push(`${programName} at $${[...prices][0]}`);
+    if (pcts.size === 1 && mine.every((c) => c.badge && c.originalPrice > c.price)) parts.push(`${[...pcts][0]}% off ${programName}${extra}`);
+    else if (prices.size === 1 && mine.every((c) => c.originalPrice > c.price)) parts.push(`${programName} at $${[...prices][0]}${extra}`);
+    else if (extra) parts.push(`${programName}${extra}`);
   }
   return parts.length ? { label: parts.join(', '), code: TOPONE_CODE } : null;
 }
@@ -415,7 +503,31 @@ function noteOf(card) {
   const accounts = face['max accounts'];
   if (accounts) parts.push(`Max ${accounts.value} accounts${accounts.old ? ` (was ${accounts.old})` : ''}`);
   for (const line of card.info) if (/copy trade/i.test(line)) parts.push(line);
+  for (const option of [noDllNote(card.variants), intradayNote(card.variants)]) if (option) parts.push(option);
   return parts.length ? `${parts.join('. ')}.` : undefined;
+}
+
+// Les positions des interrupteurs d'Elite Access n'ont pas de bouton sur le site : elles vont dans la
+// note, avec les mots et les prix de leur page, comme l'autre version de Lucid (vendue avec et sans
+// daily loss, sans bouton ; le comparateur futures n'a pas de colonne Daily loss, regle d'Angelo du
+// 01/11/2026). Sans les mots du script, rien.
+const optionFee = ({ activationFee, was }) => `${money$(activationFee)}${was != null && was !== activationFee ? ` (was ${money$(was)})` : ''}`;
+// Un prix de carte propre a la position (data-{mode}-price), s'il y en a un, est dit avant.
+const optionPrice = ({ price: p }) => (p != null ? `price ${money$(p)}, ` : '');
+
+// « Funded Daily Loss Limit No DLL: activation fee $167 (was $222) » (25K, drawdown funded EOD).
+function noDllNote(v) {
+  if (!v?.nodll || !v.words.dllLabel || !v.words.dllOff) return null;
+  return `${v.words.dllLabel} ${v.words.dllOff}: ${optionPrice(v.nodll)}activation fee ${optionFee(v.nodll)}`;
+}
+
+// « Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $90 (was $139); with
+// No DLL: activation fee $144 (was $222) » (25K).
+function intradayNote(v) {
+  if (!v?.intraday || !v.words.ddLabel || !v.words.ddIntraday) return null;
+  let out = `${v.words.ddLabel} ${v.words.ddIntraday} (evaluation Drawdown Mode ${v.words.ddOld}): ${optionPrice(v.intraday)}activation fee ${optionFee(v.intraday)}`;
+  if (v.both && v.words.dllOff) out += `; with ${v.words.dllOff}: ${optionPrice(v.both)}activation fee ${optionFee(v.both)}`;
+  return out;
 }
 
 // « 1 Day to Pass » (Elite Access) : le minimum de jours, comme minDays des autres firmes.
