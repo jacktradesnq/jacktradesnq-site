@@ -233,12 +233,15 @@ async function extractTopOne() {
 /* ---- BluSky — l'API du checkout, recoupee par la page des plans de blusky.pro ---- */
 /**
  * The same reading as the price sync (scripts/lib/firms/blusky.mjs): the first phase of each
- * checkout product. Where the checkout and the blusky.pro plans table disagree, the plans table
- * (what a visitor reads) is compared, so a JSON that follows neither shows up as a drift.
- * A daily loss above the max drawdown (Propel 300K checkout, help center « None ») is not emitted.
+ * checkout product. Where BluSky's own pages disagree (checkout vs the blusky.pro plans table, or
+ * a checkout daily loss above the max drawdown that the help center calls « None »), the field is
+ * not emitted: skipped, never a drift, the JSON keeps its value, and the log says which pages
+ * say what (« sources BluSky en desaccord »).
  */
 async function extractBluSky() {
-  return (await fetchBluSky()).rules;
+  const { rules, notes } = await fetchBluSky();
+  for (const n of notes) console.log(`  note: blusky: ${n}`);
+  return rules;
 }
 
 const EXTRACTORS = {
@@ -257,7 +260,8 @@ function skipReason(firmId, programName, field) {
   if (firmId === 'e8-markets' && field === 'dailyLoss') return 'never shown on E8 cards (manual null)';
   if (firmId === 'e8-markets' && field === 'contracts')
     return 'their cards stopped listing the contract limit (manual)';
-  if (firmId === 'blusky' && field === 'dailyLoss') return 'checkout daily drawdown above the max drawdown (Propel 300K), help center says none (manual)';
+  // The BluSky reader leaves a field out only where the firm's own pages disagree (log: the detail).
+  if (firmId === 'blusky') return 'sources BluSky en désaccord (checkout / blusky.pro / help center), JSON kept — see the log';
   return 'not published on buy-screen (manual)';
 }
 

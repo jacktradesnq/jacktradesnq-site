@@ -37,8 +37,14 @@
  *    « $5,000 » ; contrats Propel 25K et 150K, checkout 2/25 et 1/15, page des
  *    plans et help center « 4 Mini / 40 Micros » et « 1 Mini / 10 Micros ».
  *    Quand elles se contredisent, la regle n'est PAS ecrite : le JSON garde sa
- *    valeur, le journal le dit, et le controle des regles compare le JSON a la
- *    page des plans (ce que lit un visiteur). Aucune des deux n'est choisie.
+ *    valeur, le journal dit « sources BluSky en desaccord », et le controle des
+ *    regles saute le champ, sans le compter comme un ecart (le coordinateur,
+ *    28/11/2026). Aucune des deux n'est choisie.
+ *
+ * La note de chaque plan appartient au lecteur : les phrases du help center
+ * (HAND_NOTES) puis les lots de 3 comptes que le checkout vend, relus chaque jour
+ * (« Bundle of 3 accounts: 25% off, $224.25 per account. »). La perte journaliere
+ * « (Soft) » du checkout donne dailyLossSoft.
  *
  * Une regle illisible = cle absente, jamais une valeur inventee
  * (scripts/lib/catalog-sync.mjs garde alors la regle ecrite a la main).
@@ -110,6 +116,72 @@ const amount = (v) => {
   return v != null && v !== '' && Number.isFinite(n) && n > 0 ? n : null;
 };
 
+/** 224.25 -> « $224.25 », 300 -> « $300 ». */
+const dollars = (n) =>
+  `$${n.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
+
+// Ce que leur help center ecrit sur ces comptes et que ni le checkout ni blusky.pro ne portent en
+// champ : les notes ecrites a la main dans le JSON a l'ajout de BluSky (623baf0, 27/10/2026), mot
+// pour mot. help.blusky.pro, relu le 28/11/2026 : « Orbit Plans: Two Phases, Faster Payouts » (« the
+// evaluation is valid for 30 days from purchase », « A reset does not extend that window ») ;
+// « Instant Funding: Direct to Funded and Instant Sim Funded » (« 50% for 30 trading days, then
+// 80% », « 80% », « 3 per rolling 10 trading days », « The trailing stops at $51,000 once your balance
+// passes $53,000 »). La note appartient au lecteur depuis qu'elle porte aussi les lots du checkout :
+// ces phrases vivent ici, plus dans le JSON. « Profit split … » ouvre la note : futures.ts
+// (NOTE_SPLIT) en tire le split du compte. `all` vaut pour toutes les tailles du programme.
+const HAND_NOTES = {
+  Orbit: { all: '30 days to pass from purchase, a reset does not extend it.' },
+  'Direct 2 Funded': {
+    all: 'Profit split 50% for 30 trading days, then 80%. No more than 3 losing days in any 10 trading days.',
+  },
+  'Instant Funded': {
+    all: 'Profit split 80%.',
+    50000: 'The trailing drawdown stops at $51,000 once the balance passes $53,000.',
+  },
+};
+
+/**
+ * Les lots du checkout (« SELECT - BUNDLES », « 25% OFF », « $224.25 per account » le 28/11/2026),
+ * en une phrase par lot : « Bundle of 3 accounts: 25% off, $224.25 per account. » Le prix par compte
+ * est celui du checkout, calcule sur le prix catalogue. Des lots qui different d'une plateforme a
+ * l'autre ne sont pas ecrits (note au journal).
+ */
+function bundleWords(product, tag, notes) {
+  const shape = (b) => ({
+    quantity: Number(b.quantity),
+    type: b.discount_type,
+    off: Number(b.effective_discount_value ?? b.discount_value),
+    unit: Number(b.unit_price),
+    before: Number(b.pre_discount_unit_price),
+  });
+  const sets = new Set(product.variants.map((v) => JSON.stringify((v.bundles ?? []).map(shape))));
+  if (sets.size !== 1) {
+    notes.push(`${tag}: lots differents selon la plateforme, non ecrits`);
+    return [];
+  }
+  const words = [];
+  for (const b of JSON.parse([...sets][0])) {
+    if (!(b.quantity > 1) || !(b.unit > 0)) {
+      notes.push(`${tag}: lot illisible, non ecrit`);
+      continue;
+    }
+    const pct = Math.round(b.off * 10000) / 100;
+    words.push(
+      b.type === 'percentage' && pct > 0
+        ? `Bundle of ${b.quantity} accounts: ${pct}% off, ${dollars(b.unit)} per account.`
+        : `Bundle of ${b.quantity} accounts: ${dollars(b.unit)} per account${b.before > b.unit ? ` (was ${dollars(b.before)})` : ''}.`,
+    );
+  }
+  return words;
+}
+
+/** La note d'un plan : les phrases du help center, puis les lots du checkout ; null s'il n'y a rien. */
+function noteOf(programName, size, bundles) {
+  const hand = HAND_NOTES[programName] ?? {};
+  const parts = [hand.all, hand[size], ...bundles].filter(Boolean);
+  return parts.length ? parts.join(' ') : null;
+}
+
 // Le drawdown, dans le vocabulaire du comparateur (futures.ts, DD_LABEL). Le checkout ecrit
 // « End-of-day trailing » (EOD), « Static » (STATIC), « Trailing » (TRAILING) ; le compte
 // Instant Sim Funded suit l'intraday (« $2,000 intraday trailing », help.blusky.pro, et
@@ -160,9 +232,16 @@ function checkoutRules(product, type, tag, notes) {
       // Propel 300K le 28/11/2026 : « Daily Drawdown $20,001 (6.67%) (Soft) » au checkout pour une perte
       // max de $5,001, « Daily loss limit: None » dans leur help center. Une limite journaliere plus
       // grande que la perte max ne s'atteint jamais : non ecrite, le JSON garde la sienne.
-      notes.push(`${tag}: perte journaliere du checkout ($${daily}) au-dessus de la perte max ($${maxDd}), non ecrite`);
+      notes.push(
+        `${tag}: sources BluSky en desaccord — perte journaliere du checkout ($${daily}) au-dessus de sa perte max ` +
+          `($${maxDd}) : non ecrite (le JSON garde sa valeur)`,
+      );
     } else {
       rules.dailyLoss = daily;
+      // « (Soft) » a cote de la perte journaliere : leur checkout l'ecrit des que le challenge a
+      // `soft_breach: true` (code de trader.blusky.pro, case "daily_drawdown", lu le 28/11/2026 ;
+      // Direct 2 Funded « 57.14% (Soft) », Instant Funded « $1,000 (2%) (Soft) »).
+      rules.dailyLossSoft = challenge.soft_breach === true;
     }
   } else {
     unread.push('dailyLoss');
@@ -318,8 +397,8 @@ const CROSS_CHECKED = ['profitTarget', 'maxDrawdown', 'ddType', 'dailyLoss', 'co
  *   rules: Array<{programName: string, size: number, rules: object}>,
  *   notes: string[],
  * }}
- *   `programs` pour syncCatalog() ; `rules` pour scripts/check-rule-drift.mjs (la valeur de la
- *   page des plans quand les deux pages se contredisent, `{ broken }` quand rien n'est lisible) ;
+ *   `programs` pour syncCatalog() ; `rules` pour scripts/check-rule-drift.mjs (sans le champ
+ *   quand les deux pages se contredisent, `{ broken }` quand rien n'est lisible) ;
  *   `notes` pour le journal de la synchro.
  * @throws  quand un prix, une taille ou des frais d'activation ne se lisent pas, ou que la page
  *          des plans n'a plus son tableau
@@ -404,12 +483,12 @@ export function readBluSky(list, plansHtml) {
       const a = field === 'activationFee' ? plan.activationFee : checkout.rules[field];
       const b = shown[field];
       if (a !== undefined && b !== undefined && !same(field, a, b)) {
+        // Ni ecrit ni compare : le JSON garde sa valeur, le controle des regles saute le champ.
         notes.push(
-          `${tag}: ${field} — checkout ${JSON.stringify(a)}, blusky.pro ${JSON.stringify(b)} : ` +
-            'les deux pages se contredisent, non ecrit (le JSON garde sa valeur)',
+          `${tag}: sources BluSky en desaccord — ${field} : checkout ${JSON.stringify(a)}, ` +
+            `blusky.pro ${JSON.stringify(b)} ; non ecrit (le JSON garde sa valeur)`,
         );
         delete plan[field];
-        published[field] = b;
         continue;
       }
       const v = a !== undefined ? a : b;
@@ -420,7 +499,12 @@ export function readBluSky(list, plansHtml) {
       plan[field] = v;
       published[field] = v;
     }
+    // Soft seulement a cote d'une perte journaliere ecrite.
+    if (typeof plan.dailyLoss === 'number' && checkout.rules.dailyLossSoft !== undefined) {
+      plan.dailyLossSoft = checkout.rules.dailyLossSoft;
+    }
     if (checkout.rules.minDays !== undefined) plan.minDays = checkout.rules.minDays;
+    plan.note = noteOf(r.programName, r.size, bundleWords(r.product, tag, notes));
     rules.push({
       programName: r.programName,
       size: r.size,
