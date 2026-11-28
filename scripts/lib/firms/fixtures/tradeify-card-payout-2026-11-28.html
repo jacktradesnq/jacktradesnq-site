@@ -1,0 +1,877 @@
+<!-- Extrait des cartes https://tradeify.co/#pricing lues le 28/11/2026. Lightning : « Payout Frequency » « 5 Days ». Inter Miami : « Daily » est en commentaire, la ligne active est « Anytime ». -->
+<script>
+const LightningData = [
+  {
+    name: "Lightning",
+    isSelected: false,
+    isVisible: true,
+    broker: [
+      {
+        broker_name: "tradovate",
+        isSelected: true,
+        isVisible: true,
+        account_size: [
+          {
+            name: "25K",
+            isSelected: false,
+            isVisible: true,
+            price: 345,
+            subscription: "one time payment",
+            couponCode: "special",
+            placementId: "aa48501b-5aa1-47fd-9528-98fcb19995ba",
+            tooltip: "",
+            evaluation: [],
+            funded: {
+              rule1: [
+                ["Payout Frequency", "5 Days", { tooltip: "" }],
+                ["Max Accounts", "5", { tooltip: "" }],
+                [
+                  "Consistency",
+                  "20%",
+                  {
+                    tooltip:
+                      "Consistency requirement moves to 25% for Payout 2 and 30% for Payout 3+",
+                  },
+                ],
+                ["Daily Loss Limit", "None", { tooltip: "" }],
+                ["Max Drawdown (EOD)", "$1,000", { tooltip: "" }],
+                ["Max Contracts", "1 mini / 10 micros", { tooltip: "" }],
+              ],
+            },
+          },
+          {
+            name: "50K",
+            isSelected: false,
+            isVisible: true,
+            price: 492,
+            subscription: "one time payment",
+            couponCode: "lightning",
+            placementId: "7bd19bb6-10b2-450b-abcc-920279a3b5b9",
+            tooltip: "",
+            evaluation: [],
+            funded: {
+              rule1: [
+                ["Payout Frequency", "5 Days", { tooltip: "" }],
+                ["Max Accounts", "5", { tooltip: "" }],
+                [
+                  "Consistency",
+                  "20%",
+                  {
+                    tooltip:
+                      "Consistency requirement moves to 25% for Payout 2 and 30% for Payout 3+",
+                  },
+                ],
+                [
+                  "Daily Loss Limit",
+                  "$1,250",
+                  {
+                    tooltip:
+                      "Daily Loss Limit increases to Trailing Max Drawdown when account profit hits 6%",
+                  },
+                ],
+                ["Max Drawdown (EOD)", "$2,000", { tooltip: "" }],
+                ["Max Contracts", "4 minis / 40 micros", { tooltip: "" }],
+              ],
+            },
+          },
+          {
+            name: "100K",
+            isSelected: false,
+            isVisible: true,
+            price: 660,
+            subscription: "one time payment",
+            couponCode: "lightning",
+            placementId: "848a307a-1607-4311-8814-b860337c91ca",
+            tooltip: "",
+            evaluation: [],
+            funded: {
+              rule1: [
+                ["Payout Frequency", "5 Days", { tooltip: "" }],
+                ["Max Accounts", "5", { tooltip: "" }],
+                [
+                  "Consistency",
+                  "20%",
+                  {
+                    tooltip:
+                      "Consistency requirement moves to 25% for Payout 2 and 30% for Payout 3+",
+                  },
+                ],
+                [
+                  "Daily Loss Limit",
+                  "$2,250",
+                  // "$2,500",
+                  {
+                    tooltip:
+                      "Daily Loss Limit increases to Trailing Max Drawdown when account profit hits 6%",
+                  },
+                ],
+                ["Max Drawdown (EOD)", "$3,500", { tooltip: "" }],
+                // ["Max Drawdown (EOD)", "$4,000", { tooltip: "" }],
+                ["Max Contracts", "8 minis / 80 micros", { tooltip: "" }],
+              ],
+            },
+          },
+          {
+            name: "150K",
+            isSelected: true,
+            isVisible: true,
+            price: 796,
+            subscription: "one time payment",
+            couponCode: "lightning",
+            placementId: "373452f9-ab8e-40db-ac9c-0be0588a1021",
+            tooltip: "",
+            evaluation: [],
+            funded: {
+              rule1: [
+                ["Payout Frequency", "5 Days", { tooltip: "" }],
+                ["Max Accounts", "5", { tooltip: "" }],
+                [
+                  "Consistency",
+                  "20%",
+                  {
+                    tooltip:
+                      "Consistency requirement moves to 25% for Payout 2 and 30% for Payout 3+",
+                  },
+                ],
+                [
+                  "Daily Loss Limit",
+                  "$3,000",
+                  {
+                    tooltip:
+                      "Daily Loss Limit increases to Trailing Max Drawdown when account profit hits 6%",
+                  },
+                ],
+                ["Max Drawdown (EOD)", "$5,250", { tooltip: "" }],
+                ["Max Contracts", "12 minis / 120 micros", { tooltip: "" }],
+              ],
+            },
+          },
+        ],
+      },
+      {
+        broker_name: "WealthCharts",
+        isSelected: false,
+        isVisible: true,
+        account_size: [
+          {
+            name: "25K",
+            isSelected: false,
+            isVisible: true,
+            price: 345,
+            subscription: "one time payment",
+            couponCode: "special",
+            placementId: "781c5e57-6e7e-4528-96c8-c8ea5e2b87b0",
+            tooltip: "",
+            evaluation: [],
+            funded: {
+              rule1: [
+                ["Payout Frequency", "5 Days", { tooltip: "" }],
+                ["Max Accounts", "5", { tooltip: "" }],
+                [
+                  "Consistency",
+                  "20%",
+                  {
+                    tooltip:
+                      "Consistency requirement moves to 25% for Payout 2 and 30% for Payout 3+",
+                  },
+                ],
+                ["Daily Loss Limit", "None", { tooltip: "" }],
+                ["Max Drawdown (EOD)", "$1,000", { tooltip: "" }],
+                ["Max Contracts", "1 mini / 10 micros", { tooltip: "" }],
+              ],
+            },
+          },
+          {
+            name: "50K",
+            isSelected: false,
+            isVisible: true,
+            price: 492,
+            subscription: "one time payment",
+            couponCode: "lightning",
+            placementId: "d2d93cb5-27f6-4608-ba6f-096ae4d52dbd",
+            tooltip: "",
+            evaluation: [],
+            funded: {
+              rule1: [
+                ["Payout Frequency", "5 Days", { tooltip: "" }],
+                ["Max Accounts", "5", { tooltip: "" }],
+                [
+                  "Consistency",
+                  "20%",
+                  {
+                    tooltip:
+                      "Consistency requirement moves to 25% for Payout 2 and 30% for Payout 3+",
+                  },
+                ],
+                [
+                  "Daily Loss Limit",
+                  "$1,250",
+                  {
+                    tooltip:
+                      "Daily Loss Limit increases to Trailing Max Drawdown when account profit hits 6%",
+                  },
+                ],
+                ["Max Drawdown (EOD)", "$2,000", { tooltip: "" }],
+                ["Max Contracts", "4 minis / 40 micros", { tooltip: "" }],
+              ],
+            },
+          },
+          {
+            name: "100K",
+            isSelected: false,
+            isVisible: true,
+            price: 660,
+            subscription: "one time payment",
+            couponCode: "lightning",
+            placementId: "367896e4-eef6-43d2-920a-3b4bce298e63",
+            tooltip: "",
+            evaluation: [],
+            funded: {
+              rule1: [
+                ["Payout Frequency", "5 Days", { tooltip: "" }],
+                ["Max Accounts", "5", { tooltip: "" }],
+                [
+                  "Consistency",
+                  "20%",
+                  {
+                    tooltip:
+                      "Consistency requirement moves to 25% for Payout 2 and 30% for Payout 3+",
+                  },
+                ],
+                [
+                  "Daily Loss Limit",
+                  "$2,250",
+                  // "$2,500",
+                  {
+                    tooltip:
+                      "Daily Loss Limit increases to Trailing Max Drawdown when account profit hits 6%",
+                  },
+                ],
+                ["Max Drawdown (EOD)", "$3,500", { tooltip: "" }],
+                // ["Max Drawdown (EOD)", "$4,000", { tooltip: "" }],
+                ["Max Contracts", "8 minis / 80 micros", { tooltip: "" }],
+              ],
+            },
+          },
+          {
+            name: "150K",
+            isSelected: true,
+            isVisible: true,
+            price: 796,
+            subscription: "one time payment",
+            couponCode: "lightning",
+            placementId: "5e6a8fa6-3366-412d-8191-aab2f07fae27",
+            tooltip: "",
+            evaluation: [],
+            funded: {
+              rule1: [
+                ["Payout Frequency", "5 Days", { tooltip: "" }],
+                ["Max Accounts", "5", { tooltip: "" }],
+                [
+                  "Consistency",
+                  "20%",
+                  {
+                    tooltip:
+                      "Consistency requirement moves to 25% for Payout 2 and 30% for Payout 3+",
+                  },
+                ],
+                [
+                  "Daily Loss Limit",
+                  "$3,000",
+                  {
+                    tooltip:
+                      "Daily Loss Limit increases to Trailing Max Drawdown when account profit hits 6%",
+                  },
+                ],
+                ["Max Drawdown (EOD)", "$5,250", { tooltip: "" }],
+                ["Max Contracts", "12 minis / 120 micros", { tooltip: "" }],
+              ],
+            },
+          },
+        ],
+      },
+      {
+        broker_name: "Tradesea",
+        isSelected: false,
+        isVisible: true,
+        account_size: [
+          {
+            name: "25K",
+            isSelected: false,
+            isVisible: true,
+            price: 345,
+            subscription: "one time payment",
+            couponCode: "special",
+            placementId: "9ad7d25f-6482-49f6-852c-76ea214b0762",
+            tooltip: "",
+            evaluation: [],
+            funded: {
+              rule1: [
+                ["Payout Frequency", "5 Days", { tooltip: "" }],
+                ["Max Accounts", "5", { tooltip: "" }],
+                [
+                  "Consistency",
+                  "20%",
+                  {
+                    tooltip:
+                      "Consistency requirement moves to 25% for Payout 2 and 30% for Payout 3+",
+                  },
+                ],
+                ["Daily Loss Limit", "None", { tooltip: "" }],
+                ["Max Drawdown (EOD)", "$1,000", { tooltip: "" }],
+                ["Max Contracts", "1 mini / 10 micros", { tooltip: "" }],
+              ],
+            },
+          },
+          {
+            name: "50K",
+            isSelected: false,
+            isVisible: true,
+            price: 492,
+            subscription: "one time payment",
+            couponCode: "lightning",
+            placementId: "be515f28-a063-4915-976e-2c302921a2b9",
+            tooltip: "",
+            evaluation: [],
+            funded: {
+              rule1: [
+                ["Payout Frequency", "5 Days", { tooltip: "" }],
+                ["Max Accounts", "5", { tooltip: "" }],
+                [
+                  "Consistency",
+                  "20%",
+                  {
+                    tooltip:
+                      "Consistency requirement moves to 25% for Payout 2 and 30% for Payout 3+",
+                  },
+                ],
+                [
+                  "Daily Loss Limit",
+                  "$1,250",
+                  {
+                    tooltip:
+                      "Daily Loss Limit increases to Trailing Max Drawdown when account profit hits 6%",
+                  },
+                ],
+                ["Max Drawdown (EOD)", "$2,000", { tooltip: "" }],
+                ["Max Contracts", "4 minis / 40 micros", { tooltip: "" }],
+              ],
+            },
+          },
+          {
+            name: "100K",
+            isSelected: false,
+            isVisible: true,
+            price: 660,
+            subscription: "one time payment",
+            couponCode: "lightning",
+            placementId: "3c288ef1-bcf5-4a59-8e31-cdf404b978b6",
+            tooltip: "",
+            evaluation: [],
+            funded: {
+              rule1: [
+                ["Payout Frequency", "5 Days", { tooltip: "" }],
+                ["Max Accounts", "5", { tooltip: "" }],
+                [
+                  "Consistency",
+                  "20%",
+                  {
+                    tooltip:
+                      "Consistency requirement moves to 25% for Payout 2 and 30% for Payout 3+",
+                  },
+                ],
+                [
+                  "Daily Loss Limit",
+                  "$2,250",
+                  // "$2,500",
+                  {
+                    tooltip:
+                      "Daily Loss Limit increases to Trailing Max Drawdown when account profit hits 6%",
+                  },
+                ],
+                ["Max Drawdown (EOD)", "$3,500", { tooltip: "" }],
+                // ["Max Drawdown (EOD)", "$4,000", { tooltip: "" }],
+                ["Max Contracts", "8 minis / 80 micros", { tooltip: "" }],
+              ],
+            },
+          },
+          {
+            name: "150K",
+            isSelected: true,
+            isVisible: true,
+            price: 796,
+            subscription: "one time payment",
+            couponCode: "lightning",
+            placementId: "1ecf3b71-6612-48de-bda0-208f71e69128",
+            tooltip: "",
+            evaluation: [],
+            funded: {
+              rule1: [
+                ["Payout Frequency", "5 Days", { tooltip: "" }],
+                ["Max Accounts", "5", { tooltip: "" }],
+                [
+                  "Consistency",
+                  "20%",
+                  {
+                    tooltip:
+                      "Consistency requirement moves to 25% for Payout 2 and 30% for Payout 3+",
+                  },
+                ],
+                [
+                  "Daily Loss Limit",
+                  "$3,000",
+                  {
+                    tooltip:
+                      "Daily Loss Limit increases to Trailing Max Drawdown when account profit hits 6%",
+                  },
+                ],
+                ["Max Drawdown (EOD)", "$5,250", { tooltip: "" }],
+                ["Max Contracts", "12 minis / 120 micros", { tooltip: "" }],
+              ],
+            },
+          },
+        ],
+      },
+    ],
+  },
+];
+
+</script>
+<script>
+const InterMiamiData = [
+    {
+      name: 'Miami',
+      isSelected: true,
+      isVisible: isMiamivisible,
+      broker: [
+        {
+          broker_name: 'Tradovate',
+          isSelected: true,
+          isVisible: true,
+          account_size: [
+            {
+              name: '10K',
+              isSelected: true,
+              isVisible: true,
+              price: 113,
+              subscription: 'per evaluation',
+              couponCode: 'miami',
+              placementId: '24ad9c85-cdb7-4013-83af-306ac73ba367',
+              dllData: [
+                {
+                  mode: 'evaluation',
+                  price: 191,
+                  discount: 30,
+                  placementId: '1c57e890-d7c5-484b-9fa5-0f59c0631fae',
+                  DailyLossLimit: 'None',
+                },
+                {
+                  mode: 'funded',
+                  price: 191,
+                  discount: 30,
+                  placementId: '1c57e890-d7c5-484b-9fa5-0f59c0631fae',
+                  DailyLossLimit: 'None',
+                },
+              ],
+              tooltip: '',
+              evaluation: [
+                ["Profit Target", "$1,000", { tooltip: "" }],
+                ['Static Drawdown', '$500', { tooltip: '' }],
+                ['DLL Type', 'Soft', { tooltip: '' }],
+                ['Daily Loss Limit', '$300', { tooltip: '' }],
+                ["Max Contracts", "10 micros", { tooltip: "" }],
+                ['Minimum Trading Days', 'None', { tooltip: '' }],
+                ['Consistency', 'None', { tooltip: '' }],
+              ],
+              funded: {
+                rule1: [
+                  ['Min. Gross Payout', '$200', { tooltip: '' }],
+                  // ["Daily Profit Cap", "$2,000", { tooltip: "" }],
+                  ['Static Drawdown', '$500', { tooltip: '' }],
+                  ['DLL Type', 'Soft', { tooltip: '' }],
+                  ['Daily Loss Limit', '$300', { tooltip: '' }],
+                  // ['Payout Frequency', 'Daily', { tooltip: '' }],
+                  ['Payout Frequency', 'Anytime', { tooltip: 'Payouts can be requested anytime and multiple times a day.' }],
+                  ["Payout Split", "80% / 10% / 10%", { tooltip: "" }],
+                ],
+              },
+            },
+            {
+              name: '25K',
+              isSelected: false,
+              isVisible: true,
+              price: 219,
+              subscription: 'per evaluation',
+              couponCode: 'miami',
+              placementId: '5745677b-b667-4e44-ac6d-e79ec46576b4',
+              dllData: [
+                {
+                  mode: 'evaluation',
+                  price: 368,
+                  discount: 30,
+                  placementId: 'bbc2d85f-2f76-4399-a226-ee235242cb89',
+                  DailyLossLimit: 'None',
+                },
+                {
+                  mode: 'funded',
+                  price: 368,
+                  discount: 30,
+                  placementId: 'bbc2d85f-2f76-4399-a226-ee235242cb89',
+                  DailyLossLimit: 'None',
+                },
+              ],
+              tooltip: '',
+              evaluation: [
+                ['Profit Target', '$2,000', { tooltip: '' }],
+                ['Static Drawdown', '$1,000', { tooltip: '' }],
+                ['DLL Type', 'Soft', { tooltip: '' }],
+                ['Daily Loss Limit', '$600', { tooltip: '' }],
+                ['Max Contracts', '20 micros', { tooltip: '' }],
+                ['Minimum Trading Days', 'None', { tooltip: '' }],
+                ['Consistency', 'None', { tooltip: '' }],
+              ],
+              funded: {
+                rule1: [
+                  ['Min. Gross Payout', '$400', { tooltip: '' }],
+                  // ["Daily Profit Cap", "$4,000", { tooltip: "" }],
+                  ['Static Drawdown', '$1,000', { tooltip: '' }],
+                  ['DLL Type', 'Soft', { tooltip: '' }],
+                  ['Daily Loss Limit', '$600', { tooltip: '' }],
+                  // ['Payout Frequency', 'Daily', { tooltip: '' }],
+                  ['Payout Frequency', 'Anytime', { tooltip: 'Payouts can be requested anytime and multiple times a day.' }],
+                  ["Payout Split", "80% / 10% / 10%", { tooltip: "" }],
+                ],
+              },
+            },
+            {
+              name: '50K',
+              isSelected: false,
+              // isVisible: true,
+              price:376,
+              subscription: 'per evaluation',
+              couponCode: 'miami',
+              placementId: '1c6f118c-87c2-4dd7-9758-77f5019a44d4',
+              dllData: [
+                {
+                  mode: 'evaluation',
+                  price: 628,
+                  discount: 30,
+                  placementId: 'd3127edf-4792-41ac-907c-5aadcf15d631',
+                  DailyLossLimit: 'None',
+                },
+                {
+                  mode: 'funded',
+                  price: 628,
+                  discount: 30,
+                  placementId: 'd3127edf-4792-41ac-907c-5aadcf15d631',
+                  DailyLossLimit: 'None',
+                },
+              ],
+              tooltip: '',
+              evaluation: [
+                ['Profit Target', '$3,500', { tooltip: '' }],
+                ['Static Drawdown', '$1,500', { tooltip: '' }],
+                ['DLL Type', 'Soft', { tooltip: '' }],
+                ['Daily Loss Limit', '$900', { tooltip: '' }],
+                ['Max Contracts', '30 micros', { tooltip: '' }],
+                ['Minimum Trading Days', 'None', { tooltip: '' }],
+                ['Consistency', 'None', { tooltip: '' }],
+              ],
+              funded: {
+                rule1: [
+                  ['Min. Gross Payout', '$600', { tooltip: '' }],
+                  // ["Daily Profit Cap", "$6,000", { tooltip: "" }],
+                  ['Static Drawdown', '$1,500', { tooltip: '' }],
+                  ['DLL Type', 'Soft', { tooltip: '' }],
+                  ['Daily Loss Limit', '$900', { tooltip: '' }],
+                  // ['Payout Frequency', 'Daily', { tooltip: '' }],
+                  ['Payout Frequency', 'Anytime', { tooltip: 'Payouts can be requested anytime and multiple times a day.' }],
+                  ["Payout Split", "80% / 10% / 10%", { tooltip: "" }],
+                ],
+              },
+            },
+          ],
+        },
+        // {
+        //   broker_name: "WealthCharts",
+        //   isSelected: false,
+        //   isVisible: true,
+        //   account_size: [
+        //     {
+        //       name: "10K",
+        //       isSelected: false,
+        //       isVisible: true,
+        //       price: 99,
+        //       subscription: "per evaluation",
+        //       couponCode: "none",
+        //       placementId: "e983a220-a465-49cf-90ce-ef390c3bd672",
+        //       dllData: [
+        //         {
+        //           mode: "evaluation",
+        //           price: 149,
+        //           placementId: "534506e6-9983-45f6-af73-c8ff01ee2689",
+        //           DailyLossLimit: "None",
+        //         },
+        //         {
+        //           mode: "funded",
+        //           price: 149,
+        //           placementId: "534506e6-9983-45f6-af73-c8ff01ee2689",
+        //           DailyLossLimit: "None",
+        //         },
+        //       ],
+        //       tooltip: "",
+        //       evaluation: [
+        //         ["Profit Target", "$1,250", { tooltip: "" }],
+        //         ["Static Drawdown", "$500", { tooltip: "" }],
+        //         ["DLL Type", "Soft", { tooltip: "" }],
+        //         ["Daily Loss Limit", "$300", { tooltip: "" }],
+        //         ["Max Contracts", "5 micros", { tooltip: "" }],
+        //         ["Minimum Trading Days", "None", { tooltip: "" }],
+        //         ["Consistency", "None", { tooltip: "" }],
+        //       ],
+        //       funded: {
+        //         rule1: [
+        //           ["Min. Gross Payout", "$200", { tooltip: "" }],
+        //           ["Daily Profit Cap", "$2,000", { tooltip: "" }],
+        //           ["Static Drawdown", "$500", { tooltip: "" }],
+        //           ["DLL Type", "Soft", { tooltip: "" }],
+        //           ["Daily Loss Limit", "$300", { tooltip: "" }],
+        //           ["Payout Frequency", "Daily", { tooltip: "" }],
+        //           ["Payout Split", "75% / 10% / 15%", { tooltip: "" }],
+        //         ],
+        //       },
+        //     },
+        //     {
+        //       name: "25K",
+        //       isSelected: false,
+        //       isVisible: true,
+        //       price: 185,
+        //       subscription: "per evaluation",
+        //       couponCode: "none",
+        //       placementId: "5b10e377-21ab-4e75-a41d-5b24ea0fce1d",
+        //       dllData: [
+        //         {
+        //           mode: "evaluation",
+        //           price: 279,
+        //           placementId: "4dc3b776-a489-4956-8a75-e46e6472f40c",
+        //           DailyLossLimit: "None",
+        //         },
+        //         {
+        //           mode: "funded",
+        //           price: 279,
+        //           placementId: "4dc3b776-a489-4956-8a75-e46e6472f40c",
+        //           DailyLossLimit: "None",
+        //         },
+        //       ],
+        //       tooltip: "",
+        //       evaluation: [
+        //         ["Profit Target", "$2,500", { tooltip: "" }],
+        //         ["Static Drawdown", "$1,000", { tooltip: "" }],
+        //         ["DLL Type", "Soft", { tooltip: "" }],
+        //         ["Daily Loss Limit", "$600", { tooltip: "" }],
+        //         ["Max Contracts", "10 micros", { tooltip: "" }],
+        //         ["Minimum Trading Days", "None", { tooltip: "" }],
+        //         ["Consistency", "None", { tooltip: "" }],
+        //       ],
+        //       funded: {
+        //         rule1: [
+        //           ["Min. Gross Payout", "$400", { tooltip: "" }],
+        //           ["Daily Profit Cap", "$4,000", { tooltip: "" }],
+        //           ["Static Drawdown", "$1,000", { tooltip: "" }],
+        //           ["DLL Type", "Soft", { tooltip: "" }],
+        //           ["Daily Loss Limit", "$600", { tooltip: "" }],
+        //           ["Payout Frequency", "Daily", { tooltip: "" }],
+        //           ["Payout Split", "75% / 10% / 15%", { tooltip: "" }],
+        //         ],
+        //       },
+        //     },
+        //     {
+        //       name: "50K",
+        //       isSelected: false,
+        //       isVisible: true,
+        //       price: 311,
+        //       subscription: "per evaluation",
+        //       couponCode: "none",
+        //       placementId: "9b1401c6-3e28-4bd8-ad99-eda9952ccdbd",
+        //       dllData: [
+        //         {
+        //           mode: "evaluation",
+        //           price: 467,
+        //           placementId: "28107f4d-1310-4233-8370-d2b8d5f38444",
+        //           DailyLossLimit: "None",
+        //         },
+        //         {
+        //           mode: "funded",
+        //           price: 467,
+        //           placementId: "28107f4d-1310-4233-8370-d2b8d5f38444",
+        //           DailyLossLimit: "None",
+        //         },
+        //       ],
+        //       tooltip: "",
+        //       evaluation: [
+        //         ["Profit Target", "$3,500", { tooltip: "" }],
+        //         ["Static Drawdown", "$1,500", { tooltip: "" }],
+        //         ["DLL Type", "Soft", { tooltip: "" }],
+        //         ["Daily Loss Limit", "$900", { tooltip: "" }],
+        //         ["Max Contracts", "20 micros", { tooltip: "" }],
+        //         ["Minimum Trading Days", "None", { tooltip: "" }],
+        //         ["Consistency", "None", { tooltip: "" }],
+        //       ],
+        //       funded: {
+        //         rule1: [
+        //           ["Min. Gross Payout", "$600", { tooltip: "" }],
+        //           ["Daily Profit Cap", "$6,000", { tooltip: "" }],
+        //           ["Static Drawdown", "$1,500", { tooltip: "" }],
+        //           ["DLL Type", "Soft", { tooltip: "" }],
+        //           ["Daily Loss Limit", "$900", { tooltip: "" }],
+        //           ["Payout Frequency", "Daily", { tooltip: "" }],
+        //           ["Payout Split", "75% / 10% / 15%", { tooltip: "" }],
+        //         ],
+        //       },
+        //     },
+        //   ],
+        // },
+        // {
+        //   broker_name: "Tradesea",
+        //   isSelected: false,
+        //   isVisible: true,
+        //   account_size: [
+        //     {
+        //       name: "10K",
+        //       isSelected: false,
+        //       isVisible: true,
+        //       price: 99,
+        //       subscription: "per evaluation",
+        //       couponCode: "none",
+        //       placementId: "e220195a-0509-4e25-9008-131d94061839",
+        //       dllData: [
+        //         {
+        //           mode: "evaluation",
+        //           price: 149,
+        //           placementId: "dcdffcc7-0a20-4376-af38-dd8f8700332e",
+        //           DailyLossLimit: "None",
+        //         },
+        //         {
+        //           mode: "funded",
+        //           price: 149,
+        //           placementId: "dcdffcc7-0a20-4376-af38-dd8f8700332e",
+        //           DailyLossLimit: "None",
+        //         },
+        //       ],
+        //       tooltip: "",
+        //       evaluation: [
+        //         ["Profit Target", "$1,250", { tooltip: "" }],
+        //         ["Static Drawdown", "$500", { tooltip: "" }],
+        //         ["DLL Type", "Soft", { tooltip: "" }],
+        //         ["Daily Loss Limit", "$300", { tooltip: "" }],
+        //         ["Max Contracts", "5 micros", { tooltip: "" }],
+        //         ["Minimum Trading Days", "None", { tooltip: "" }],
+        //         ["Consistency", "None", { tooltip: "" }],
+        //       ],
+        //       funded: {
+        //         rule1: [
+        //           ["Min. Gross Payout", "$200", { tooltip: "" }],
+        //           ["Daily Profit Cap", "$2,000", { tooltip: "" }],
+        //           ["Static Drawdown", "$500", { tooltip: "" }],
+        //           ["DLL Type", "Soft", { tooltip: "" }],
+        //           ["Daily Loss Limit", "$300", { tooltip: "" }],
+        //           ["Payout Frequency", "Daily", { tooltip: "" }],
+        //           ["Payout Split", "75% / 10% / 15%", { tooltip: "" }],
+        //         ],
+        //       },
+        //     },
+        //     {
+        //       name: "25K",
+        //       isSelected: false,
+        //       isVisible: true,
+        //       price: 185,
+        //       subscription: "per evaluation",
+        //       couponCode: "none",
+        //       placementId: "3308b61d-6837-4440-abf9-f82faf53b46f",
+        //       dllData: [
+        //         {
+        //           mode: "evaluation",
+        //           price: 279,
+        //           placementId: "c770de99-0326-4a2e-9a22-04d464f38190",
+        //           DailyLossLimit: "None",
+        //         },
+        //         {
+        //           mode: "funded",
+        //           price: 279,
+        //           placementId: "c770de99-0326-4a2e-9a22-04d464f38190",
+        //           DailyLossLimit: "None",
+        //         },
+        //       ],
+        //       tooltip: "",
+        //       evaluation: [
+        //         ["Profit Target", "$2,500", { tooltip: "" }],
+        //         ["Static Drawdown", "$1,000", { tooltip: "" }],
+        //         ["DLL Type", "Soft", { tooltip: "" }],
+        //         ["Daily Loss Limit", "$600", { tooltip: "" }],
+        //         ["Max Contracts", "10 micros", { tooltip: "" }],
+        //         ["Minimum Trading Days", "None", { tooltip: "" }],
+        //         ["Consistency", "None", { tooltip: "" }],
+        //       ],
+        //       funded: {
+        //         rule1: [
+        //           ["Min. Gross Payout", "$400", { tooltip: "" }],
+        //           ["Daily Profit Cap", "$4,000", { tooltip: "" }],
+        //           ["Static Drawdown", "$1,000", { tooltip: "" }],
+        //           ["DLL Type", "Soft", { tooltip: "" }],
+        //           ["Daily Loss Limit", "$600", { tooltip: "" }],
+        //           ["Payout Frequency", "Daily", { tooltip: "" }],
+        //           ["Payout Split", "75% / 10% / 15%", { tooltip: "" }],
+        //         ],
+        //       },
+        //     },
+        //     {
+        //       name: "50K",
+        //       isSelected: false,
+        //       isVisible: true,
+        //       price: 311,
+        //       subscription: "per evaluation",
+        //       couponCode: "none",
+        //       placementId: "2940fa40-fb44-4a03-9f22-1d9eb4737309",
+        //       dllData: [
+        //         {
+        //           mode: "evaluation",
+        //           price: 467,
+        //           placementId: "c1e72c62-0a2f-4690-a055-4e9f3bab8413",
+        //           DailyLossLimit: "None",
+        //         },
+        //         {
+        //           mode: "funded",
+        //           price: 467,
+        //           placementId: "c1e72c62-0a2f-4690-a055-4e9f3bab8413",
+        //           DailyLossLimit: "None",
+        //         },
+        //       ],
+        //       tooltip: "",
+        //       evaluation: [
+        //         ["Profit Target", "$3,500", { tooltip: "" }],
+        //         ["Static Drawdown", "$1,500", { tooltip: "" }],
+        //         ["DLL Type", "Soft", { tooltip: "" }],
+        //         ["Daily Loss Limit", "$900", { tooltip: "" }],
+        //         ["Max Contracts", "20 micros", { tooltip: "" }],
+        //         ["Minimum Trading Days", "None", { tooltip: "" }],
+        //         ["Consistency", "None", { tooltip: "" }],
+        //       ],
+        //       funded: {
+        //         rule1: [
+        //           ["Min. Gross Payout", "$600", { tooltip: "" }],
+        //           ["Daily Profit Cap", "$6,000", { tooltip: "" }],
+        //           ["Static Drawdown", "$1,500", { tooltip: "" }],
+        //           ["DLL Type", "Soft", { tooltip: "" }],
+        //           ["Daily Loss Limit", "$900", { tooltip: "" }],
+        //           ["Payout Frequency", "Daily", { tooltip: "" }],
+        //           ["Payout Split", "75% / 10% / 15%", { tooltip: "" }],
+        //         ],
+        //       },
+        //     },
+        //   ],
+        // },
+      ],
+    },
+  ];
+
+</script>

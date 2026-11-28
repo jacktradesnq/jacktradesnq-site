@@ -1,0 +1,449 @@
+Lu le 28/11/2026 — https://help.tradeify.co/en/articles/17845238-300k-select-account-permanent-plan
+
+300k Select Account - Permanent Plan | Tradeify Help Center Skip to main content
+
+ Tradeify Home Discord
+
+ Tradeify Home Discord
+
+ Search for articles...
+
+ All Collections
+
+ Accounts & Rules
+
+ Account Types
+
+ 300k Select Account - Permanent Plan
+
+ 300k Select Account - Permanent Plan
+ The Select $300K account is the largest size in the Tradeify Select plan, and it is now permanently available. This article covers the current version (V2): price, rules, purchase limits, payouts and scaling.
+
+ Updated over 3 weeks ago
+
+ Table of contents
+
+ Important: The Select 300K cannot be reset. If your evaluation fails, the account is closed, and you would need to buy another 300K evaluation to keep going.
+
+ What&#x27;s New
+
+ The Select 300K is no longer a limited release. It stays on the purchase page permanently, with no stock limit. To keep things fair, there are purchase and account limits:
+
+ Up to 5 Select 300K purchases per month per user (starts since first purchase rolling 30 days)
+
+ Up to 3 funded 300K accounts per user, counted within your 5 funded accounts.
+
+ Select 300K at a Glance
+
+ Parameter
+
+ Select 300K
+
+ Evaluation price
+
+ $570
+
+ Profit target
+
+ $14,000
+
+ Evaluation maximum loss limit
+
+ $8,000 (End of Day)
+
+ Evaluation daily loss limit
+
+ $4,000
+
+ Consistency requirement
+
+ 40%
+
+ Maximum contracts
+
+ 16 mini / 160 micro
+
+ Purchase limit
+
+ 5 per month per user
+
+ Funded account limit
+
+ 3 per user
+
+ Resets
+
+ Not available
+
+ How the 300K Differs from Other Select Sizes
+
+ The 300K uses the same evaluation rules and payout policy structure as the 25K to 150K sizes, but the purchase conditions are different. Here are the key differences:
+
+ Feature
+
+ Select 300K
+
+ Select 25K to 150K
+
+ Availability
+
+ Permanent
+
+ Ongoing
+
+ Platform
+
+ Tradovate, Rithmic or WealthCharts
+
+ Tradovate, Rithmic or WealthCharts
+
+ Resets
+
+ Not available
+
+ Up to 10 per evaluation per 30 days
+
+ Monthly evaluation limit
+
+ Does not count toward the 15 per 30 days
+
+ Counts toward the 15 per 30 days
+
+ Purchase limit
+
+ 5 per month per user
+
+ Standard limits
+
+ Funded account limit
+
+ Max 3 funded 300K accounts per user, counted within the standard 5 funded accounts
+
+ Counts toward the standard 5 funded accounts
+
+ Payout policy choice
+
+ Flex or Daily, chosen after passing
+
+ Flex or Daily, chosen after passing
+
+ In summary: the 300K trades under the same rules you already know from Select, but it cannot be reset and has its own monthly purchase limit. For the shared Select rules that apply to every size, see Select Evaluation Accounts.
+
+ Purchase Requirements
+
+ Price: $570. There are no activation fees and no ongoing fees on the funded account.
+
+ Platform: The 300K size is offered on Tradovate, Rithmic and WealthCharts. TradingView is supported, as it connects through Tradovate.
+
+ Identity verification: KYC must be completed and approved before your purchase can be finalized.
+
+ Purchase limit: A maximum of 5 Select 300K purchases per month per user.
+
+ Funded account limit: A maximum of 3 funded 300K accounts per user. They count toward your standard limit of 5 funded accounts.
+
+ Monthly allowance: 300K purchases do not count toward the limit of 15 evaluations per 30-day period.
+
+ Resets: Not available at any stage. A failed evaluation requires a new purchase.
+
+ Refunds: All sales are final, including account purchases and any associated fees.
+
+ Evaluation Phase
+
+ The evaluation phase uses a single set of rules designed to assess your trading skill and consistency, in the same way as every other Select size.
+
+ Parameter
+
+ Select 300K
+
+ Price
+
+ $570
+
+ Profit target
+
+ $14,000
+
+ Maximum loss limit
+
+ $8,000 (End of Day)
+
+ Daily loss limit
+
+ $4,000
+
+ Consistency requirement
+
+ 40%
+
+ Maximum contracts
+
+ 16 mini / 160 micro
+
+ Key Evaluation Features
+
+ Daily Loss Limit: The evaluation carries a $4,000 daily loss limit. Your maximum loss limit applies at all times.
+
+ End of Day Drawdown: Your drawdown is calculated at session close, so intraday swings do not move the limit. The maximum loss limit is $8,000, and it is enforced in real time - touching it fails the account immediately.
+
+ 40% Consistency Rule: No single trading day can represent more than 40% of your total profit. This means a minimum of 3 trading days to pass.
+
+ Full contract size: You have access to the full 16 mini / 160 micro limit throughout the evaluation. Scaling applies only once you are funded.
+
+ No Activation Fees: Start trading immediately after purchase with no additional costs.
+
+ Tier 1 News Trading: You are allowed to trade during major news events.
+
+ Instant Activation: Once you meet all evaluation conditions, you can activate your funded account directly from the dashboard.
+
+ Making Your Choice After Passing
+
+ Once you successfully pass your evaluation, you will be prompted to choose between two payout policies for your funded account. This decision is permanent for that account and determines how you access your profits. Full details of both policies, including worked payout examples, are in Select Flex and Select Daily Payout Policies.
+
+ Select Flex (5-Day Payout Policy) - 300K
+
+ Designed for traders who prefer accumulating larger profit milestones before requesting withdrawals. This policy carries the wider drawdown of the two paths.
+
+ Parameter
+
+ 300K Flex
+
+ Maximum drawdown
+
+ $8,000
+
+ Drawdown mode
+
+ End of Day (the limit only updates at the close, but is still enforced in real time)
+
+ Daily loss limit
+
+ $4,000
+
+ Consistency rule
+
+ None
+
+ Winning day threshold
+
+ $750 minimum profit per day
+
+ Payout frequency
+
+ Every 5 winning days
+
+ Payout cap
+
+ Up to 50% of your total profits, capped at $10,000 per payout
+
+ Starting contracts
+
+ 3 mini / 30 micro
+
+ Max contracts (scaled)
+
+ 16 mini / 160 micro
+
+ Select Daily Payout Policy - 300K
+
+ Designed for traders who value rapid access to profits and prefer more frequent withdrawals. This policy includes tighter risk management with a Daily Loss Limit and operates with a buffer.
+
+ Parameter
+
+ 300K Daily
+
+ Maximum drawdown
+
+ $6,000
+
+ Drawdown mode
+
+ End of Day (the limit only updates at the close, but is still enforced in real time)
+
+ Daily loss limit
+
+ $3,000
+
+ Consistency rule
+
+ None
+
+ Buffer
+
+ $6,100 (balance of $306,100)
+
+ Payout frequency
+
+ Daily eligibility once above the buffer
+
+ Maximum payout per day
+
+ $4,000
+
+ New-profit rule
+
+ 50% of each payout must come from new profit earned since your last payout
+
+ Starting contracts
+
+ 3 mini / 30 micro
+
+ Max contracts (scaled)
+
+ 16 mini / 160 micro
+
+ Profit Split
+
+ 90% to the trader, 10% to Tradeify, on both paths. This is the same split applied to all Sim Funded accounts.
+
+ Contract Scaling Plan (Funded Accounts Only)
+
+ Select 300K funded accounts use a progressive scaling system that increases your contract limits as the account grows. Scaling is calibrated at End of Day, meaning your limits update based on your closing balance each trading day. The same plan applies to both the Flex and Daily paths.
+
+ End of Day profit
+
+ Account balance
+
+ Maximum contracts
+
+ $0 to $1,500
+
+ $300,000 to $301,500
+
+ 3 mini / 30 micro
+
+ $1,500 to $3,000
+
+ $301,500 to $303,000
+
+ 4 mini / 40 micro
+
+ $3,000 to $5,000
+
+ $303,000 to $305,000
+
+ 6 mini / 60 micro
+
+ $5,000 to $7,000
+
+ $305,000 to $307,000
+
+ 10 mini / 100 micro
+
+ $7,000 and above
+
+ $307,000 and above
+
+ 16 mini / 160 micro
+
+ Your contract limits are based on your End of Day equity.
+
+ When your End of Day equity reaches a scaling trigger, your limits increase the following trading day.
+
+ Scaling is cumulative. Once you reach a higher tier you retain those limits even if your balance later drops.
+
+ During the evaluation you have the full 16 mini / 160 micro limit. Scaling applies to funded accounts only.
+
+ Important Considerations
+
+ Your choice is permanent. Once you select Flex or Daily, you cannot change payout policies for that account.
+
+ Both lead to live trading. Either policy provides a path to Tradeify Elite Live accounts - see the Tradeify Elite Program.
+
+ Drawdown locks at $300,100. The balance that triggers the lock depends on your path:
+
+ Daily: once your End of Day balance reaches $306,100.
+
+ Flex: once your End of Day balance reaches $308,100.
+
+ After locking, your drawdown stops trailing your peak and becomes a fixed floor at $300,100.
+
+ Breaches are final. If your funded account breaches, it is closed and cannot be reinstated. You would need to purchase and pass a new 300K evaluation.
+
+ All Select rules still apply. Trading hours, permitted products, hedging rules, and news trading guidelines are unchanged from the other Select sizes.
+
+ Important Note: If you take a payout on a Select Flex account before reaching the drawdown lock threshold, your drawdown will automatically lock at $300,100 once the payout is approved.
+
+ Frequently Asked Questions
+
+ Q: Is the 300K account permanently available?
+A: Yes. The Select 300K is permanently available on the purchase page. Purchases are limited to 5 per month per user.
+
+ Q: How many 300K accounts can I buy?
+A: Up to 5 per month per user.
+
+ Q: I&#x27;ve reached my monthly 300K purchase limit. Can I buy another?
+A: Not until your limit resets. In the meantime, you can still purchase the other Select sizes (25K, 50K, 100K, or 150K).
+
+ Q: How many funded 300K accounts can I have?
+A: Up to 3 per user. They count toward your standard 5 funded accounts, so you can hold 5 funded accounts in total, with no more than 3 of them being 300K.
+
+ Q: Can I hold a 300K account alongside my other Select, Growth, or Lightning accounts?
+A: Yes. Your 300K funded accounts (up to 3) count toward your standard limit of 5 funded accounts.
+
+ Q: Which platforms is the 300K account available on?
+A: The 300K size is available on Tradovate, Rithmic and WealthCharts. If you want to use TradingView, that connects through Tradovate, so it is supported.
+
+ Q: Why do I have to complete KYC before buying?
+A: Identity verification is mandatory before purchase on the 300K account. This is different from the other Select sizes, where verification is completed after you pass and before your funded account is activated. Your 300K purchase cannot be finalized until KYC is approved. See the KYC and AML Policy for what is required.
+
+ Q: Can I reset a 300K evaluation?
+A: No. Resets are not available on the 300K at any stage. If your evaluation fails you would need to purchase a new one. This is the main structural difference from the smaller Select sizes, which allow up to 10 resets per 30-day period.
+
+ Q: Does buying a 300K account use up my monthly Select evaluation allowance?
+A: No. Select 300K purchases do not count toward the limit of 15 evaluations per 30-day period.
+
+ Q: Can I pass the 300K evaluation in one day?
+A: No. The 40% consistency rule means a minimum of 3 trading days, even if you reach the $14,000 profit target earlier.
+
+ Q: Does the consistency rule apply once I am funded?
+A: No. The 40% consistency requirement applies during the evaluation only. It is removed on both the Flex and Daily funded paths.
+
+ Q: Is the 300K drawdown intraday or end of day?
+A: Both, in different ways. The drawdown level only updates at the end of the day, so an intraday loss that you recover from does not pull the level up behind you. The level itself is enforced in real time: if your net liquidation value touches it at any moment during the session, the account fails immediately, even if you close the day green. This is the same on both the Flex and Daily paths.
+
+ Q: Why do I start with 3 contracts when the account allows 16?
+A: All Select funded accounts begin with reduced limits and scale up as the account grows. The full 16 mini / 160 micro limit becomes available once your End of Day profit reaches $7,000.
+
+ Q: What is the buffer on the Daily path?
+A: The buffer is $6,100, so you cannot withdraw profits that would bring your balance below $306,100. Profits above the buffer are eligible for withdrawal, subject to the $4,000 daily cap and the new-profit rule.
+
+ Q: Can I switch between Flex and Daily after choosing?
+A: No. The choice is permanent for that funded account. If you want the other path you would need to pass a separate 300K evaluation and choose the alternative.
+
+ Q: Are there any ongoing fees after I pass?
+A: No. Once you pass and activate your funded account there are no ongoing fees and no activation fee.
+
+ Getting Started
+
+ To purchase a Select 300K account:
+
+ Log into your Tradeify dashboard.
+
+ Complete identity verification if you have not already done so.
+
+ Navigate to the account purchase section and choose Select Evaluation.
+
+ Select the 300K size and the preferred platform.
+
+ Complete the purchase and start trading immediately.
+
+ After passing, choose between Select Flex and Select Daily.
+
+ Note: You do not choose your payout policy until after you pass the evaluation. Everyone completes the same evaluation first.
+
+ For questions about the Select 300K account or assistance with your account, contact our support team through the chat widget in your dashboard.
+
+ Related Articles
+ Lightning Funded Accounts
+
+ Select Evaluation Accounts
+
+ Select Flex and Select Daily Payout Policies
+
+ Tradeify Pricing Reference
+
+ Miami Plan V1/V2 FAQ
+
+ Did this answer your question? Disappointed Reaction 😞 Neutral Reaction 😐 Smiley Reaction 😃
+
+ Table of contents

@@ -1,0 +1,473 @@
+Lu le 28/11/2026 — https://help.tradeify.co/en/articles/18370624-miami-plan-v1-v2-faq
+
+Miami Plan V1/V2 FAQ | Tradeify Help Center Skip to main content
+
+ Tradeify Home Discord
+
+ Tradeify Home Discord
+
+ Search for articles...
+
+ All Collections
+
+ Accounts & Rules
+
+ Account Types
+
+ Forge
+
+ Miami Plan V1/V2 FAQ
+
+ Miami Plan V1/V2 FAQ
+ Miami Plan V1/V2: limits, evaluation rules, activating your funded account after passing, payouts, and how to go live.
+
+ Updated over a week ago
+
+ Table of contents
+
+ Overview
+
+ What is the Miami Plan?
+
+ A limited-edition evaluation on micros only, with a static drawdown. Pass it in one day, get paid daily, and build your own live account from your payouts.
+
+ What sizes are there?
+
+ 10K, 25K and 50K.
+
+ What changed in Miami V2?
+
+ Here is the short version:
+
+ Miami V1
+
+ Miami V2
+
+ Payout split
+
+ 75% to you, 10% to your live fund, 15% to Tradeify
+
+ 80% to you, 10% to your live fund, 10% to Tradeify
+
+ 10K max contracts
+
+ 5 micros
+
+ 10 micros
+
+ 25K max contracts
+
+ 10 micros
+
+ 20 micros
+
+ 50K max contracts
+
+ 20 micros
+
+ 30 micros
+
+ 10K profit target
+
+ $1,250
+
+ $1,000
+
+ 25K profit target
+
+ $2,500
+
+ $2,000
+
+ 50K profit target
+
+ $3,500
+
+ $3,500
+
+ Prices
+
+ See pricing tables below
+
+ New, lower prices. See pricing tables below
+
+ How does it work?
+
+ Evaluation: hit the profit target once. A separate Miami funded account then appears on your dashboard. Click Activate Account on it to start sim funded.
+
+ Sim funded: request a payout once you are above the minimum. Requests are paid out at the end of the day after review.
+
+ Live: once your requested Miami payouts reach $12,000, you move to a live account.
+
+ On both versions, 10% of every payout goes into your live fund.
+
+ Why is it limited?
+
+ Miami is a drop. Each trader can buy up to 10 evaluations per version, and when those are used there are no more until we release another batch.
+
+ Buying and limits
+
+ How many Miami evaluations can I buy?
+
+ Up to 10 Miami V1 evaluations and up to 10 Miami V2 evaluations. The evaluation limit is not shared between versions, so buying 5 V1 evaluations does not use up any of your 10 V2 evaluations. After you reach 10 on a version, you can’t buy more of that version until we release another batch. Evaluations are first come, first served: if the drop sells out before you reach 10, you may not be able to buy more, even though you haven’t hit your limit.
+
+ How many Miami funded accounts can I hold?
+
+ Up to 3 in total, across V1 and V2 combined. The funded account limit is shared between versions. They count toward your overall limit of 5 funded accounts, not on top of it.
+
+ For example, if you already have 2 funded V1 accounts, you can activate only 1 more funded Miami account, whichever version it is.
+
+ How many can I have active at once?
+
+ Up to 3 funded accounts across V1 and V2 combined, in any mix of sizes, including three of the same size. There is no separate daily sales cap: the limit is 10 evaluations per version per user.
+
+ Do I need KYC to buy?
+
+ Yes. KYC is required for every user at purchase.
+
+ Can someone else in my household buy Miami?
+
+ No. Only one person per household can buy Miami.
+
+ I already have a regular live account. Can I buy Miami?
+
+ No. Traders in the regular live program can’t buy Miami.
+
+ Do bundles work for Miami?
+
+ No. Miami evaluations can’t be bought as part of a bundle.
+
+ Can I use a discount code on Miami?
+
+ Promo codes and affiliate codes work on Miami evaluations. Rewards Center prize codes from your Vault do not: they can’t be used on Miami.
+
+ Evaluation and sim funded
+
+ Miami V1
+
+ 10K
+
+ 25K
+
+ 50K
+
+ Profit target
+
+ $1,250
+
+ $2,500
+
+ $3,500
+
+ Static drawdown
+
+ $500
+
+ $1,000
+
+ $1,500
+
+ Max contracts (micros)
+
+ 5
+
+ 10
+
+ 20
+
+ Price, no DLL
+
+ $149
+
+ $279
+
+ $467
+
+ Price, soft DLL
+
+ $99
+
+ $185
+
+ $311
+
+ Soft DLL amount
+
+ $300
+
+ $600
+
+ $900
+
+ Minimum payout (gross, sim)
+
+ $200
+
+ $400
+
+ $600
+
+ Miami V2
+
+ 10K
+
+ 25K
+
+ 50K
+
+ Profit target
+
+ $1,000
+
+ $2,000
+
+ $3,500
+
+ Static drawdown
+
+ $500
+
+ $1,000
+
+ $1,500
+
+ Max contracts (micros)
+
+ 10
+
+ 20
+
+ 30
+
+ Price, no DLL (list)
+
+ $191
+
+ $368
+
+ $628
+
+ Price, soft DLL (list)
+
+ $126
+
+ $243
+
+ $418
+
+ Soft DLL amount
+
+ $300
+
+ $600
+
+ $900
+
+ Minimum payout (gross, sim)
+
+ $200
+
+ $400
+
+ $600
+
+ V2 pricing with the 30% code
+
+ V2 prices are shown below, first at list price and then with the 30% code applied.
+
+ Plan
+
+ List price
+
+ Code
+
+ Price after code
+
+ 10K no DLL
+
+ $191
+
+ 30% off
+
+ $133.70
+
+ 25K no DLL
+
+ $368
+
+ 30% off
+
+ $257.60
+
+ 50K no DLL
+
+ $628
+
+ 30% off
+
+ $439.60
+
+ 10K soft DLL
+
+ $113
+
+ 30% off
+
+ $79.10
+
+ 25K soft DLL
+
+ $219
+
+ 30% off
+
+ $153.30
+
+ 50K soft DLL
+
+ $376
+
+ 30% off
+
+ $263.20
+
+ How do I pass?
+
+ Hit the profit target once. There are no minimum days and no consistency rule.
+
+ What happens after I pass?
+
+ Passing creates a separate Miami funded account. Your evaluation does not turn into a funded account. Go to your dashboard and click Activate Account on the new funded account card. There is no activation fee.
+
+ Profit above the target does not carry over: your funded account starts at its starting balance (for example, $10,000 on a 10K). Stop trading the evaluation once you pass, because extra profit made on it is not kept.
+
+ If the Activate Account button has not appeared a few minutes after you pass, contact support before you trade any further.
+
+ What can I trade?
+
+ Micros only, up to the contract limit for your size. In V1 that is 5, 10 or 20 micros for the 10K, 25K and 50K. In V2 it is 10, 20 or 30.
+
+ How does the drawdown work?
+
+ It is static: the floor sits the drawdown amount below your starting balance and never moves, not even after payouts. Breaching it ends the account.
+
+ What is the soft DLL?
+
+ An optional daily loss limit that makes the account about a third cheaper. Hitting it flattens your positions and pauses trading until the next session. The account stays open, and only the static drawdown ends it. It applies in both the evaluation and sim funded.
+
+ How often can I get paid?
+
+ You can request payouts as soon as you hit profits above the minimum threshold. Once you request, balances are deducted immediately from your account and you can continue trading. At end of day, all payouts are reviewed as usual by our fraud checks, and once these are cleared, all payouts requested are sent to the user.
+
+ How is each payout split?
+
+ V1: 75% is paid to you, 10% goes into your live fund and 15% is kept by Tradeify. The split happens at the time of each payout request.
+
+ V2: 80% is paid to you, 10% goes into your live fund and 10% is kept by Tradeify. The split happens at the time of each payout request.
+
+ Is there a maximum payout?
+
+ Yes. Requests are capped at $12,000 in total across all your Miami accounts, and any profit above that is forfeited. There is no daily profit cap, so you can make as much as you like in one session, but you can only request up to the $12,000.
+
+ For example, if you have requested $11,000 and then make $5,000 on one trade, you can request only $1,000 and the other $4,000 is forfeited. On V1 you would receive $750 of that $1,000. On V2 you would receive $800. What counts is the amount you have requested, not the amount already paid. Reaching $12,000 moves you to the live stage.
+
+ Going live
+
+ When do I go live?
+
+ When your requested Miami payouts reach $12,000. Requests count as soon as you make them, not when they are paid. This is added up across all your Miami accounts, not counted per account.
+
+ Can you give an example?
+
+ You have requested $10,000 so far, so your live fund holds $1,000. You then request another $2,000. That makes $12,000 requested, so you are done: we close your accounts and send you live. The 10% fund share of that last $2,000 tops your live fund up to exactly $1,200. This works the same way on V1 and V2.
+
+ What happens to my Miami accounts at the trigger?
+
+ Funded Miami accounts are closed. Any profit left in them above the $12,000 is forfeited.
+
+ Miami evaluations still in progress are paused, not refunded. Nothing in them is lost.
+
+ How much cash do I receive before going live?
+
+ V1: About $9,000, which is 75% of the $12,000.
+
+ V2: About $9,600, which is 80% of the $12,000. On both versions the other $1,200 builds your live fund.
+
+ What is the live fund?
+
+ The 10% of each sim payout that we set aside. It reaches $1,200 at the trigger. Tradeify adds $300 to make the $1,500 live balance.
+
+ What happens to my live fund if I stop trading?
+
+ If all 10 Inter Miami accounts are purchased and failed, 50% of live funds can be requested as a payout, provided the amount is at least $150. Requests below $150 cannot be processed. If evals or funded accounts are still active or available, the funds will remain there to build the $1,200 total.
+
+ Miami live account
+
+ Live account (same for every size)
+
+ Live fund (from your sim payouts)
+
+ $1,200
+
+ Tradeify top-up
+
+ $300
+
+ Static balance
+
+ $1,500
+
+ Max contracts
+
+ 20 micros
+
+ Profit split
+
+ 90/10
+
+ Payouts
+
+ Daily, $250 minimum, all profit above $1,500
+
+ Broker
+
+ Slay Markets
+
+ Is Miami live the same as the regular live program?
+
+ No. Miami live is a separate program. Reaching the $12,000 on Miami moves you to Miami live, not to the regular live program.
+​
+Important Note: There is no bonus tied to Miami Live accounts.
+
+ Can I withdraw the $1,500 balance?
+
+ No. It can’t be withdrawn and is never reduced or removed. You can withdraw all profit above it.
+
+ What happens if I breach my Miami live account?
+
+ The live account ends and you go into a 4-week cooldown. After that you can buy again from what is left of your 10 evaluations, as long as the drop hasn’t sold out.
+
+ Your other accounts when you go live
+
+ What happens to my other accounts when I go live on Miami?
+
+ Every account you hold is paused, whether it’s a regular plan (Flex, Daily, Growth, LF) or Miami. They stay paused until your Miami live account breaches. Nothing in them is lost, and no account is refunded.
+
+ Can I trade my paused accounts while I’m live?
+
+ No. They resume only after your Miami live account breaches.
+
+ Related Articles
+ Which Plan is Right for You?
+
+ Lightning Funded Accounts
+
+ Select Flex and Select Daily Payout Policies
+
+ Tradeify Elite Program
+
+ 300k Select Account - Permanent Plan
+
+ Did this answer your question? Disappointed Reaction 😞 Neutral Reaction 😐 Smiley Reaction 😃
+
+ Table of contents

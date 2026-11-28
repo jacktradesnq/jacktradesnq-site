@@ -23,7 +23,10 @@
  * Lightning × 25K/50K/100K/150K. En plus, relus quand ils sont en vente : Select 300K (is300visible)
  * et Inter Miami 10K/25K/50K (programme « Limited Edition », isMiamivisible, ajouté le 19/11/2026 :
  * le site reprend tout ce que la firme publie, CLAUDE.md 21/10/2026). Chaque compte du JSON doit
- * être relu : avec le JSON actuel, 16 prix. Les règles des plans restent écrites à la main.
+ * être relu : avec le JSON actuel, 16 prix. Les règles affichées des plans restent écrites à la main.
+ * payoutRules (1er payout, plan par plan) est relu sur les pages d'aide quand elles se lisent
+ * (scripts/lib/firms/tradeify-payout.mjs) : objet complet, ou clé non rendue. Une page d'aide
+ * illisible écrit une ligne NOTICE et ne marque pas la firme stale.
  * Lucid Trading a son propre script (scrape-lucid.mjs : leur site répond 403 à un fetch, navigateur headless).
  *
  * Firme affiliée ("affiliate": true, Tradeify depuis le 19/11/2026, Angelo : « c officielle j'ai
@@ -46,6 +49,7 @@
 
 import fs from 'node:fs';
 import { fetchPageText } from './lib/cf-fetch.mjs';
+import { articleText, tradeifyPayoutRules, TRADEIFY_HELP_URLS } from './lib/firms/tradeify-payout.mjs';
 
 export const TRADEIFY_URL = 'https://tradeify.co/';
 const DATA_URL = new URL('../public/data/compare-extra-firms.json', import.meta.url);
@@ -357,6 +361,13 @@ export function applyTradeify(firm, parsed, today) {
         changes.push(`${tag} : originalPrice ${plan.originalPrice} -> ${u.originalPrice}`);
         plan.originalPrice = u.originalPrice;
       }
+      // payoutRules : l'objet entier, seulement quand le lecteur le porte. Sinon la valeur du JSON reste.
+      if (Object.prototype.hasOwnProperty.call(u, 'payoutRules')) {
+        if (JSON.stringify(plan.payoutRules ?? null) !== JSON.stringify(u.payoutRules)) {
+          changes.push(`${tag} : payoutRules ${JSON.stringify(plan.payoutRules ?? null)} -> ${JSON.stringify(u.payoutRules)}`);
+          plan.payoutRules = u.payoutRules;
+        }
+      }
       // Les phrases de consistency de la note (30 %, 50 %, reset fee) suivent leur page ; le reste de la note, écrit à la main, ne bouge pas.
       if (u.modes?.some((md) => md.selected)) {
         const note = plan.note ?? '';
@@ -376,6 +387,21 @@ export function applyTradeify(firm, parsed, today) {
 // --url=<adresse> : provoquer la sortie « ÉCHEC » à la main (une page qui n'est pas la leur).
 const URL_ARG = process.argv.find((a) => a.startsWith('--url='))?.slice('--url='.length);
 
+/** Pages d'aide du 1er payout. Une page en erreur est notée, les autres restent. */
+export async function fetchTradeifyHelp(fetchText = (url) => fetchPageText(url, { headers: { 'user-agent': UA, accept: 'text/html' }, timeoutMs: 45_000 })) {
+  const pages = {};
+  const errors = [];
+  for (const [key, url] of Object.entries(TRADEIFY_HELP_URLS)) {
+    try {
+      pages[key] = articleText(await fetchText(url));
+    } catch (e) {
+      errors.push(`${key} : ${e.message}`);
+    }
+  }
+  if (errors.length) pages.errors = errors;
+  return pages;
+}
+
 async function fetchTradeify(fetchImpl = fetch, url = URL_ARG ?? TRADEIFY_URL) {
   // fetch simple, puis curl_cffi sur un 403 / 429 / 503 Cloudflare (scripts/lib/cf-fetch.mjs, 23/11/2026).
   return fetchPageText(url, { headers: { 'user-agent': UA, accept: 'text/html,application/xhtml+xml' }, fetchImpl });
@@ -385,15 +411,17 @@ async function fetchTradeify(fetchImpl = fetch, url = URL_ARG ?? TRADEIFY_URL) {
  * Une relecture complète, sans fichier : `data` = contenu de compare-extra-firms.json (modifié
  * en place). ok:false = page illisible, la firme est seulement marquée stale.
  */
-export async function runTradeify(data, { read = fetchTradeify, now = Date.now(), log = console.log } = {}) {
+export async function runTradeify(data, { read = fetchTradeify, readHelp = null, now = Date.now(), log = console.log } = {}) {
   const firm = data.firms.find((f) => f.id === FIRM_ID);
   if (!firm) throw new Error(`${FIRM_ID} absent de compare-extra-firms.json`);
   const today = new Date(now).toISOString().slice(0, 10);
   let parsed;
+  let html;
   try {
     // Une firme affiliée sans code imprimé laisserait passer le code public : on s'arrête.
     if (firm.affiliate && !firm.code) throw new Error('firme affiliée sans code imprimé ("code") dans le JSON');
-    parsed = parseTradeify(await read(), now);
+    html = await read();
+    parsed = parseTradeify(html, now);
     // Tous les comptes du JSON doivent avoir été relus (16 : les 12 de base, Select 300K, Inter Miami).
     for (const program of firm.programs)
       for (const plan of program.plans)
@@ -403,6 +431,20 @@ export async function runTradeify(data, { read = fetchTradeify, now = Date.now()
     firm.stale = true;
     log(`${FIRM_ID}: ÉCHEC — pas pu lire la page : ${e.message} — données gardées, stale: true`);
     return { ok: false, changes: [] };
+  }
+  // L'aide illisible ne rend pas payoutRules et ne passe pas la firme stale : les prix restent relus.
+  if (readHelp) {
+    try {
+      const help = await readHelp();
+      const rules = tradeifyPayoutRules({ ...help, cardHtml: help.cardHtml ?? html });
+      for (const w of rules.warnings) log(`${FIRM_ID}: NOTICE — règles de payout non relues (${w})`);
+      for (const plan of parsed.plans) {
+        const found = rules.bySize[plan.programName]?.[plan.size];
+        if (found) plan.payoutRules = found;
+      }
+    } catch (e) {
+      log(`${FIRM_ID}: NOTICE — règles de payout non relues : ${e.message}`);
+    }
   }
   for (const n of parsed.notices) log(`${FIRM_ID}: NOTICE — ${n}`);
   const changes = applyTradeify(firm, parsed, today);
@@ -424,7 +466,7 @@ export async function runTradeify(data, { read = fetchTradeify, now = Date.now()
 async function main() {
   const dry = process.argv.includes('--dry');
   const data = JSON.parse(fs.readFileSync(DATA_URL, 'utf8'));
-  const { ok } = await runTradeify(data, { log: (l) => (l.includes('ÉCHEC') ? console.error(l) : console.log(l)) });
+  const { ok } = await runTradeify(data, { readHelp: fetchTradeifyHelp, log: (l) => (l.includes('ÉCHEC') ? console.error(l) : console.log(l)) });
   if (dry) console.log('--dry : rien écrit.');
   else fs.writeFileSync(DATA_URL, JSON.stringify(data, null, 2) + '\n');
   if (!ok) process.exit(1);
