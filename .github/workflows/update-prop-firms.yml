@@ -45,6 +45,7 @@ jobs:
         run: node scripts/build-live-promos.mjs
 
       # Tradeify (comparateur, compare-extra-firms.json) : code public et prix relus chaque jour (12 prix de base + chaque compte du JSON : 16 au 19/11/2026)
+      # + depuis le 28/11/2026 : règles de risque des cartes (profitTarget, maxDrawdown, dailyLoss, contracts) et règles du 1er payout (centre d'aide)
       # (Angelo, 01/11/2026 : « quand c'est expiré check tous les jours jusqu'à ce qu'il y ait le
       # bon code »). Page illisible = firme stale (commitée avec le reste) puis job rouge plus bas.
       - name: Scrape Tradeify (comparator)

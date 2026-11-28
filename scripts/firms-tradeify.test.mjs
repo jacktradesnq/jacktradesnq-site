@@ -10,7 +10,9 @@ import { firmAt } from '../lib/promo-ends.mjs';
 // tradeify.co enregistrée le 2026-11-01 à 00:45 UTC (curl, User-Agent navigateur), code GEMS -30 %.
 const PAGE = fs.readFileSync(new URL('./__fixtures__/tradeify-2026-11-01.html', import.meta.url), 'utf8');
 const RECORDED = Date.parse('2026-11-01T00:45:00Z');
-const DATA = JSON.parse(fs.readFileSync(new URL('../public/data/compare-extra-firms.json', import.meta.url), 'utf8'));
+// Copie figée du 28/11/2026, jamais le JSON que la synchro réécrit chaque jour (CLAUDE.md du dépôt :
+// « Un test qui a besoin de données lit une copie figée, jamais public/data/*.json »).
+const DATA = JSON.parse(fs.readFileSync(new URL('./__fixtures__/compare-extra-firms-2026-11-28.json', import.meta.url), 'utf8'));
 
 // Relevé à la main sur leur page le 01/11/2026 (price avec GEMS / originalPrice).
 const GEMS_TABLE = [
