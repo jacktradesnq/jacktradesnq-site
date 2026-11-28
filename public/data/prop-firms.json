@@ -528,7 +528,8 @@
                 "maxPayout": 2500,
                 "minDays": 0,
                 "split": 90
-              }
+              },
+              "note": null
             },
             {
               "size": 100000,
@@ -549,7 +550,8 @@
                 "maxPayout": 3000,
                 "minDays": 0,
                 "split": 90
-              }
+              },
+              "note": null
             },
             {
               "size": 200000,
@@ -570,7 +572,8 @@
                 "maxPayout": 2500,
                 "minDays": 0,
                 "split": 90
-              }
+              },
+              "note": null
             }
           ]
         },
@@ -598,7 +601,8 @@
                 "maxPayout": 1500,
                 "minDays": 0,
                 "split": 90
-              }
+              },
+              "note": null
             },
             {
               "size": 50000,
@@ -619,7 +623,8 @@
                 "maxPayout": 2500,
                 "minDays": 0,
                 "split": 90
-              }
+              },
+              "note": null
             },
             {
               "size": 100000,
@@ -640,7 +645,8 @@
                 "maxPayout": 3000,
                 "minDays": 0,
                 "split": 90
-              }
+              },
+              "note": null
             },
             {
               "size": 150000,
@@ -661,7 +667,8 @@
                 "maxPayout": 1500,
                 "minDays": 0,
                 "split": 90
-              }
+              },
+              "note": null
             },
             {
               "size": 200000,
@@ -682,7 +689,8 @@
                 "maxPayout": 2500,
                 "minDays": 0,
                 "split": 90
-              }
+              },
+              "note": null
             },
             {
               "size": 300000,
@@ -702,7 +710,8 @@
                 "maxPayout": 3000,
                 "minDays": 0,
                 "split": 90
-              }
+              },
+              "note": null
             }
           ]
         },
@@ -721,7 +730,7 @@
               "consistency": "None",
               "minDays": 1,
               "contracts": "5 minis or 50 micros",
-              "note": "30 days to pass from purchase, a reset does not extend it.",
+              "note": "30 days to pass from purchase, a reset does not extend it. Bundle of 3 accounts: 25% off, $149.25 per account.",
               "dailyLoss": null,
               "activationFee": 0,
               "payoutRules": {
@@ -742,7 +751,7 @@
               "consistency": "None",
               "minDays": 1,
               "contracts": "10 minis or 100 micros",
-              "note": "30 days to pass from purchase, a reset does not extend it.",
+              "note": "30 days to pass from purchase, a reset does not extend it. Bundle of 3 accounts: 25% off, $224.25 per account.",
               "dailyLoss": null,
               "activationFee": 0,
               "payoutRules": {
@@ -763,7 +772,7 @@
               "consistency": "None",
               "minDays": 1,
               "contracts": "15 minis or 150 micros",
-              "note": "30 days to pass from purchase, a reset does not extend it.",
+              "note": "30 days to pass from purchase, a reset does not extend it. Bundle of 3 accounts: 25% off, $314.25 per account.",
               "dailyLoss": null,
               "activationFee": 0,
               "payoutRules": {
@@ -784,7 +793,7 @@
               "consistency": "None",
               "minDays": 1,
               "contracts": "3 minis or 30 micros",
-              "note": "30 days to pass from purchase, a reset does not extend it.",
+              "note": "30 days to pass from purchase, a reset does not extend it. Bundle of 3 accounts: 25% off, $314.25 per account.",
               "dailyLoss": null,
               "activationFee": 0,
               "payoutRules": {
@@ -812,14 +821,15 @@
               "dailyLoss": 2000,
               "consistency": "21%",
               "contracts": "5 minis or 50 micros",
-              "note": "Profit split 50% for 30 trading days, then 80%. No more than 3 losing days in any 10 trading days.",
+              "note": "Profit split 50% for 30 trading days, then 80%. No more than 3 losing days in any 10 trading days. Bundle of 3 accounts: 25% off, $561.75 per account.",
               "minDays": 0,
               "activationFee": 0,
               "payoutRules": {
                 "maxPayout": 3000,
                 "consistency": 21,
                 "split": 50
-              }
+              },
+              "dailyLossSoft": true
             }
           ]
         },
@@ -838,7 +848,7 @@
               "dailyLoss": 1000,
               "consistency": "21%",
               "contracts": "5 minis or 50 micros",
-              "note": "Profit split 80%. The trailing drawdown stops at $51,000 once the balance passes $53,000.",
+              "note": "Profit split 80%. The trailing drawdown stops at $51,000 once the balance passes $53,000. Bundle of 3 accounts: 55% off, $269.55 per account.",
               "minDays": 0,
               "activationFee": 0,
               "payoutRules": {
@@ -847,7 +857,8 @@
                 "minDays": 0,
                 "consistency": 21,
                 "split": 80
-              }
+              },
+              "dailyLossSoft": true
             }
           ]
         }
@@ -859,7 +870,7 @@
       "split": "90%",
       "payout": "On-demand",
       "promo": {
-        "label": "55% off Elite Daily, Elite Access at $39, 30% off Instant Sim Funded, 60% off Ignite",
+        "label": "55% off Elite Daily, Elite Access at $39 (1 + 1 FREE), 30% off Instant Sim Funded, 60% off Ignite",
         "code": "JTNQ"
       },
       "url": "https://toponefutures.com/?linkId=lp_707970&sourceId=jtnq&tenantId=toponefutures",
@@ -976,7 +987,7 @@
               "contracts": "1 mini (10 micros)",
               "minDays": 1,
               "activationFee": 104,
-              "note": "Reset fee $35. Activation fee $104 (was $139). Profit Target $1,000 (was $1,500). Max 20 accounts (was 10).",
+              "note": "Reset fee $35. Activation fee $104 (was $139). Profit Target $1,000 (was $1,500). Max 20 accounts (was 10). Funded Daily Loss Limit No DLL: activation fee $167 (was $222). Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $90 (was $139); with No DLL: activation fee $144 (was $222).",
               "payoutRules": {
                 "profitBeforePayout": 2000,
                 "buffer": 1500,
@@ -1002,7 +1013,7 @@
               "contracts": "3 minis (30 micros)",
               "minDays": 1,
               "activationFee": 142,
-              "note": "Reset fee $35. Activation fee $142 (was $189). Profit Target $2,000 (was $3,000). Max 20 accounts (was 10).",
+              "note": "Reset fee $35. Activation fee $142 (was $189). Profit Target $2,000 (was $3,000). Max 20 accounts (was 10). Funded Daily Loss Limit No DLL: activation fee $227 (was $302). Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $123 (was $189); with No DLL: activation fee $196 (was $302).",
               "payoutRules": {
                 "profitBeforePayout": 2500,
                 "buffer": 2000,
@@ -1028,7 +1039,7 @@
               "contracts": "5 minis (50 micros)",
               "minDays": 1,
               "activationFee": 194,
-              "note": "Reset fee $35. Activation fee $194 (was $259). Profit Target $4,000 (was $6,000). Max 20 accounts (was 10).",
+              "note": "Reset fee $35. Activation fee $194 (was $259). Profit Target $4,000 (was $6,000). Max 20 accounts (was 10). Funded Daily Loss Limit No DLL: activation fee $311 (was $414). Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $168 (was $259); with No DLL: activation fee $269 (was $414).",
               "payoutRules": {
                 "profitBeforePayout": 3500,
                 "buffer": 3000,
@@ -1054,7 +1065,7 @@
               "contracts": "7 minis (70 micros)",
               "minDays": 1,
               "activationFee": 269,
-              "note": "Reset fee $35. Activation fee $269 (was $359). Profit Target $6,000 (was $9,000). Max 20 accounts (was 10).",
+              "note": "Reset fee $35. Activation fee $269 (was $359). Profit Target $6,000 (was $9,000). Max 20 accounts (was 10). Funded Daily Loss Limit No DLL: activation fee $431 (was $574). Funded Drawdown Mode Intraday (evaluation Drawdown Mode EOD): activation fee $233 (was $359); with No DLL: activation fee $373 (was $574).",
               "payoutRules": {
                 "fundedDrawdown": 3500,
                 "profitBeforePayout": 5000,

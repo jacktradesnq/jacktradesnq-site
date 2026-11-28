@@ -16,11 +16,9 @@
       ],
       "promo": {
         "code": "JTNQ",
-        "discountPct": 40,
-        "endsAt": "2026-11-28T08:59:59.999Z",
-        "firstPurchase": true,
-        "lastChecked": "2026-11-28",
-        "thenPct": 35
+        "discountPct": 25,
+        "endsAt": null,
+        "lastChecked": "2026-11-28"
       },
       "programs": [
         {
@@ -36,22 +34,22 @@
             {
               "size": 10000,
               "price": 40,
-              "promoPrice": 24
+              "promoPrice": 30
             },
             {
               "size": 25000,
               "price": 100,
-              "promoPrice": 60
+              "promoPrice": 75
             },
             {
               "size": 50000,
               "price": 190,
-              "promoPrice": 114
+              "promoPrice": 142
             },
             {
               "size": 100000,
               "price": 360,
-              "promoPrice": 216
+              "promoPrice": 270
             }
           ]
         },
@@ -68,22 +66,22 @@
             {
               "size": 10000,
               "price": 87,
-              "promoPrice": 52
+              "promoPrice": 65
             },
             {
               "size": 25000,
               "price": 209,
-              "promoPrice": 125
+              "promoPrice": 156
             },
             {
               "size": 50000,
               "price": 419,
-              "promoPrice": 251
+              "promoPrice": 314
             },
             {
               "size": 100000,
               "price": 839,
-              "promoPrice": 503
+              "promoPrice": 629
             }
           ]
         },
@@ -100,30 +98,30 @@
             {
               "size": 5000,
               "price": 99,
-              "promoPrice": 59,
+              "promoPrice": 74,
               "altPrice": 49,
-              "altPromoPrice": 29
+              "altPromoPrice": 36
             },
             {
               "size": 10000,
               "price": 194,
-              "promoPrice": 116,
+              "promoPrice": 145,
               "altPrice": 95,
-              "altPromoPrice": 57
+              "altPromoPrice": 71
             },
             {
               "size": 25000,
               "price": 482,
-              "promoPrice": 289,
+              "promoPrice": 361,
               "altPrice": 249,
-              "altPromoPrice": 149
+              "altPromoPrice": 186
             },
             {
               "size": 50000,
               "price": 959,
-              "promoPrice": 575,
+              "promoPrice": 719,
               "altPrice": 495,
-              "altPromoPrice": 297
+              "altPromoPrice": 371
             }
           ]
         }
