@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 import { guardCatalog, syncCatalog } from './lib/catalog-sync.mjs';
-import { plansPageEntries, readBluSky, sizeOf } from './lib/firms/blusky.mjs';
+import { bluskyPayoutRules, plansPageEntries, readBluSky, sizeOf } from './lib/firms/blusky.mjs';
 import { scrapeBluSky } from './scrape-prop-firms.mjs';
 
 const fixture = (name) => new URL(`./lib/firms/fixtures/${name}`, import.meta.url);
@@ -394,4 +394,119 @@ test('un lot a prix fixe : son prix par compte et le prix d avant', () => {
     planOf(readBluSky(list, PLANS_PAGE).programs, 'Instant Funded', 50000).note,
     / Bundle of 3 accounts: \$499 per account \(was \$599\)\.$/,
   );
+});
+
+/* ---------------- 1er payout (help.blusky.pro, 28/11/2026) ---------------- */
+
+const HELP = JSON.parse(fs.readFileSync(fixture('blusky-help-2026-11-28.json'), 'utf8')).articles;
+
+const sfa = (buffer, maxPayout) => ({
+  profitBeforePayout: 500,
+  buffer,
+  minPayout: 500,
+  maxPayout,
+  minDays: 0,
+  split: 90,
+});
+
+// Phrases du 28/11/2026, voir le commentaire de bluskyPayoutRules dans blusky.mjs.
+const PAYOUT = {
+  Launch: {
+    50000: sfa(3000, 2500),
+    100000: sfa(3500, 3000),
+    200000: sfa(3000, 2500),
+  },
+  Propel: {
+    25000: sfa(1500, 1500),
+    50000: sfa(3000, 2500),
+    100000: sfa(3500, 3000),
+    150000: sfa(2000, 1500),
+    200000: sfa(3000, 2500),
+    300000: sfa(3500, 3000),
+  },
+  Orbit: {
+    50000: { profitBeforePayout: 2000, minPayout: 500, maxPayout: 2000, consistency: 40, split: 90 },
+    100000: { profitBeforePayout: 3000, minPayout: 500, maxPayout: 2500, consistency: 40, split: 90 },
+    150000: { profitBeforePayout: 4500, minPayout: 500, maxPayout: 3000, consistency: 40, split: 90 },
+    200000: { profitBeforePayout: 3000, minPayout: 500, maxPayout: 2500, consistency: 40, split: 90 },
+  },
+  'Direct 2 Funded': {
+    3500: { maxPayout: 3000, consistency: 21, split: 50 },
+  },
+  'Instant Funded': {
+    50000: { profitBeforePayout: 3000, maxPayout: 2500, minDays: 0, consistency: 21, split: 80 },
+  },
+};
+
+test('les articles du help center du 28/11/2026 donnent payoutRules, plan par plan', () => {
+  const { rules, notes } = bluskyPayoutRules(HELP);
+  assert.deepEqual(rules, PAYOUT);
+  assert.ok(notes.some((n) => /every three trading days/.test(n) && /minDays/.test(n)));
+  // Pas de consistency sur Launch / Propel : la 34 % (21 % sur 300K) est la Buffer Zone, pas le payout.
+  for (const program of ['Launch', 'Propel']) {
+    for (const rule of Object.values(rules[program])) assert.equal('consistency' in rule, false);
+  }
+  // Orbit : le drawdown funded est celui de l'evaluation, la cle fundedDrawdown ne s'ecrit pas.
+  assert.equal('fundedDrawdown' in rules.Orbit[50000], false);
+  // Direct : « above $3,500 » pour un compte de $3,500, pas de profit en dollars, pas de minimum de $500.
+  assert.equal('profitBeforePayout' in rules['Direct 2 Funded'][3500], false);
+  assert.equal('minPayout' in rules['Direct 2 Funded'][3500], false);
+  assert.equal('minDays' in rules.Orbit[50000], false);
+});
+
+test('le lecteur pose payoutRules quand les articles sont la, et pas quand on ne les lui donne pas', () => {
+  const withHelp = readBluSky(PRODUCTS, PLANS_PAGE, HELP);
+  assert.deepEqual(planOf(withHelp.programs, 'Launch', 50000).payoutRules, PAYOUT.Launch[50000]);
+  assert.deepEqual(planOf(withHelp.programs, 'Instant Funded', 50000).payoutRules, PAYOUT['Instant Funded'][50000]);
+  assert.equal('payoutRules' in planOf(readBluSky(PRODUCTS, PLANS_PAGE).programs, 'Launch', 50000), false);
+});
+
+test('une page d aide illisible ne rend pas payoutRules et ne casse pas le catalogue', () => {
+  const broken = { ...HELP, launch: '<html><body>challenge</body></html>' };
+  const { programs, notes } = readBluSky(PRODUCTS, PLANS_PAGE, broken);
+  assert.equal(programs.length, 5);
+  assert.equal('payoutRules' in planOf(programs, 'Launch', 50000), false);
+  assert.deepEqual(planOf(programs, 'Propel', 25000).payoutRules, PAYOUT.Propel[25000]);
+  assert.ok(notes.some((n) => /16300846-launch-plans/.test(n) && /payoutRules non relu/.test(n)));
+});
+
+test('deux pages qui ne donnent pas le meme plafond : payoutRules absent pour cette taille', () => {
+  const help = structuredClone(HELP);
+  let changed = false;
+  let section = '';
+  for (const block of help.launch.blocks) {
+    if (block.type === 'heading') section = block.text || '';
+    if (block.type !== 'table' || !/Sim Funded/.test(section)) continue;
+    for (const row of block.rows) {
+      const cells = row.cells.map((c) => (c.content || []).map((p) => p.text || '').join(' '));
+      if (cells[0] === '50K' && cells.includes('$2,500')) {
+        const cap = row.cells.find((c) => (c.content || []).some((p) => p.text === '$2,500'));
+        cap.content[0].text = '$9,999';
+        changed = true;
+      }
+    }
+  }
+  assert.equal(changed, true);
+  const { rules, notes } = bluskyPayoutRules(help);
+  assert.equal(rules.Launch[50000], undefined);
+  assert.deepEqual(rules.Launch[100000], PAYOUT.Launch[100000]);
+  assert.ok(notes.some((n) => /Launch \$50K/.test(n) && /desaccord/.test(n)));
+});
+
+test('payoutRules suit le chemin catalogue : l objet complet remplace, l absence garde', () => {
+  const firm = { name: 'BluSky', programs: [{ name: 'Launch', type: 'eval', priceType: 'monthly', plans: [{ size: 50000, price: 49, payoutRules: { minPayout: 1 } }] }] };
+  const read = readBluSky(PRODUCTS, PLANS_PAGE, HELP).programs;
+  const changes = [];
+  guardCatalog(firm, read);
+  syncCatalog(firm, read, changes);
+  const plan = firm.programs.find((p) => p.name === 'Launch').plans.find((pl) => pl.size === 50000);
+  assert.deepEqual(plan.payoutRules, PAYOUT.Launch[50000]);
+  assert.ok(changes.some((c) => c.includes('payoutRules')));
+  const again = [];
+  syncCatalog(firm, read, again);
+  assert.equal(again.some((c) => c.includes('payoutRules')), false);
+  const kept = [];
+  syncCatalog(firm, readBluSky(PRODUCTS, PLANS_PAGE).programs, kept);
+  assert.equal(kept.some((c) => c.includes('payoutRules')), false);
+  assert.deepEqual(plan.payoutRules, PAYOUT.Launch[50000]);
 });
