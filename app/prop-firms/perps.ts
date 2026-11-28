@@ -1,5 +1,6 @@
-// Perps firms (public/data/perps-firms.json, read by hand, not auto-synced) turned into
-// FirmView (partner cards) and CompareRow (the comparator, one row per plan).
+// Perps firms (public/data/perps-firms.json, re-read every day on each firm's own site by
+// scripts/scrape-perps.mjs since 28/11/2026) turned into FirmView (partner cards) and CompareRow
+// (the comparator, one row per plan).
 //
 // The JTNQ promo has a hard end (endsAt), judged by the shared clock (promo-clock.ts): a
 // build made after endsAt never shows it, the static HTML shows the state of the build with a
@@ -14,14 +15,17 @@ import { BUILD_TS, usePromoClock } from './promo-clock';
 import { goHref } from '@/lib/go-links';
 import { firstNumber } from '@/lib/compare-order.mjs';
 import { sizeLabel } from './shared';
-import { cellVal, cheapest, pillValue, textVal, type CompareRow, type DailyLoss, type FirmView, type Funded, type Val } from './firm-view';
+import { cellVal, cheapest, humanDate, pillValue, textVal, type ComparePrice, type CompareRow, type DailyLoss, type FirmView, type Funded, type Slider, type Val } from './firm-view';
 
 // price null = announced but not on sale yet ("Coming soon").
 // altPrice: a second version of the same account, shown in the same cell after a « / » (Angelo,
 // 12/10/2026 : « dans la même colonne et dans chaque truc t'as un / qui met les 2 prix »): MFP
-// Elite's cheaper 3% DLL version, Vest 1-Step's 90% split (the first price is the 80% split).
-// altPrices: the same, for an account sold in more than two versions (E8 One at 80%, 90%, 100%).
+// Elite's cheaper 3% DLL version.
+// altPrices: the same, as a list (E8 Pro at 80% and 100%).
 // lines: rules that change with the size (Vest's max drawdown in dollars), a row under the price.
+// grid: every price of a plan picked with sliders (Vest 1-Step, E8 One since 28/11/2026), one entry per
+// combination, keyed by the program's slider fields (profitTarget, maxDrawdown, split, in %); price
+// and promoPrice of the plan are its default combination.
 type PerpsPlan = {
   size: number;
   price: number | null;
@@ -30,14 +34,15 @@ type PerpsPlan = {
   altPromoPrice?: number;
   altPrices?: { price: number; promoPrice: number | null }[];
   lines?: { label: string; value: string }[];
-  // more: other versions of the same account, one price row each under the main one (Vest 1-Step:
-  // 3% DLL on the main row, then 4% DLL and No DLL; Angelo 21/10/2026: « les regrouper »).
+  grid?: ({ price: number; promoPrice: number | null } & Record<string, number | null>)[];
+  // more: other versions of the same account, one price row each under the main one (Vest 1-Step
+  // until 23/11/2026: 3% DLL on the main row, then 4% DLL and No DLL; Angelo 21/10/2026: « les regrouper »).
   more?: { label: string; price: number; promoPrice: number | null; altPrice?: number; altPromoPrice?: number }[];
   note?: string;
 };
 type PerpsProgram = {
   name: string;
-  // Key of DETAILS and FUNDED when the first word of the name is not enough (« E8 One · 4% Max »).
+  // Key of DETAILS and FUNDED when the first word of the name is not enough (« E8 Pro · 6% Max », « E8 One »).
   rulesKey?: string;
   steps: string;
   split: string;
@@ -47,8 +52,17 @@ type PerpsProgram = {
   dailyLoss: string | null;
   note: string;
   priceLabel?: string; // name of the main price row when the plans carry `more` rows
+  // The rules the buyer picks (Vest 1-Step: target, drawdown, split; E8 One: drawdown, split), each
+  // shown as a slider in place of the program's own field of the same name; values in %, default = the
+  // firm's. with: the rules that follow a slider, one value per stop (E8 One: target and daily loss
+  // follow the drawdown).
+  sliders?: { field: SliderField; label: string; values: number[]; default: number; with?: Partial<Record<LinkField, number[]>> }[];
   plans: PerpsPlan[];
 };
+type SliderField = 'profitTarget' | 'maxDrawdown' | 'split';
+type LinkField = SliderField | 'dailyLoss';
+// The comparator column each slider, or rule that follows one, sits in.
+const SLIDER_COL: Record<LinkField, string> = { profitTarget: 'target', maxDrawdown: 'maxLoss', split: 'split', dailyLoss: 'dailyLoss' };
 type PerpsFirm = {
   id: string;
   name: string;
@@ -60,8 +74,21 @@ type PerpsFirm = {
   pairs?: { count: number; title: string };
   // endsAt null: no announced end, no countdown. firstPurchase: the rate applies to a first order.
   // thenPct: the rate on every later order (MFP, 12/10/2026: « 35% off your first purchase — 30%
-  // off every purchase after »).
-  promo: { code: string; discountPct: number; endsAt: string | null; firstPurchase?: boolean; thenPct?: number; lastChecked: string } | null;
+  // off every purchase after »). instantPct: the rate on Instant accounts when it differs (Vest,
+  // affiliate dashboard 28/11/2026: « Evaluation 10% · Instant 5% »).
+  promo: {
+    code: string;
+    discountPct: number;
+    endsAt: string | null;
+    firstPurchase?: boolean;
+    thenPct?: number;
+    instantPct?: number;
+    // Lower rates on other programs (E8 Classic 10% while E8 One and E8 Pro are at 50%, 28/11/2026).
+    otherPcts?: number[];
+    lastChecked: string;
+  } | null;
+  // true: the daily sync could not read the firm's site, the prices are the last ones read (lastChecked).
+  stale?: boolean;
   programs: PerpsProgram[];
 };
 
@@ -95,21 +122,28 @@ function promoOf(firm: PerpsFirm, promoLive: boolean): PerpsFirm['promo'] {
 
 // Split and leverage per program, by firm, from the firm's checkout and docs; the payout rules
 // live in FUNDED below.
-const DETAILS: Record<string, Record<string, { split: string; leverage: string; leverageTitle?: string }>> = {
+const DETAILS: Record<string, Record<string, { split?: string; leverage: string; leverageTitle?: string }>> = {
   // E8 Perpetual, read 01/11/2026 on help.e8markets.com, « How much leverage do you offer? »
-  // (Perpetual futures table, the same for E8 One and E8 Pro) and the product overview (« Payout
-  // 80%, 90%, 100% » for E8 One, « 80%, 100% » for E8 Pro). Its own id, e8-perps: e8-markets is the
-  // futures firm, and one id in both families would open #compare=e8-markets on the wrong table.
+  // (Perpetual futures table) and the product overview (« Payout 80%, 90%, 100% » for E8 One, « 80%,
+  // 100% » for E8 Pro). Re-read 28/11/2026: « Other Crypto instruments 1:3 » for E8 One and E8 Pro
+  // (1:2 on 01/11), and E8 Classic (back on 28/11/2026, help article « E8 Classic v.2 ») « 1:15 1:15
+  // 1:3 1:5 1:30 1:20 1:25 1:10 » (BTC, ETH, other crypto, stocks, indices, metals, forex, energy).
+  // Splits come from the synced programs. Its own id, e8-perps: e8-markets is the futures firm, and
+  // one id in both families would open #compare=e8-markets on the wrong table.
   'e8-perps': {
     One: {
       split: '80% / 90% / 100%',
       leverage: 'Up to 25x',
-      leverageTitle: 'BTC, ETH, indices, metals, energy 15x · stocks 5x · other crypto 2x · forex 25x',
+      leverageTitle: 'BTC, ETH, indices, metals, energy 15x · stocks 5x · other crypto 3x · forex 25x',
     },
     Pro: {
       split: '80% / 100%',
       leverage: 'Up to 25x',
-      leverageTitle: 'BTC, ETH, indices, metals, energy 15x · stocks 5x · other crypto 2x · forex 25x',
+      leverageTitle: 'BTC, ETH, indices, metals, energy 15x · stocks 5x · other crypto 3x · forex 25x',
+    },
+    Classic: {
+      leverage: 'Up to 30x',
+      leverageTitle: 'BTC, ETH 15x · indices 30x · metals 20x · energy 10x · stocks 5x · other crypto 3x · forex 25x',
     },
   },
   // MyFundedPerps checkout and docs, 12/10/2026.
@@ -128,22 +162,12 @@ const DETAILS: Record<string, Record<string, { split: string; leverage: string; 
     Pro: { split: '80% (90% option)', leverage: 'Up to 10x' },
     Turbo: { split: '80% (90% option)', leverage: 'Up to 10x' },
   },
-  // Vest 50K (perps-firms.json), added after Vest's tweet of 21/10/2026, read 22/10/2026:
-  // next.vestmarkets.com/vest-capital, Instant card « $50,000 Trading Capital », « Max. Drawdown
-  // $2,000 », « One-Time Payment $2,000 »; Evaluation card « EMERALD », « Max. Drawdown $3,000 »;
-  // www.vestmarkets.com « $50,000 … Max. Daily Loss 3% … Max. Drawdown $3,000 … Evaluation Goal
-  // 10% … Profit Split 80% … One-Time Payment $415 »; « Create Your Bespoke Account » at $50,000
-  // (tier « Emerald », « Max. Drawdown $3,000 (6%) »): 1-Step 10% 3%/4%/no DLL $415/$555/$745 at
-  // 80%, $498/$666/$894 at 90%; 1-Step 20% $255/$335/$495 at 80%, $306/$402/$594 at 90%; 2-Step
-  // « 10% → 5% » $175; Instant « $2,000 (4%) » $2,000. No 50K-specific rule published; the docs
-  // (docs.vestmarkets.com/vest-capital/account-tiers) still say « from $500 up to $25,000 ».
-  // Vest, read 21/10/2026 on next.vestmarkets.com/vest-capital/evaluation (« Create Bespoke
-  // Account »: 1-Step « Profit Split 80% 90% », 2-Step « 80% », Instant « 95% profit split ») and
-  // docs.vestmarkets.com/vest-capital/overview (« Up to 75x leverage (market-dependent) »).
+  // Vest, read 28/11/2026: docs.vestmarkets.com/vest-capital/overview « Up to 100x leverage
+  // (market-dependent) » (« Up to 75x » until then). Splits, sizes, targets and drawdowns come from
+  // their catalogue every day (scripts/lib/firms/perps-vest.mjs), so no split here: the program's own.
   'vest-markets': {
-    '1-Step': { split: '80% / 90%', leverage: 'Up to 75x' },
-    '2-Step': { split: '80%', leverage: 'Up to 75x' },
-    Instant: { split: '95%', leverage: 'Up to 75x' },
+    '1-Step': { leverage: 'Up to 100x' },
+    Instant: { leverage: 'Up to 100x' },
   },
 };
 
@@ -219,6 +243,19 @@ const FUNDED: Record<string, Record<string, Funded>> = {
       ],
       rows: [],
     },
+    // E8 Classic, read 28/11/2026 on e8markets.com/perpetual-futures (« No Consistency Rule », « Daily
+    // Payouts », « Min. Payout $100 », « Your loss floor sits 5% below your start and never moves, even
+    // after a payout ») and help.e8markets.com « E8 Classic v.2 » (« Minimum profit is $100 », « you can
+    // request as many times per day as you want »).
+    Classic: {
+      pills: [
+        { label: 'Consistency', value: 'None' },
+        { label: 'Payout request', value: 'Daily' },
+        { label: 'Minimum payout', value: '$100 net profit' },
+        { label: 'Drawdown after a payout', value: 'Never moves' },
+      ],
+      rows: [],
+    },
   },
   breakout: { Classic: BREAKOUT_FUNDED, Pro: BREAKOUT_FUNDED, Turbo: BREAKOUT_FUNDED },
   myfundedperps: {
@@ -228,8 +265,10 @@ const FUNDED: Record<string, Record<string, Funded>> = {
     Elite: {
       pills: [
         { label: 'Consistency', value: 'None' },
-        // Checkout, 12/10/2026: « Payout Eligibility Day one » / « Payout Frequency Daily ».
-        { label: 'Payout request', value: 'Daily, from day one' },
+        // docs.myfundedperpetuals.com/guides/elite-accounts, 28/11/2026: « When you can request On
+        // demand », « On demand: you can request from your first day funded », « no daily request limit »
+        // (the checkout said « Payout Frequency Daily » on 12/10/2026).
+        { label: 'Payout request', value: 'On demand, from day one' },
         { label: 'Minimum payout', value: '1% of the account' },
         { label: 'Drawdown after a payout', value: 'Stays at -5%' },
         { label: 'Lifetime payouts', value: 'Up to $100K' },
@@ -243,8 +282,8 @@ const SUMMARY: Record<string, string> = {
   myfundedperps: '80–90% split',
   // breakoutprop.com, 13/10/2026: « Keep 80-90% of the profits ».
   breakout: '80–90% split',
-  // docs.vestmarkets.com/vest-capital/overview, 21/10/2026: « keep 80–95% of your profits ».
-  'vest-markets': '80–95% split',
+  // docs.vestmarkets.com/vest-capital/overview, 28/11/2026: « keep 70–95% of your profits ».
+  'vest-markets': '70–95% split',
   // help.e8markets.com product overview, 01/11/2026: E8 One « 80%, 90%, 100% », E8 Pro « 80%, 100% ».
   'e8-perps': '80–100% split',
 };
@@ -260,6 +299,35 @@ function dailyLossOf(text: string | null): DailyLoss {
   const none = parts.some((x) => /^none$/i.test(x));
   const some = parts.some((x) => !/^none$/i.test(x));
   return none && some ? 'both' : none ? 'without' : 'with';
+}
+
+const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
+
+// The sliders of a plan and its price for each combination (see CompareRow.sliders). A combination the
+// grid does not hold is left out: the row then keeps its default price.
+function slidersOf(p: PerpsProgram, plan: PerpsPlan, priceOf: (list: number, discounted: number | null) => ComparePrice) {
+  if (!p.sliders?.length || !plan.grid?.length) return {};
+  const sliders: Slider[] = p.sliders.map((s) => ({
+    col: SLIDER_COL[s.field],
+    label: s.label,
+    values: s.values.map((v) => `${v}%`),
+    sorts: s.values,
+    // Max loss in dollars, as the plan's own line: the drawdown % of the account size.
+    subs: s.field === 'maxDrawdown' ? s.values.map((v) => usd(Math.round((plan.size * v) / 100))) : undefined,
+    links: s.with
+      ? (Object.entries(s.with) as [LinkField, number[]][]).map(([f, list]) => ({
+          col: SLIDER_COL[f],
+          values: list.map((v) => (f === 'dailyLoss' ? cellVal('dailyLoss', `${v}%`) : figure(`${v}%`)) ?? textVal(`${v}%`, v)),
+        }))
+      : undefined,
+    start: Math.max(0, s.values.indexOf(s.default)),
+  }));
+  const combos: Record<string, ComparePrice> = {};
+  for (const g of plan.grid) {
+    const stops = p.sliders.map((s) => s.values.indexOf(g[s.field] as number));
+    if (stops.every((i) => i >= 0)) combos[stops.join('|')] = priceOf(g.price, g.promoPrice);
+  }
+  return { sliders, combos };
 }
 
 function rowsOf(firm: PerpsFirm, promoLive: boolean): CompareRow[] {
@@ -313,6 +381,7 @@ function rowsOf(firm: PerpsFirm, promoLive: boolean): CompareRow[] {
         lossType: p.ddType,
         dailyLoss: dailyLossOf(p.dailyLoss),
         note: plan.price != null ? plan.note : undefined,
+        ...slidersOf(p, plan, (list, discounted) => ({ kind: 'price', list, discounted: promo ? discounted : null, alts: [], per: null, from: false })),
         options: dailyLossChoices(p, plan)?.map((c) => ({
           label: c.label,
           price: {
@@ -341,9 +410,22 @@ export const perpsFirms = (promoLive: boolean): FirmView[] =>
     logo: firm.logo,
     summary: SUMMARY[firm.id] ?? '',
     code: { code: 'JTNQ', title: 'My affiliate code' },
-    // The firm's published rate; MFP: 35% on a first order, then 30%, so « Up to 35% off ».
-    offer: discountWords([promoOf(firm, promoLive)?.discountPct, promoOf(firm, promoLive)?.thenPct]),
-    stale: null,
+    // The firm's published rate; MFP: 35% on a first order, then 30%, so « Up to 35% off »; Vest:
+    // 10% on evaluations, 5% on Instant, « Up to 10% off ».
+    offer: discountWords([
+      promoOf(firm, promoLive)?.discountPct,
+      promoOf(firm, promoLive)?.thenPct,
+      promoOf(firm, promoLive)?.instantPct,
+      ...(promoOf(firm, promoLive)?.otherPcts ?? []),
+    ]),
+    // A firm whose site the daily sync could not read keeps its last prices: say from when, like the
+    // futures firms read by their own scraper (futures.ts, firmView).
+    stale: firm.stale
+      ? {
+          label: `Prices ${humanDate(firm.lastChecked)}`,
+          title: `Prices last verified on ${humanDate(firm.lastChecked)}. Check the live checkout price.`,
+        }
+      : null,
     from: cheapest(rowsOf(firm, promoLive)),
     href: goHref('prop-firms', firm.id),
   }));

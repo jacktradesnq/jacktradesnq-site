@@ -17,10 +17,10 @@
 //   genre annuler »): a ticked plan joins the others at the top of the table, the list stays under.
 // Self-contained: it can move to a page of its own by rendering <ComparePanel> there.
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { defaultOrder, filterRows, firmMatches, pickedFirst, sortBy, togglePick } from '@/lib/compare-order.mjs';
 import { FirmSearch } from '../FirmSearch';
-import { FAMILIES, shownPrice, type ComparePrice, type CompareRow, type Family } from '../firm-view';
+import { FAMILIES, shownPrice, type ComparePrice, type CompareRow, type Family, type Slider } from '../firm-view';
 import { EXTRA_PROMO_ENDS, futuresRows } from '../futures';
 import { perpsRows, usePromoLive } from '../perps';
 import { usePromoClock } from '../promo-clock';
@@ -57,10 +57,95 @@ function PriceCell({ price, discount }: { price: ComparePrice; discount: boolean
   return <PriceView price={{ ...p, per: price.per, from: price.from }} />;
 }
 
-// Options: the row's Daily loss buttons, when the plan is sold with several limits.
-type Options = { chosen: (row: CompareRow) => number; choose: (row: CompareRow, i: number) => void };
+// Options: the row's Daily loss buttons, when the plan is sold with several limits; and the stop of
+// each of its sliders, when the plan is picked with sliders (CompareRow.sliders).
+type Options = {
+  chosen: (row: CompareRow) => number;
+  choose: (row: CompareRow, i: number) => void;
+  stops: (row: CompareRow) => number[];
+  move: (row: CompareRow, slider: number, stop: number) => void;
+};
+
+// One rule of a plan sold in many combinations, picked like on the firm's configurator (Vest 1-Step,
+// Angelo 28/11/2026: « tu clique tu drag gauche droite »): click or drag, one stop per value, arrow
+// keys; the value picked above, the lowest and highest under the ends.
+function SliderCell({
+  row,
+  slider,
+  stop,
+  onMove,
+  titled = false,
+}: {
+  row: CompareRow;
+  slider: Slider;
+  stop: number;
+  onMove: (stop: number) => void;
+  titled?: boolean;
+}) {
+  const last = slider.values.length - 1;
+  const at = (i: number) => (last > 0 ? (i / last) * 100 : 0);
+  return (
+    <span className="cmp-slide" style={{ '--pos': `${at(stop)}%` } as CSSProperties}>
+      {titled && <span className="cmp-slide-title">{slider.label}</span>}
+      <span className="cmp-slide-val">
+        <span className="ft-fig">{slider.values[stop]}</span>
+        {slider.subs && <span className="cmp-sub">{slider.subs[stop]}</span>}
+      </span>
+      <span className="cmp-slide-track">
+        <span className="cmp-slide-rail" aria-hidden="true">
+          {slider.values.map((v, i) => (
+            <span key={v} className={`cmp-slide-stop${i <= stop ? ' on' : ''}`} style={{ left: `${at(i)}%` }} />
+          ))}
+        </span>
+        <input
+          type="range"
+          min={0}
+          max={last}
+          step={1}
+          value={stop}
+          aria-label={`${slider.label}, ${row.firmName} ${row.program} ${sizeLabel(row.size)}`}
+          aria-valuetext={slider.values[stop]}
+          onChange={(e) => onMove(Number(e.target.value))}
+        />
+      </span>
+      <span className="cmp-slide-ends" aria-hidden="true">
+        <span>{slider.values[0]}</span>
+        <span>{slider.values[last]}</span>
+      </span>
+    </span>
+  );
+}
+
+// A slider whose column the view hides (Profit split is not in the Compact view, Angelo 22/11/2026) goes
+// under the price, with its name: the price shown always matches a slider the visitor can see (Vest
+// 1-Step and E8 One, Angelo 28/11/2026 : « quand y a bcp de choix possible »).
+function OffViewSliders({ row, shown, options }: { row: CompareRow; shown: string[]; options: Options }) {
+  const off = (row.sliders ?? []).flatMap((s, si) => (shown.includes(s.col) ? [] : [{ s, si }]));
+  if (!off.length) return null;
+  return (
+    <span className="cmp-slide-under">
+      {off.map(({ s, si }) => (
+        <SliderCell key={s.col} row={row} slider={s} stop={options.stops(row)[si]} onMove={(stop) => options.move(row, si, stop)} titled />
+      ))}
+    </span>
+  );
+}
+
+// The value of `col` when it follows a slider of the row (E8 One's target and daily loss follow its
+// drawdown): the value at that slider's stop.
+function linkedVal(row: CompareRow, col: string, stops: number[]) {
+  for (const [i, s] of (row.sliders ?? []).entries()) {
+    const link = s.links?.find((l) => l.col === col);
+    if (link) return link.values[stops[i]];
+  }
+  return undefined;
+}
 
 function ValCell({ row, col, options }: { row: CompareRow; col: string; options: Options }) {
+  const si = row.sliders?.findIndex((s) => s.col === col) ?? -1;
+  if (row.sliders && si >= 0)
+    return <SliderCell row={row} slider={row.sliders[si]} stop={options.stops(row)[si]} onMove={(stop) => options.move(row, si, stop)} />;
+  const linked = row.sliders ? linkedVal(row, col, options.stops(row)) : undefined;
   if (col === 'dailyLoss' && row.options)
     return (
       <span className="cmp-opts" role="group" aria-label={`Daily loss limit, ${row.firmName} ${row.program} ${sizeLabel(row.size)}`}>
@@ -77,7 +162,7 @@ function ValCell({ row, col, options }: { row: CompareRow; col: string; options:
         ))}
       </span>
     );
-  const v = row.cells[col];
+  const v = linked ?? row.cells[col];
   if (!v)
     return (
       <span className="none cmp-dash">
@@ -195,11 +280,23 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
   const countRef = useRef<HTMLParagraphElement>(null);
   // The Daily loss button picked on each plan sold with several limits; none = its first version.
   const [optionOf, setOptionOf] = useState<Record<string, number>>({});
+  // The slider stops picked on each plan picked with sliders; none = the firm's defaults.
+  const [stopsOf, setStopsOf] = useState<Record<string, number[]>>({});
+  const startStops = (r: CompareRow) => r.sliders?.map((s) => s.start) ?? [];
   const options: Options = {
     chosen: (r) => optionOf[r.key] ?? 0,
     choose: (r, i) => setOptionOf((prev) => ({ ...prev, [r.key]: i })),
+    stops: (r) => stopsOf[r.key] ?? startStops(r),
+    move: (r, slider, stop) =>
+      setStopsOf((prev) => {
+        const next = [...(prev[r.key] ?? startStops(r))];
+        next[slider] = stop;
+        return { ...prev, [r.key]: next };
+      }),
   };
-  const priceNow = (r: CompareRow) => r.options?.[options.chosen(r)]?.price ?? r.price;
+  // The price of the row as picked: its sliders' combination, or its Daily loss button.
+  const priceNow = (r: CompareRow) =>
+    (r.combos && r.combos[options.stops(r).join('|')]) ?? r.options?.[options.chosen(r)]?.price ?? r.price;
 
   // The firm id this panel last put in the address itself (Firm filter), so its echo back
   // through `firm` is not taken for a firm picked from its window.
@@ -272,6 +369,7 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
   const offByDefault = (id: string) => (view === 'compact' && !COMPACT_IDS.includes(id)) || (narrow && AUTO_HIDE.includes(id));
   const autoHidden = (id: string) => offByDefault(id) && !forced[family].includes(id);
   const cols = available.filter((c) => !hidden[family].includes(c.id) && !autoHidden(c.id));
+  const colIds = cols.map((c) => c.id);
   const toggleColumn = (id: string, on: boolean) => {
     const auto = offByDefault(id);
     setHidden((h) => ({ ...h, [family]: on ? h[family].filter((x) => x !== id) : auto ? h[family] : [...new Set([...h[family], id])] }));
@@ -290,8 +388,15 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
     { firmIds: firms, firmQuery: query, size, steps, lossType, dailyLoss, maxPrice: budget != null && Number.isFinite(budget) ? budget : null },
     priceOf,
   );
+  // A column with a slider, or that follows one, sorts by the value picked.
+  const sliderSort = (r: CompareRow, col: string) => {
+    if (!r.sliders) return undefined;
+    const i = r.sliders.findIndex((s) => s.col === col);
+    if (i >= 0) return r.sliders[i].sorts[options.stops(r)[i]] ?? null;
+    return linkedVal(r, col, options.stops(r))?.sort;
+  };
   const keyOf = (col: string) => (r: CompareRow) =>
-    col === 'price' ? priceOf(r) : col === 'firm' ? `${r.firmName} ${r.program}` : r.cells[col]?.sort ?? null;
+    col === 'price' ? priceOf(r) : col === 'firm' ? `${r.firmName} ${r.program}` : sliderSort(r, col) ?? r.cells[col]?.sort ?? null;
   const ordered = (rows: CompareRow[]) => (sort ? sortBy(rows, keyOf(sort.col), sort.dir) : rows);
   const shown = pickedFirst(ordered(picked), ordered(filtered));
   const lastPicked = picked.length < shown.length ? picked.length - 1 : -1;
@@ -569,6 +674,7 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
                           {c.id === 'price' ? (
                             <span className="cmp-price-go">
                               <PriceCell price={priceNow(r)} discount={discount} />
+                              <OffViewSliders row={r} shown={colIds} options={options} />
                               <Go row={r} />
                             </span>
                           ) : (
@@ -596,6 +702,7 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
                 </div>
                 <div className="cmp-card-price">
                   <PriceCell price={priceNow(r)} discount={discount} />
+                  <OffViewSliders row={r} shown={detailCols.map((c) => c.id)} options={options} />
                 </div>
                 <dl className="cmp-card-dl">
                   {detailCols.map((c) => (
