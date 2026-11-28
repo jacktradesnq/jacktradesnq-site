@@ -31,7 +31,7 @@ import fs from 'node:fs';
 import { guardCatalog, syncCatalog } from './lib/catalog-sync.mjs';
 import { fetchPageText } from './lib/cf-fetch.mjs';
 import { fetchBluSky } from './lib/firms/blusky.mjs';
-import { e8Programs, fetchE8Plans } from './lib/firms/e8.mjs';
+import { e8PayoutRules, e8Programs, fetchE8PayoutPages, fetchE8Plans } from './lib/firms/e8.mjs';
 import { fetchTopOneCards, topOnePrograms, topOnePromo } from './lib/firms/topone.mjs';
 import { fetchTradersLaunchPrograms } from './lib/firms/traderslaunch.mjs';
 
@@ -92,7 +92,11 @@ async function scrapeTradersLaunch() {
 // apparait, ce qu'ils ne vendent plus disparait, les regles que leur panneau ne
 // donne pas restent celles ecrites a la main (Angelo, 21/10/2026 : « tant que y a
 // sur leur site faut que ca sois sur nôtre site aussi »).
-export async function scrapeE8Markets(read) {
+export async function scrapeE8Markets(read, { readHelp } = {}) {
+  // Un `read` injecte (les tests) ne va pas sur le reseau. Le job quotidien, lui,
+  // relit les pages d'aide. Page illisible : pas de cle payoutRules (le JSON garde
+  // la sienne) et une ligne dans le journal. Ca ne rend pas la firme stale.
+  const live = read == null;
   if (!read) {
     let pw;
     try {
@@ -106,10 +110,19 @@ export async function scrapeE8Markets(read) {
     read = () => fetchE8Plans(pw, launch);
   }
   const plans = await read();
+  let payoutByPlan = null;
+  const loadHelp = readHelp ?? (live ? () => fetchE8PayoutPages(fetchPageText) : null);
+  if (loadHelp) {
+    try {
+      payoutByPlan = e8PayoutRules(await loadHelp(), plans);
+    } catch (e) {
+      console.warn(`e8-markets: regles de payout non relues (${e.message}) — payoutRules du JSON conserve`);
+    }
+  }
   // Une taille nouvelle reprend une regle ecrite a la main quand toutes les tailles deja
   // publiees de son programme ont la meme valeur (consistency « None » du Signature) ;
   // une valeur qui differe selon les tailles ne se reprend jamais (decision du Claude principal, 28/11/2026).
-  return { programs: e8Programs(plans), catalog: { inheritUniformRules: true } }; // promo stays manual — site banner label is vaguer than the curated JSON copy
+  return { programs: e8Programs(plans, payoutByPlan), catalog: { inheritUniformRules: true } }; // promo stays manual — site banner label is vaguer than the curated JSON copy
 }
 
 /* ------------------------------------------------------------------ */
