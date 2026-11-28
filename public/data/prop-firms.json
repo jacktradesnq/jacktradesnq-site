@@ -882,7 +882,15 @@
               "consistency": "40%",
               "contracts": "1 mini (10 micros)",
               "activationFee": 0,
-              "note": "Reset fee $75. Max 5 accounts (was 3)."
+              "note": "Reset fee $75. Max 5 accounts (was 3).",
+              "payoutRules": {
+                "buffer": 1500,
+                "minPayout": 500,
+                "maxPayout": 750,
+                "minDays": 1,
+                "consistency": null,
+                "split": 90
+              }
             },
             {
               "size": 50000,
@@ -895,7 +903,15 @@
               "consistency": "40%",
               "contracts": "3 minis (30 micros)",
               "activationFee": 0,
-              "note": "Reset fee $93. Max 5 accounts (was 3)."
+              "note": "Reset fee $93. Max 5 accounts (was 3).",
+              "payoutRules": {
+                "buffer": 2500,
+                "minPayout": 500,
+                "maxPayout": 1000,
+                "minDays": 1,
+                "consistency": null,
+                "split": 90
+              }
             },
             {
               "size": 100000,
@@ -908,7 +924,16 @@
               "consistency": "40%",
               "contracts": "5 minis (50 micros)",
               "activationFee": 0,
-              "note": "Reset fee $174. Max 5 accounts (was 3)."
+              "note": "Reset fee $174. Max 5 accounts (was 3).",
+              "payoutRules": {
+                "fundedDrawdown": 2500,
+                "buffer": 3500,
+                "minPayout": 500,
+                "maxPayout": 1500,
+                "minDays": 1,
+                "consistency": null,
+                "split": 90
+              }
             },
             {
               "size": 150000,
@@ -921,7 +946,16 @@
               "consistency": "40%",
               "contracts": "7 minis (70 micros)",
               "activationFee": 0,
-              "note": "Reset fee $242. Max 5 accounts (was 3)."
+              "note": "Reset fee $242. Max 5 accounts (was 3).",
+              "payoutRules": {
+                "fundedDrawdown": 3500,
+                "buffer": 4500,
+                "minPayout": 500,
+                "maxPayout": 2250,
+                "minDays": 1,
+                "consistency": null,
+                "split": 90
+              }
             }
           ]
         },
@@ -942,7 +976,19 @@
               "contracts": "1 mini (10 micros)",
               "minDays": 1,
               "activationFee": 104,
-              "note": "Reset fee $35. Activation fee $104 (was $139). Profit Target $1,000 (was $1,500). Max 20 accounts (was 10)."
+              "note": "Reset fee $35. Activation fee $104 (was $139). Profit Target $1,000 (was $1,500). Max 20 accounts (was 10).",
+              "payoutRules": {
+                "profitBeforePayout": 2000,
+                "buffer": 1500,
+                "minPayout": 500,
+                "maxPayout": 1000,
+                "winningDays": {
+                  "count": 5,
+                  "minProfit": 200
+                },
+                "consistency": 40,
+                "split": 90
+              }
             },
             {
               "size": 50000,
@@ -956,7 +1002,19 @@
               "contracts": "3 minis (30 micros)",
               "minDays": 1,
               "activationFee": 142,
-              "note": "Reset fee $35. Activation fee $142 (was $189). Profit Target $2,000 (was $3,000). Max 20 accounts (was 10)."
+              "note": "Reset fee $35. Activation fee $142 (was $189). Profit Target $2,000 (was $3,000). Max 20 accounts (was 10).",
+              "payoutRules": {
+                "profitBeforePayout": 2500,
+                "buffer": 2000,
+                "minPayout": 500,
+                "maxPayout": 1500,
+                "winningDays": {
+                  "count": 5,
+                  "minProfit": 250
+                },
+                "consistency": 40,
+                "split": 90
+              }
             },
             {
               "size": 100000,
@@ -970,7 +1028,19 @@
               "contracts": "5 minis (50 micros)",
               "minDays": 1,
               "activationFee": 194,
-              "note": "Reset fee $35. Activation fee $194 (was $259). Profit Target $4,000 (was $6,000). Max 20 accounts (was 10)."
+              "note": "Reset fee $35. Activation fee $194 (was $259). Profit Target $4,000 (was $6,000). Max 20 accounts (was 10).",
+              "payoutRules": {
+                "profitBeforePayout": 3500,
+                "buffer": 3000,
+                "minPayout": 500,
+                "maxPayout": 2000,
+                "winningDays": {
+                  "count": 5,
+                  "minProfit": 300
+                },
+                "consistency": 40,
+                "split": 90
+              }
             },
             {
               "size": 150000,
@@ -984,7 +1054,20 @@
               "contracts": "7 minis (70 micros)",
               "minDays": 1,
               "activationFee": 269,
-              "note": "Reset fee $35. Activation fee $269 (was $359). Profit Target $6,000 (was $9,000). Max 20 accounts (was 10)."
+              "note": "Reset fee $35. Activation fee $269 (was $359). Profit Target $6,000 (was $9,000). Max 20 accounts (was 10).",
+              "payoutRules": {
+                "fundedDrawdown": 3500,
+                "profitBeforePayout": 5000,
+                "buffer": 4500,
+                "minPayout": 500,
+                "maxPayout": 2500,
+                "winningDays": {
+                  "count": 5,
+                  "minProfit": 350
+                },
+                "consistency": 40,
+                "split": 90
+              }
             }
           ]
         },
@@ -1003,7 +1086,13 @@
               "dailyLoss": 625,
               "consistency": "20%",
               "contracts": "1 mini (10 micros)",
-              "note": "Max 5 accounts (was 3)."
+              "note": "Max 5 accounts (was 3).",
+              "payoutRules": {
+                "profitBeforePayout": 1500,
+                "maxPayout": 1000,
+                "consistency": 20,
+                "split": 90
+              }
             },
             {
               "size": 50000,
@@ -1015,7 +1104,13 @@
               "dailyLoss": 1250,
               "consistency": "20%",
               "contracts": "3 minis (30 micros)",
-              "note": "Max 5 accounts (was 3)."
+              "note": "Max 5 accounts (was 3).",
+              "payoutRules": {
+                "profitBeforePayout": 3000,
+                "maxPayout": 2000,
+                "consistency": 20,
+                "split": 90
+              }
             },
             {
               "size": 100000,
@@ -1027,7 +1122,13 @@
               "dailyLoss": 2500,
               "consistency": "20%",
               "contracts": "5 minis (50 micros)",
-              "note": "Trailing max drawdown $4,000 (was $3,000). Max 3 accounts."
+              "note": "Trailing max drawdown $4,000 (was $3,000). Max 3 accounts.",
+              "payoutRules": {
+                "profitBeforePayout": 6000,
+                "maxPayout": 2500,
+                "consistency": 20,
+                "split": 90
+              }
             },
             {
               "size": 150000,
@@ -1039,7 +1140,13 @@
               "dailyLoss": 3000,
               "consistency": "20%",
               "contracts": "7 minis (70 micros)",
-              "note": "Trailing max drawdown $5,250 (was $4,500). Max 3 accounts."
+              "note": "Trailing max drawdown $5,250 (was $4,500). Max 3 accounts.",
+              "payoutRules": {
+                "profitBeforePayout": 9000,
+                "maxPayout": 3000,
+                "consistency": 20,
+                "split": 90
+              }
             }
           ]
         },
@@ -1058,7 +1165,15 @@
               "dailyLoss": 500,
               "consistency": "15%",
               "contracts": "1 mini (10 micros)",
-              "note": "Max 10 accounts (was 6). Copy Trade 10 Accounts."
+              "note": "Max 10 accounts (was 6). Copy Trade 10 Accounts.",
+              "payoutRules": {
+                "profitBeforePayout": 1250,
+                "minPayout": 250,
+                "maxPayout": 500,
+                "minDays": 0,
+                "consistency": 15,
+                "split": 90
+              }
             },
             {
               "size": 50000,
@@ -1070,7 +1185,15 @@
               "dailyLoss": 1000,
               "consistency": "15%",
               "contracts": "3 minis (30 micros)",
-              "note": "Max 10 accounts (was 6). Copy Trade 10 Accounts."
+              "note": "Max 10 accounts (was 6). Copy Trade 10 Accounts.",
+              "payoutRules": {
+                "profitBeforePayout": 2500,
+                "minPayout": 250,
+                "maxPayout": 1000,
+                "minDays": 0,
+                "consistency": 15,
+                "split": 90
+              }
             },
             {
               "size": 100000,
@@ -1082,7 +1205,15 @@
               "dailyLoss": 2000,
               "consistency": "15%",
               "contracts": "5 minis (50 micros)",
-              "note": "Trailing max drawdown $4,000 (was $3,000). Max 10 accounts (was 6). Copy Trade 10 Accounts."
+              "note": "Trailing max drawdown $4,000 (was $3,000). Max 10 accounts (was 6). Copy Trade 10 Accounts.",
+              "payoutRules": {
+                "profitBeforePayout": 5000,
+                "minPayout": 250,
+                "maxPayout": 1500,
+                "minDays": 0,
+                "consistency": 15,
+                "split": 90
+              }
             },
             {
               "size": 150000,
@@ -1094,7 +1225,15 @@
               "dailyLoss": 3000,
               "consistency": "15%",
               "contracts": "7 minis (70 micros)",
-              "note": "Trailing max drawdown $6,000 (was $4,500). Max 10 accounts (was 6). Copy Trade 10 Accounts."
+              "note": "Trailing max drawdown $6,000 (was $4,500). Max 10 accounts (was 6). Copy Trade 10 Accounts.",
+              "payoutRules": {
+                "profitBeforePayout": 7500,
+                "minPayout": 250,
+                "maxPayout": 2000,
+                "minDays": 0,
+                "consistency": 15,
+                "split": 90
+              }
             }
           ]
         }

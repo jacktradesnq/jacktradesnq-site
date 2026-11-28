@@ -32,7 +32,7 @@ import { guardCatalog, syncCatalog } from './lib/catalog-sync.mjs';
 import { fetchPageText } from './lib/cf-fetch.mjs';
 import { fetchBluSky } from './lib/firms/blusky.mjs';
 import { e8PayoutRules, e8Programs, fetchE8PayoutPages, fetchE8Plans } from './lib/firms/e8.mjs';
-import { fetchTopOneCards, topOnePrograms, topOnePromo } from './lib/firms/topone.mjs';
+import { fetchTopOneCards, fetchTopOneHelp, topOnePayouts, topOnePrograms, topOnePromo } from './lib/firms/topone.mjs';
 import { fetchTradersLaunchPrograms } from './lib/firms/traderslaunch.mjs';
 
 const DATA_URL = new URL('../public/data/prop-firms.json', import.meta.url);
@@ -149,9 +149,22 @@ export async function scrapeBluSky(read = fetchBluSky) {
 // la carte ecrit sont relus, une regle qu'elle n'ecrit pas (drawdown d'evaluation d'Elite Access)
 // reste celle du JSON. La promo de la firme vient des pastilles des onglets, au code JTNQ, jamais
 // leur code public.
-export async function scrapeTopOne(read = () => fetchTopOneCards(fetchText)) {
+// Les pages d'aide portent payoutRules. Illisibles : la cle n'est pas rendue (le JSON garde
+// la sienne) et une ligne part dans le journal. Ca n'arrete pas la firme (pas de stale).
+export async function scrapeTopOne(read = () => fetchTopOneCards(fetchText), readHelp = () => fetchTopOneHelp(fetchText)) {
   const cards = await read();
-  return { programs: topOnePrograms(cards), firmPromo: topOnePromo(cards) };
+  let payoutByProgram = null;
+  try {
+    const help = await readHelp();
+    if (help?.articles != null) {
+      const { byProgram, warnings } = topOnePayouts(cards, help.articles);
+      for (const w of [...(help.warnings ?? []), ...warnings]) console.log(`top-one-futures: ${w}`);
+      payoutByProgram = byProgram;
+    }
+  } catch (e) {
+    console.log(`top-one-futures: page d'aide illisible, payoutRules non relu (${e.message})`);
+  }
+  return { programs: topOnePrograms(cards, payoutByProgram), firmPromo: topOnePromo(cards) };
 }
 
 /** Chemin `updates` seulement (plus aucune firme depuis le 28/11/2026) : ce que la firme vend et que le JSON
