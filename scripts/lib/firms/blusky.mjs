@@ -49,6 +49,11 @@
  * Une regle illisible = cle absente, jamais une valeur inventee
  * (scripts/lib/catalog-sync.mjs garde alors la regle ecrite a la main).
  * Le prix publie est celui paye avec JTNQ, le prix catalogue est barre (JTNQ_OFF).
+ *
+ * 3. Le 1er payout (help.blusky.pro, relu le 28/11/2026), `plan.payoutRules`
+ *    (lib/best-deals.mjs). L'objet est rendu en entier, ou pas du tout : une page
+ *    illisible ou deux pages qui se contredisent laissent la cle absente, le JSON
+ *    garde la sienne, et le journal le dit. Ca ne rend pas la firme stale.
  */
 
 import { fetchPageText } from '../cf-fetch.mjs';
@@ -57,6 +62,23 @@ export const BLUSKY_PRODUCTS_URL = 'https://blusky-f.tradetechsolutions.app/chec
 
 /** La page des plans, dont le tableau recoupe les regles du checkout. */
 export const BLUSKY_PLANS_URL = 'https://blusky.pro/';
+
+/**
+ * Les articles du help center dont sort `payoutRules`. Lus le 28/11/2026.
+ * Launch / Propel / Orbit / Instant sont les pages nommees. simRules recoupe les
+ * plafonds 7 jours de Launch et Propel, simPayouts et payouts le split et le
+ * profit a montrer sur le compte Sim Funded, orbitPayouts les plafonds d'Orbit.
+ */
+export const BLUSKY_HELP = {
+  launch: 'https://help.blusky.pro/en/articles/16300846-launch-plans-phases-rules-and-costs',
+  propel: 'https://help.blusky.pro/en/articles/16300862-propel-plans-phases-rules-and-costs',
+  orbit: 'https://help.blusky.pro/en/articles/16300866-orbit-plans-two-phases-faster-payouts',
+  orbitPayouts: 'https://help.blusky.pro/en/articles/15756814-orbit-accounts-how-do-payouts-work',
+  instant: 'https://help.blusky.pro/en/articles/16300869-instant-funding-direct-to-funded-and-instant-sim-funded',
+  simRules: 'https://help.blusky.pro/en/articles/17297032-sim-funded-accounts-rules',
+  simPayouts: 'https://help.blusky.pro/en/articles/12292284-sim-funded-payouts',
+  payouts: 'https://help.blusky.pro/en/articles/12434429-payouts',
+};
 
 /**
  * challenge_type de l'API -> nom du programme dans public/data/prop-firms.json.
@@ -384,6 +406,436 @@ function same(field, a, b) {
 const CROSS_CHECKED = ['profitTarget', 'maxDrawdown', 'ddType', 'dailyLoss', 'consistency', 'contracts', 'activationFee'];
 
 /* ------------------------------------------------------------------ */
+/* 1er payout (help.blusky.pro, 28/11/2026)                              */
+/* ------------------------------------------------------------------ */
+
+// Citations, phrases exactes des pages ci-dessus, lues le 28/11/2026.
+//
+// Launch et Propel, phase 3 « Sim Funded » (meme phrase sur les deux articles) :
+// « Payouts can be requested daily, Monday to Friday, on any balance above your
+// starting balance. » Le tableau donne Starting balance, Payout minimum, 7-day
+// payout cap. Le starting balance est le profit target de la phase 2 « Buffer
+// Zone » (« Only the target or profit goal of the buffer account is transferrable
+// to Sim Funded »). Ce montant n'est pas le profit du compte funded : il devient
+// son solde de depart, et seul ce qui est au-dessus se retire. C'est un objectif de
+// plus entre l'evaluation et le compte payable : il va dans `stageTarget`
+// (lib/best-deals.mjs), ni dans `buffer` (rien ne reste a garder au-dessus du solde
+// de depart) ni dans `profitBeforePayout`.
+// « To qualify your Sim Funded for payouts, you must be above your initial
+// starting balance by $500. » (Sim Funded Payouts) → profitBeforePayout 500.
+// « There are NO minimum days to trade to request your first payout » → minDays 0.
+// « All payouts are 90% Trader / 10% BluSky » sauf Instant (80) et Direct (50
+// pendant 30 jours) → split 90. La consistency 34 % (21 % sur Propel 300K) est
+// celle de la Buffer Zone (« 34% consistency applies in the BluLive/Buffer Zone —
+// 21% on 300K accounts »), pas celle du payout Sim Funded : la cle `consistency`
+// reste absente. Le checkout met 0 sur la phase Funded ; la page d'aide ne dit
+// pas « no consistency », donc pas de null non plus.
+//
+// Orbit, « Phase 2 — Sim Funded » : « Payouts unlock above » moins le starting
+// balance = « Locks in after … net profit » → profitBeforePayout. « A 40%
+// consistency rule applies while Sim Funded » → consistency 40. « with a 90%
+// profit split » → split 90. « every three trading days » ne rentre pas dans
+// minDays : Sim Funded Payouts dit qu'il n'y a pas de minimum de jours pour le
+// 1er payout, y compris « after Buffer Stage and Orbit Evaluation ». Les deux
+// phrases ne donnent pas le meme chiffre, la cle reste absente.
+//
+// Instant, tableau « The two plans side by side » : consistency 21 %, weekly
+// payout cap, « Profit split 50% for 30 trading days, then 80% » (1er payout =
+// 50) et « 80% ». « on any balance above $53,000 » sur un compte de $50,000 →
+// profitBeforePayout 3000. Direct, « Payouts on balance above $3,500 » pour un
+// compte de $3,500 : pas de profit en dollars, cle absente. Le minimum de $500
+// n'est pas ecrit sur cette page : minPayout absent (pas repris des autres
+// programmes).
+
+const PAYOUT_KEY_ORDER = [
+  'fundedDrawdown',
+  'stageTarget',
+  'profitBeforePayout',
+  'buffer',
+  'minPayout',
+  'maxPayout',
+  'minDays',
+  'winningDays',
+  'consistency',
+  'split',
+];
+
+const packPayout = (fields) => {
+  const out = {};
+  for (const key of PAYOUT_KEY_ORDER) if (fields[key] !== undefined) out[key] = fields[key];
+  return out;
+};
+
+const plain = (text) =>
+  String(text ?? '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&gt;/g, '>')
+    .replace(/&lt;/g, '<')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** Un article Intercom : HTML de la page, ou { title, blocks } deja extrait. null si illisible. */
+export function helpArticle(input) {
+  if (input == null) return null;
+  if (typeof input === 'object' && Array.isArray(input.blocks) && input.blocks.length) {
+    return { title: input.title ?? '', blocks: input.blocks };
+  }
+  if (typeof input !== 'string') return null;
+  const m = input.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+  if (!m) return null;
+  try {
+    const article = JSON.parse(m[1])?.props?.pageProps?.articleContent;
+    if (!article?.blocks?.length) return null;
+    return { title: article.title ?? '', blocks: article.blocks };
+  } catch {
+    return null;
+  }
+}
+
+const cellText = (cell) => plain((cell?.content ?? []).map((part) => part.text || '').join(' '));
+
+/** Paragraphes et tableaux d'un article, avec le titre de section qui les precede. */
+function helpDoc(article) {
+  const paras = [];
+  const tables = [];
+  let section = '';
+  for (const block of article.blocks) {
+    if (block.type === 'heading' || block.type === 'subheading') section = plain(block.text);
+    else if (block.type === 'paragraph' || block.type === 'unorderedNestedList' || block.type === 'orderedNestedList') {
+      const text = plain(block.text);
+      if (text) paras.push({ section, text });
+    } else if (block.type === 'table') {
+      tables.push({ section, grid: (block.rows ?? []).map((row) => (row.cells ?? []).map(cellText)) });
+    }
+  }
+  return { title: article.title, paras, tables, text: paras.map((p) => p.text).join('\n') };
+}
+
+const money = (text) => {
+  const m = plain(text).match(/\$\s*-?\s*([\d,]+(?:\.\d+)?)/);
+  if (!m) return null;
+  const n = Number(m[1].replace(/,/g, ''));
+  return Number.isFinite(n) ? n : null;
+};
+
+/** « 50K », « 150K Static », « $50,000 », « $3,500 ». */
+function sizeFrom(text) {
+  const t = plain(text);
+  const k = t.match(/([\d.]+)\s*K\b/i);
+  if (k) return Math.round(parseFloat(k[1]) * 1000);
+  const d = t.match(/\$\s*([\d,]+(?:\.\d+)?)/);
+  if (!d) return null;
+  const n = Number(d[1].replace(/,/g, ''));
+  return n === 3500 || n % 1000 === 0 ? n : null;
+}
+
+function asRecords(grid) {
+  const headers = grid[0] ?? [];
+  return grid.slice(1).map((row) => {
+    const rec = {};
+    headers.forEach((header, i) => {
+      if (header) rec[header] = row[i] ?? '';
+    });
+    return rec;
+  });
+}
+
+function tableRecords(doc, sectionRe, header) {
+  const table = doc.tables.find((t) => sectionRe.test(t.section) && t.grid[0]?.includes(header));
+  return table ? asRecords(table.grid) : null;
+}
+
+/** « 21% » → 21, « None » → null (la firme dit qu'il n'y en a pas), illisible → undefined. */
+function percent(text) {
+  const t = plain(text);
+  if (/^none$/i.test(t)) return null;
+  const m = t.match(/^(\d+(?:\.\d+)?)\s*%$/);
+  return m ? Number(m[1]) : undefined;
+}
+
+/**
+ * « All payouts are (now) 90% Trader / 10% BluSky … Instant Sim Funded accounts
+ * (80% Trader … Direct to Funded accounts (50% Trader … for the first 30 trading days ».
+ * null si la phrase n'est pas la.
+ */
+function splitSentence(text) {
+  const standard = text.match(/All payouts are(?: now)? (\d+)% Trader\s*\/\s*\d+% BluSky/);
+  const instant = text.match(/Instant Sim Funded accounts \((\d+)% Trader/);
+  const direct = text.match(/Direct to Funded accounts \((\d+)% Trader[^)]*first 30 trading days/);
+  if (!standard || !instant || !direct) return null;
+  return { standard: Number(standard[1]), instant: Number(instant[1]), direct: Number(direct[1]) };
+}
+
+const unreadNote = (key) =>
+  `page d'aide illisible (${BLUSKY_HELP[key]}) : payoutRules non relu (le JSON garde sa valeur)`;
+
+const disagreeNote = (program, size, why) =>
+  `${program} ${sizeTag(size)}: sources BluSky en desaccord — ${why} ; payoutRules non ecrit (le JSON garde sa valeur)`;
+
+/** Plafonds 7 jours de « Sim Funded Payout Limits ». null si le tableau n'est plus la. */
+function simRuleCaps(doc) {
+  const rows = tableRecords(doc, /Payout Limits/, '7-Day Payout Cap');
+  if (!rows) return null;
+  const caps = new Map();
+  for (const row of rows) {
+    const size = sizeFrom(row.Account);
+    const cap = money(row['7-Day Payout Cap']);
+    if (size && cap != null) caps.set(size, cap);
+  }
+  return caps.size ? caps : null;
+}
+
+/** « 50K SFA -> Maximum 7-Day Payout Cap: $2,000 ». null si la liste n'est plus la. */
+function orbitPayoutCaps(doc) {
+  const caps = new Map();
+  for (const m of doc.text.matchAll(/(\d+)\s*K\s*SFA\s*(?:->|→)\s*Maximum 7-Day Payout Cap:\s*\$([\d,]+)/gi)) {
+    caps.set(Number(m[1]) * 1000, Number(m[2].replace(/,/g, '')));
+  }
+  return caps.size ? caps : null;
+}
+
+/**
+ * Launch et Propel : trois phases, le payout est sur la phase Sim Funded.
+ * @returns {Record<number, object>} les tailles dont les deux pages disent la meme chose
+ */
+function evalFamilyPayouts(doc, program, caps, aboveBy500, noMinDays, split, notes) {
+  const out = {};
+  const buffer = tableRecords(doc, /Buffer/, 'Profit target');
+  const funded = tableRecords(doc, /Sim Funded/, 'Starting balance');
+  if (!buffer || !funded || !/on any balance above your starting balance/i.test(doc.text)) {
+    notes.push(unreadNote(program === 'Launch' ? 'launch' : 'propel'));
+    return out;
+  }
+  if (!aboveBy500 || !noMinDays || split == null) return out;
+  const targetOf = new Map();
+  for (const row of buffer) {
+    const size = sizeFrom(row['Account size']);
+    const target = money(row['Profit target']);
+    if (size && target != null) targetOf.set(size, target);
+  }
+  for (const row of funded) {
+    const size = sizeFrom(row['Account size']);
+    const starting = money(row['Starting balance']);
+    const minPayout = money(row['Payout minimum']);
+    const maxPayout = money(row['7-day payout cap']);
+    if (!size || starting == null || minPayout == null || maxPayout == null) {
+      notes.push(unreadNote(program === 'Launch' ? 'launch' : 'propel'));
+      continue;
+    }
+    if (targetOf.get(size) !== starting) {
+      notes.push(
+        disagreeNote(
+          program,
+          size,
+          `objectif Buffer ${targetOf.get(size) ?? 'absent'} et starting balance Sim Funded ${starting}`,
+        ),
+      );
+      continue;
+    }
+    if (caps?.has(size) && caps.get(size) !== maxPayout) {
+      notes.push(
+        disagreeNote(program, size, `plafond 7 jours : article ${maxPayout}, Sim Funded Accounts Rules ${caps.get(size)}`),
+      );
+      continue;
+    }
+    if (minPayout !== 500) {
+      notes.push(disagreeNote(program, size, `payout minimum ${minPayout}, Sim Funded Payouts exige $500 au-dessus du solde`));
+      continue;
+    }
+    out[size] = packPayout({
+      // Le profit a montrer sur le compte Sim Funded, pas l'objectif de la Buffer Zone.
+      profitBeforePayout: 500,
+      stageTarget: starting,
+      minPayout,
+      maxPayout,
+      minDays: 0,
+      split,
+    });
+  }
+  return out;
+}
+
+/** Orbit : deux phases, le payout se debloque au-dessus d'un solde. */
+function orbitPayouts(doc, caps, split, notes) {
+  const out = {};
+  const rows = tableRecords(doc, /Sim Funded/, 'Payouts unlock above');
+  if (
+    !rows ||
+    !/40% consistency rule applies while Sim Funded/i.test(doc.text) ||
+    !/90% profit split/i.test(doc.text)
+  ) {
+    notes.push(unreadNote('orbit'));
+    return out;
+  }
+  if (split != null && split !== 90) {
+    notes.push('Orbit: sources BluSky en desaccord — split 90% sur l article Orbit, autre part ' + split + ' ; payoutRules non ecrit');
+    return out;
+  }
+  for (const row of rows) {
+    const size = sizeFrom(row['Account size']);
+    const starting = money(row['Starting balance']);
+    const unlock = money(row['Payouts unlock above']);
+    const lock = money(row['Locks in after']);
+    const minPayout = money(row['Payout minimum']);
+    const maxPayout = money(row['7-day payout cap']);
+    if (!size || starting == null || unlock == null || lock == null || minPayout == null || maxPayout == null) {
+      notes.push(unreadNote('orbit'));
+      continue;
+    }
+    const profit = unlock - starting;
+    if (profit !== lock || profit <= 0) {
+      notes.push(disagreeNote('Orbit', size, `Payouts unlock above ${unlock} moins ${starting} contre Locks in after ${lock}`));
+      continue;
+    }
+    if (caps?.has(size) && caps.get(size) !== maxPayout) {
+      notes.push(disagreeNote('Orbit', size, `plafond 7 jours : article ${maxPayout}, page payouts Orbit ${caps.get(size)}`));
+      continue;
+    }
+    out[size] = packPayout({ profitBeforePayout: profit, minPayout, maxPayout, consistency: 40, split: 90 });
+  }
+  return out;
+}
+
+/** Direct to Funded et Instant Sim Funded : le tableau en colonnes. */
+function instantPayouts(doc, splitFromPayouts, notes) {
+  const out = { 'Direct 2 Funded': {}, 'Instant Funded': {} };
+  const table = doc.tables.find((t) => t.grid[0]?.includes('Direct to Funded') && t.grid[0]?.includes('Instant Sim Funded'));
+  if (!table) {
+    notes.push(unreadNote('instant'));
+    return out;
+  }
+  const names = table.grid[0].slice(1);
+  const columns = names.map(() => ({}));
+  for (const row of table.grid.slice(1)) {
+    names.forEach((_, i) => {
+      if (row[0]) columns[i][row[0]] = row[i + 1] ?? '';
+    });
+  }
+  const everyDay = /Payouts are available every day, Monday to Friday, on any balance above \$53,000, up to \$2,500 in any 7-day window/i.test(
+    doc.text,
+  );
+  const programs = [
+    ['Direct to Funded', 'Direct 2 Funded'],
+    ['Instant Sim Funded', 'Instant Funded'],
+  ];
+  for (const [column, program] of programs) {
+    const i = names.indexOf(column);
+    const fields = i === -1 ? null : columns[i];
+    if (!fields) {
+      notes.push(unreadNote('instant'));
+      continue;
+    }
+    const size = money(fields['Account size']);
+    const above = money(fields['Payouts on balance above']);
+    const maxPayout = money(fields['Weekly payout cap']);
+    const consistency = percent(fields.Consistency);
+    const splitText = plain(fields['Profit split']);
+    let split;
+    if (/^80%$/.test(splitText)) split = 80;
+    else if (/50%\s*for 30 trading days,\s*then\s*80%/i.test(splitText)) split = 50;
+    if (!size || above == null || maxPayout == null || consistency === undefined || split == null) {
+      notes.push(unreadNote('instant'));
+      continue;
+    }
+    const expected = program === 'Instant Funded' ? splitFromPayouts?.instant : splitFromPayouts?.direct;
+    if (expected != null && expected !== split) {
+      notes.push(disagreeNote(program, size, `split ${split}% sur l article Instant, ${expected}% sur Payouts`));
+      continue;
+    }
+    if (program === 'Instant Funded' && everyDay && maxPayout !== 2500) {
+      notes.push(disagreeNote(program, size, `plafond ${maxPayout}, la phrase dit up to $2,500 in any 7-day window`));
+      continue;
+    }
+    const rules = { maxPayout, consistency, split };
+    // Au-dessus de la taille du compte : le profit a montrer. Egal a la taille : la page
+    // ne donne pas un profit en dollars (« above $3,500 » pour un compte de $3,500).
+    if (above > size) rules.profitBeforePayout = above - size;
+    if (program === 'Instant Funded' && everyDay) rules.minDays = 0;
+    if (size) out[program][size] = packPayout(rules);
+  }
+  return out;
+}
+
+/**
+ * `payoutRules` par programme et par taille, lu sur les articles du help center.
+ * Une page absente ou illisible : la cle n'est pas rendue pour les programmes qui
+ * en dependent, et `notes` porte la ligne du journal. Jamais d'objet partiel
+ * bricole a la place d'une page qui ne se lit pas.
+ *
+ * @param {Record<string, string | {title?: string, blocks: object[]} | null>} articles
+ * @returns {{ rules: Record<string, Record<number, object>>, notes: string[] }}
+ */
+export function bluskyPayoutRules(articles) {
+  const notes = [];
+  const rules = {};
+  const docOf = (key) => {
+    const article = helpArticle(articles?.[key]);
+    if (!article) {
+      notes.push(unreadNote(key));
+      return null;
+    }
+    return helpDoc(article);
+  };
+
+  const simPayouts = docOf('simPayouts');
+  const payoutPage = docOf('payouts');
+  const fromSim = simPayouts ? splitSentence(simPayouts.text) : null;
+  const fromPayouts = payoutPage ? splitSentence(payoutPage.text) : null;
+  const splitConflict = !!(fromSim && fromPayouts && JSON.stringify(fromSim) !== JSON.stringify(fromPayouts));
+  const split = splitConflict ? null : (fromSim ?? fromPayouts);
+  if (splitConflict) {
+    notes.push(
+      'sources BluSky en desaccord — split Sim Funded Payouts ' +
+        JSON.stringify(fromSim) +
+        ', Payouts ' +
+        JSON.stringify(fromPayouts) +
+        ' ; payoutRules non ecrit (le JSON garde sa valeur)',
+    );
+  }
+  const aboveBy500 = !!simPayouts && /above your initial starting balance by \$500/i.test(simPayouts.text);
+  const noMinDays = !!simPayouts && /NO minimum days to trade to request your first payout/i.test(simPayouts.text);
+  if (simPayouts && (!aboveBy500 || !noMinDays || !fromSim)) {
+    notes.push(unreadNote('simPayouts'));
+  }
+
+  const simRules = docOf('simRules');
+  const caps = simRules ? simRuleCaps(simRules) : null;
+  if (simRules && !caps) notes.push(unreadNote('simRules'));
+
+  const launch = docOf('launch');
+  if (!splitConflict && launch && caps && split?.standard != null && aboveBy500 && noMinDays) {
+    rules.Launch = evalFamilyPayouts(launch, 'Launch', caps, aboveBy500, noMinDays, split.standard, notes);
+  }
+  const propel = docOf('propel');
+  if (!splitConflict && propel && caps && split?.standard != null && aboveBy500 && noMinDays) {
+    rules.Propel = evalFamilyPayouts(propel, 'Propel', caps, aboveBy500, noMinDays, split.standard, notes);
+  }
+
+  const orbit = docOf('orbit');
+  const orbitPay = docOf('orbitPayouts');
+  const orbitCaps = orbitPay ? orbitPayoutCaps(orbitPay) : null;
+  if (orbitPay && !orbitCaps) notes.push(unreadNote('orbitPayouts'));
+  if (!splitConflict && orbit && orbitCaps) {
+    rules.Orbit = orbitPayouts(orbit, orbitCaps, split?.standard ?? null, notes);
+    if (rules.Orbit && simPayouts && /every three trading days/i.test(orbit.text) && noMinDays) {
+      notes.push(
+        'Orbit: « every three trading days » et « NO minimum days to trade to request your first payout » ne donnent pas le meme minDays ; cle absente',
+      );
+    }
+  }
+
+  const instant = docOf('instant');
+  if (!splitConflict && instant) {
+    const instantRules = instantPayouts(instant, split, notes);
+    Object.assign(rules, instantRules);
+  }
+
+  return { rules, notes };
+}
+
+/* ------------------------------------------------------------------ */
 /* Lecture complete                                                      */
 /* ------------------------------------------------------------------ */
 
@@ -392,6 +844,9 @@ const CROSS_CHECKED = ['profitTarget', 'maxDrawdown', 'ddType', 'dailyLoss', 'co
  *
  * @param {Array} list  le JSON de l'API du checkout
  * @param {string} plansHtml  la page https://blusky.pro/
+ * @param {Record<string, string | {blocks: object[]} | null> | null} [helpArticles]
+ *   les articles de BLUSKY_HELP. Absents : payoutRules n'est pas rendu (les tests du
+ *   catalogue, et une synchro dont le help center ne repond pas).
  * @returns {{
  *   programs: Array<{name: string, type: 'eval'|'instant', priceType: 'monthly'|'one-time', plans: object[]}>,
  *   rules: Array<{programName: string, size: number, rules: object}>,
@@ -403,7 +858,7 @@ const CROSS_CHECKED = ['profitTarget', 'maxDrawdown', 'ddType', 'dailyLoss', 'co
  * @throws  quand un prix, une taille ou des frais d'activation ne se lisent pas, ou que la page
  *          des plans n'a plus son tableau
  */
-export function readBluSky(list, plansHtml) {
+export function readBluSky(list, plansHtml, helpArticles = null) {
   if (!Array.isArray(list) || list.length === 0) throw new Error(`${BLUSKY_PRODUCTS_URL} : aucune liste de produits`);
   const page = plansPageEntries(plansHtml);
   const fees = activationFees(list);
@@ -516,20 +971,48 @@ export function readBluSky(list, plansHtml) {
     });
   }
 
+  if (helpArticles) {
+    const payouts = bluskyPayoutRules(helpArticles);
+    notes.push(...payouts.notes);
+    for (const program of programs) {
+      const bySize = payouts.rules[program.name];
+      if (!bySize) continue;
+      for (const plan of program.plans) {
+        if (bySize[plan.size]) plan.payoutRules = bySize[plan.size];
+      }
+    }
+  }
+
   return { programs, rules, notes };
 }
 
-/** Lit l'API du checkout et la page des plans. */
+const HELP_HEADERS = {
+  'user-agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
+  accept: 'text/html,application/xhtml+xml',
+};
+
+/** Les articles du help center. Une page qui echoue vaut null : le catalogue, lui, continue. */
+async function fetchHelpArticles(pageText) {
+  const articles = {};
+  await Promise.all(
+    Object.keys(BLUSKY_HELP).map(async (key) => {
+      try {
+        articles[key] = await pageText(BLUSKY_HELP[key], { headers: HELP_HEADERS });
+      } catch {
+        articles[key] = null;
+      }
+    }),
+  );
+  return articles;
+}
+
+/** Lit l'API du checkout, la page des plans, et les articles de payout. Une page d'aide illisible ne jette pas. */
 export async function fetchBluSky({ fetchImpl = fetch, pageText = fetchPageText } = {}) {
   const res = await fetchImpl(BLUSKY_PRODUCTS_URL, { headers: { accept: 'application/json' } });
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${BLUSKY_PRODUCTS_URL}`);
   const list = await res.json();
-  const html = await pageText(BLUSKY_PLANS_URL, {
-    headers: {
-      'user-agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36',
-      accept: 'text/html,application/xhtml+xml',
-    },
-  });
-  return readBluSky(list, html);
+  const html = await pageText(BLUSKY_PLANS_URL, { headers: HELP_HEADERS });
+  const help = await fetchHelpArticles(pageText);
+  return readBluSky(list, html, help);
 }
