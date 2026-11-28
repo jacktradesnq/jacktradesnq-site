@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-import { formatPriceValue, parseTradeify, runTradeify } from './scrape-tradeify.mjs';
+import { formatPriceValue, parseTradeify, runTradeify, tradeifyCardRules } from './scrape-tradeify.mjs';
 import { tradeifyPayoutRules } from './lib/firms/tradeify-payout.mjs';
 import { parseCodes } from '../lib/firm-codes.mjs';
 import { firmAt } from '../lib/promo-ends.mjs';
@@ -594,4 +594,177 @@ test('page du 19/11 (mode 50 % seul, aucun mode coché) : la note n\'est pas tou
   const before = select.plans.map((p) => p.note);
   await runTradeify(data, { read: async () => PAGE_1119, now: RECORDED_1119, log: () => {} });
   assert.deepEqual(select.plans.map((p) => p.note), before);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Règles de risque relues sur leurs cartes (28/11/2026). Le Lightning 100K affichait un drawdown de
+// 4 000 $ et une daily loss de 2 500 $ alors que leur carte disait « Max Drawdown (EOD) » « $3,500 »
+// et « Daily Loss Limit » « $2,250 » (les anciennes valeurs y sont en commentaire) ; corrigé à la
+// main (commit 4473407), personne ne relisait ces règles.
+//
+// tradeify.co enregistrée le 2026-11-28 à 01:05 UTC (fetchPageText, User-Agent navigateur). Le JSON
+// de Tradeify figé le même jour, après 4473407 (jamais public/data : le bot le réécrit chaque jour).
+const PAGE_1128 = fs.readFileSync(new URL('./__fixtures__/tradeify-2026-11-28.html', import.meta.url), 'utf8');
+const RECORDED_1128 = Date.parse('2026-11-28T01:05:00Z');
+const FIRM_1128 = JSON.parse(fs.readFileSync(new URL('./__fixtures__/tradeify-firm-2026-11-28.json', import.meta.url), 'utf8'));
+const data1128 = () => structuredClone(FIRM_1128);
+const planOf = (data, program, size) => data.firms.find((f) => f.id === 'tradeify').programs.find((p) => p.name === program).plans.find((p) => p.size === size);
+// Le JSON d'avant 4473407 : Lightning 100K à 4 000 $ / 2 500 $.
+const dataBefore4473407 = () => {
+  const data = data1128();
+  Object.assign(planOf(data, 'Lightning', 100000), { maxDrawdown: 4000, dailyLoss: 2500 });
+  return data;
+};
+const RULE_FIELDS = ['profitTarget', 'maxDrawdown', 'dailyLoss', 'contracts'];
+const ruleChanges = (changes) => changes.filter((c) => RULE_FIELDS.some((f) => c.includes(` : ${f} `)));
+/** Remplace dans le seul bloc d'un programme (« const LightningData = … </script> »). */
+const inBlock = (page, varName, fn) => {
+  const start = page.indexOf(`const ${varName}`);
+  const end = page.indexOf('</script>', start);
+  const block = fn(page.slice(start, end));
+  assert.notEqual(block, page.slice(start, end), `${varName} : rien remplacé`);
+  return page.slice(0, start) + block + page.slice(end);
+};
+
+test('page du 28/11 : les règles de chaque carte, section par section (evaluation, Lightning funded), lignes en commentaire ignorées', () => {
+  // Le piège du jour, sur leur carte : les anciennes valeurs en commentaire juste à côté des nouvelles.
+  assert.match(PAGE_1128, /"\$2,250",\s*\/\/ "\$2,500",/);
+  assert.match(PAGE_1128, /\["Max Drawdown \(EOD\)", "\$3,500", \{ tooltip: "" \}\],\s*\/\/ \["Max Drawdown \(EOD\)", "\$4,000"/);
+  const r = tradeifyCardRules(PAGE_1128);
+  const row = (program, size) => Object.values(r[program][size]).map((x) => ('value' in x ? x.value : `ERREUR ${x.error}`));
+  assert.deepEqual(row('Growth', 25000), [1500, 1000, 600, '1 minis / 10 micros']);
+  assert.deepEqual(row('Growth', 150000), [9000, 5000, 3750, '12 minis / 120 micros']);
+  // Select : la section evaluation (« Daily Loss Limit » « None »), pas le parcours Daily funded ($500).
+  assert.deepEqual(row('Select', 25000), [1500, 1000, null, '1 mini / 10 micros']);
+  assert.deepEqual(row('Select', 100000), [6000, 3000, null, '8 minis / 80 micros']);
+  assert.deepEqual(row('Select', 300000), [14000, 8000, 4000, '16 mini / 160 micros']); // « $4,000 » avec une espace à la fin chez eux
+  // Lightning : funded seulement (pas de profit target sur un compte instant).
+  assert.deepEqual(Object.keys(r.Lightning[100000]), ['maxDrawdown', 'dailyLoss', 'contracts']);
+  assert.deepEqual(row('Lightning', 25000), [1000, null, '1 mini / 10 micros']);
+  assert.deepEqual(row('Lightning', 100000), [3500, 2250, '8 minis / 80 micros']);
+  assert.deepEqual(row('Inter Miami', 10000), [1000, 500, 300, '10 micros']); // « Static Drawdown »
+  assert.deepEqual(r['Lightning'][100000].maxDrawdown, { value: 3500, label: 'Max Drawdown (EOD)', raw: '$3,500' });
+});
+
+test('le JSON figé du 28/11, relu sur leur page du même jour : les 60 règles concordent, aucune ne change, aucun avertissement', async () => {
+  const data = data1128();
+  const lines = [];
+  const res = await runTradeify(data, { read: async () => PAGE_1128, now: RECORDED_1128, log: (l) => lines.push(l) });
+  assert.equal(res.ok, true);
+  assert.deepEqual(ruleChanges(res.changes), []);
+  assert.match(lines.join('\n'), /règles des cartes relues : 60\/60/);
+  assert.doesNotMatch(lines.join('\n'), /AVERTISSEMENT/);
+  // « 1 minis / 10 micros » sur la carte Growth 25K = « 1 mini / 10 micros » du JSON : pas réécrit.
+  assert.equal(planOf(data, 'Growth', 25000).contracts, '1 mini / 10 micros');
+});
+
+test('le défaut du 28/11 : JSON à 4 000 $ / 2 500 $, leur carte dit $3,500 / $2,250 -> le JSON prend la carte, ligne de changement', async () => {
+  const data = dataBefore4473407();
+  const lines = [];
+  const res = await runTradeify(data, { read: async () => PAGE_1128, now: RECORDED_1128, log: (l) => lines.push(l) });
+  assert.equal(res.ok, true);
+  const plan = planOf(data, 'Lightning', 100000);
+  assert.equal(plan.maxDrawdown, 3500);
+  assert.equal(plan.dailyLoss, 2250);
+  assert.deepEqual(ruleChanges(res.changes), [
+    'Lightning $100K : maxDrawdown 4000 -> 3500 (leur carte : « Max Drawdown (EOD) » « $3,500 »)',
+    'Lightning $100K : dailyLoss 2500 -> 2250 (leur carte : « Daily Loss Limit » « $2,250 »)',
+  ]);
+  assert.match(lines.join('\n'), /  Lightning \$100K : maxDrawdown 4000 -> 3500/);
+  assert.equal(data.firms[0].stale, false);
+  // Rien d'autre ne bouge dans le plan, et une 2e relecture ne change plus rien.
+  assert.deepEqual(plan, planOf(data1128(), 'Lightning', 100000));
+  const again = await runTradeify(data, { read: async () => PAGE_1128, now: RECORDED_1128, log: quiet });
+  assert.deepEqual(ruleChanges(again.changes), []);
+});
+
+test('leur page du 22/11 (4 000 $ / 2 500 $ encore actifs) : le JSON suit la carte du jour, dans les deux sens', async () => {
+  const data = data1128();
+  const res = await runTradeify(data, { read: async () => PAGE_1122, now: RECORDED_1122, log: quiet });
+  assert.equal(res.ok, true);
+  assert.deepEqual(ruleChanges(res.changes), [
+    'Lightning $100K : maxDrawdown 3500 -> 4000 (leur carte : « Max Drawdown (EOD) » « $4,000 »)',
+    'Lightning $100K : dailyLoss 2250 -> 2500 (leur carte : « Daily Loss Limit » « $2,500 »)',
+  ]);
+});
+
+test('commentaires en fin de ligne ou en bloc : jamais lus', () => {
+  const page = inBlock(PAGE_1128, 'LightningData', (b) =>
+    b
+      .replaceAll('["Max Drawdown (EOD)", "$5,250", { tooltip: "" }],', '["Max Drawdown (EOD)", "$5,250", { tooltip: "" }], // ["Max Drawdown (EOD)", "$6,000", { tooltip: "" }],')
+      .replaceAll('["Max Contracts", "12 minis / 120 micros", { tooltip: "" }],', '/* ["Max Contracts", "15 minis / 150 micros", { tooltip: "" }], */ ["Max Contracts", "12 minis / 120 micros", { tooltip: "" }],'),
+  );
+  const r = tradeifyCardRules(page).Lightning[150000];
+  assert.equal(r.maxDrawdown.value, 5250);
+  assert.equal(r.contracts.value, '12 minis / 120 micros');
+});
+
+test('« None » = pas de daily loss (null), contrats changés = le texte de leur carte', async () => {
+  const page = inBlock(PAGE_1128, 'LightningData', (b) =>
+    b
+      .replace(/("Daily Loss Limit",\s*)"\$1,250"/g, '$1"None"')
+      .replaceAll('["Max Contracts", "12 minis / 120 micros", { tooltip: "" }]', '["Max Contracts", "15 minis / 150 micros", { tooltip: "" }]'),
+  );
+  const data = data1128();
+  const res = await runTradeify(data, { read: async () => page, now: RECORDED_1128, log: quiet });
+  assert.equal(res.ok, true);
+  assert.equal(planOf(data, 'Lightning', 50000).dailyLoss, null);
+  assert.equal(planOf(data, 'Lightning', 150000).contracts, '15 minis / 150 micros');
+  assert.deepEqual(ruleChanges(res.changes), [
+    'Lightning $50K : dailyLoss 1250 -> null (leur carte : « Daily Loss Limit » « None »)',
+    'Lightning $150K : contracts "12 minis / 120 micros" -> "15 minis / 150 micros" (leur carte : « Max Contracts » « 15 minis / 150 micros »)',
+  ]);
+});
+
+test('règle illisible : la valeur du JSON reste, AVERTISSEMENT, les autres règles et les prix sont relus, pas stale', async () => {
+  const page = inBlock(PAGE_1128, 'LightningData', (b) => b.replaceAll('"$2,250",', '"<strike>$2,500</strike> $2,250",'));
+  const data = dataBefore4473407();
+  const lines = [];
+  const res = await runTradeify(data, { read: async () => page, now: RECORDED_1128, log: (l) => lines.push(l) });
+  assert.equal(res.ok, true);
+  const firm = data.firms[0];
+  assert.equal(firm.stale, false);
+  assert.equal(firm.lastChecked, '2026-11-28');
+  const plan = planOf(data, 'Lightning', 100000);
+  assert.equal(plan.dailyLoss, 2500); // gardée
+  assert.equal(plan.maxDrawdown, 3500); // relue
+  assert.match(
+    lines.join('\n'),
+    /tradeify: AVERTISSEMENT — Lightning \$100K : dailyLoss non relu \(« Daily Loss Limit » illisible : « <strike>\$2,500<\/strike> \$2,250 »\), valeur du JSON gardée : 2500/,
+  );
+  assert.match(lines.join('\n'), /règles des cartes relues : 59\/60/);
+  assert.doesNotMatch(lines.join('\n'), /ÉCHEC/);
+});
+
+test('section introuvable, ligne absente, plateformes en désaccord : valeurs du JSON gardées, un AVERTISSEMENT chacune', async () => {
+  let page = inBlock(PAGE_1128, 'GrowthData', (b) => b.replaceAll('evaluation: [', 'evalRules: ['));
+  // Inter Miami 10K sans ligne « Max Contracts ».
+  page = inBlock(page, 'InterMiamiData', (b) => b.replace('["Max Contracts", "10 micros", { tooltip: "" }],', ''));
+  // Lightning 150K : Tradovate dit $6,000, WealthCharts et Tradesea $5,250.
+  page = inBlock(page, 'LightningData', (b) => b.replace('["Max Drawdown (EOD)", "$5,250"', '["Max Drawdown (EOD)", "$6,000"'));
+  const data = data1128();
+  const before = structuredClone(data);
+  const lines = [];
+  const res = await runTradeify(data, { read: async () => page, now: RECORDED_1128, log: (l) => lines.push(l) });
+  assert.equal(res.ok, true);
+  assert.equal(data.firms[0].stale, false);
+  assert.deepEqual(ruleChanges(res.changes), []);
+  for (const size of [25000, 50000, 100000, 150000]) assert.deepEqual(planOf(data, 'Growth', size), planOf(before, 'Growth', size));
+  const log = lines.join('\n');
+  assert.equal(log.match(/AVERTISSEMENT — Growth .* \(section evaluation introuvable\)/g).length, 16);
+  assert.match(log, /AVERTISSEMENT — Inter Miami \$10K : contracts non relu \(ligne « Max Contracts » absente de la section evaluation\), valeur du JSON gardée : "10 micros"/);
+  assert.match(log, /AVERTISSEMENT — Lightning \$150K : maxDrawdown non relu \(« Max Drawdown » a plusieurs valeurs \(« \$6,000 », « \$5,250 »\)\), valeur du JSON gardée : 5250/);
+  assert.match(log, /règles des cartes relues : 42\/60/);
+});
+
+test('aucune carte lisible : toutes les règles du JSON gardées, prix relus, firme pas stale', async () => {
+  // Une page sans aucune ligne de carte lisible : toutes les règles gardées, les prix relus.
+  const page = PAGE_1128.replace(/evaluation:\s*\[/g, 'evalRules: [').replace(/funded:\s*\{/g, 'fundedRules: {');
+  const data = data1128();
+  const lines = [];
+  const res = await runTradeify(data, { read: async () => page, now: RECORDED_1128, log: (l) => lines.push(l) });
+  assert.equal(res.ok, true);
+  assert.equal(data.firms[0].stale, false);
+  assert.deepEqual(ruleChanges(res.changes), []);
+  assert.match(lines.join('\n'), /règles des cartes relues : 0\/60/);
 });
