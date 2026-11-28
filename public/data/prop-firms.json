@@ -177,7 +177,16 @@
               "dailyLoss": null,
               "dailyLossSoft": false,
               "consistency": "None",
-              "contracts": "2 minis / 20 micros"
+              "contracts": "2 minis / 20 micros",
+              "payoutRules": {
+                "buffer": 1000,
+                "minPayout": 125,
+                "maxPayout": 1000,
+                "minDays": null,
+                "winningDays": null,
+                "consistency": 35,
+                "split": 80
+              }
             },
             {
               "size": 50000,
@@ -189,7 +198,16 @@
               "dailyLoss": null,
               "dailyLossSoft": false,
               "consistency": "None",
-              "contracts": "4 minis / 40 micros"
+              "contracts": "4 minis / 40 micros",
+              "payoutRules": {
+                "buffer": 2000,
+                "minPayout": 125,
+                "maxPayout": 1250,
+                "minDays": null,
+                "winningDays": null,
+                "consistency": 35,
+                "split": 80
+              }
             },
             {
               "size": 100000,
@@ -201,7 +219,16 @@
               "dailyLoss": null,
               "dailyLossSoft": false,
               "consistency": "None",
-              "contracts": "8 minis / 80 micros"
+              "contracts": "8 minis / 80 micros",
+              "payoutRules": {
+                "buffer": 3000,
+                "minPayout": 125,
+                "maxPayout": 2000,
+                "minDays": null,
+                "winningDays": null,
+                "consistency": 35,
+                "split": 80
+              }
             },
             {
               "size": 150000,
@@ -213,7 +240,16 @@
               "dailyLoss": null,
               "dailyLossSoft": false,
               "consistency": "None",
-              "contracts": "12 minis / 120 micros"
+              "contracts": "12 minis / 120 micros",
+              "payoutRules": {
+                "buffer": 4500,
+                "minPayout": 125,
+                "maxPayout": 3000,
+                "minDays": null,
+                "winningDays": null,
+                "consistency": 35,
+                "split": 80
+              }
             }
           ]
         },
@@ -232,7 +268,16 @@
               "dailyLoss": null,
               "dailyLossSoft": false,
               "consistency": "40%",
-              "contracts": "3 minis / 30 micros"
+              "contracts": "3 minis / 30 micros",
+              "payoutRules": {
+                "profitBeforePayout": null,
+                "minPayout": 125,
+                "maxPayout": 1500,
+                "minDays": 0,
+                "winningDays": null,
+                "consistency": null,
+                "split": 80
+              }
             },
             {
               "size": 50000,
@@ -244,7 +289,16 @@
               "dailyLoss": null,
               "dailyLossSoft": false,
               "consistency": "40%",
-              "contracts": "4 minis / 40 micros"
+              "contracts": "4 minis / 40 micros",
+              "payoutRules": {
+                "profitBeforePayout": null,
+                "minPayout": 125,
+                "maxPayout": 3000,
+                "minDays": 0,
+                "winningDays": null,
+                "consistency": null,
+                "split": 80
+              }
             },
             {
               "size": 100000,
@@ -256,7 +310,16 @@
               "dailyLoss": null,
               "dailyLossSoft": false,
               "consistency": "40%",
-              "contracts": "8 minis / 80 micros"
+              "contracts": "8 minis / 80 micros",
+              "payoutRules": {
+                "profitBeforePayout": null,
+                "minPayout": 125,
+                "maxPayout": 5000,
+                "minDays": 0,
+                "winningDays": null,
+                "consistency": null,
+                "split": 80
+              }
             },
             {
               "size": 200000,
@@ -268,7 +331,16 @@
               "dailyLoss": null,
               "dailyLossSoft": false,
               "consistency": "40%",
-              "contracts": "10 minis / 100 micros"
+              "contracts": "10 minis / 100 micros",
+              "payoutRules": {
+                "profitBeforePayout": null,
+                "minPayout": 125,
+                "maxPayout": 7000,
+                "minDays": 0,
+                "winningDays": null,
+                "consistency": null,
+                "split": 80
+              }
             }
           ]
         },
@@ -287,7 +359,16 @@
               "dailyLoss": null,
               "dailyLossSoft": false,
               "consistency": "40%",
-              "contracts": "3 minis / 30 micros"
+              "contracts": "3 minis / 30 micros",
+              "payoutRules": {
+                "profitBeforePayout": null,
+                "minPayout": 125,
+                "maxPayout": 600,
+                "minDays": 0,
+                "winningDays": null,
+                "consistency": null,
+                "split": 80
+              }
             },
             {
               "size": 50000,
@@ -299,7 +380,16 @@
               "dailyLoss": null,
               "dailyLossSoft": false,
               "consistency": "40%",
-              "contracts": "4 minis / 40 micros"
+              "contracts": "4 minis / 40 micros",
+              "payoutRules": {
+                "profitBeforePayout": null,
+                "minPayout": 125,
+                "maxPayout": 1000,
+                "minDays": 0,
+                "winningDays": null,
+                "consistency": null,
+                "split": 80
+              }
             },
             {
               "size": 100000,
@@ -311,7 +401,16 @@
               "dailyLoss": null,
               "dailyLossSoft": false,
               "consistency": "40%",
-              "contracts": "8 minis / 80 micros"
+              "contracts": "8 minis / 80 micros",
+              "payoutRules": {
+                "profitBeforePayout": null,
+                "minPayout": 125,
+                "maxPayout": 1500,
+                "minDays": 0,
+                "winningDays": null,
+                "consistency": null,
+                "split": 80
+              }
             },
             {
               "size": 150000,
@@ -323,7 +422,16 @@
               "dailyLoss": null,
               "dailyLossSoft": false,
               "consistency": "40%",
-              "contracts": "10 minis / 100 micros"
+              "contracts": "10 minis / 100 micros",
+              "payoutRules": {
+                "profitBeforePayout": null,
+                "minPayout": 125,
+                "maxPayout": 2000,
+                "minDays": 0,
+                "winningDays": null,
+                "consistency": null,
+                "split": 80
+              }
             }
           ]
         }

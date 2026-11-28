@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 import { guardCatalog, syncCatalog } from './lib/catalog-sync.mjs';
-import { e8Programs, parseE8Panel, plansFromPanels } from './lib/firms/e8.mjs';
+import { e8PayoutRules, e8Programs, parseE8Panel, plansFromPanels } from './lib/firms/e8.mjs';
 import { scrapeE8Markets } from './scrape-prop-firms.mjs';
 
 /** Les 12 panneaux lus le 2026-10-21, un par tuile cliquee (3 programmes x 4 tailles). */
@@ -272,4 +272,131 @@ test('une page partielle ne vide pas le catalogue', async () => {
   const firm = firmFromSite();
   const res = await scrapeE8Markets(async () => plansFromPanels(PANELS.slice(0, 5)));
   assert.throws(() => guardCatalog(firm, res.programs), /rend 5 plans la ou le JSON en publie 12/);
+});
+
+/* ------- 1er payout, pages d'aide enregistrees le 28/11/2026 ------- */
+
+const HELP = new URL('./lib/firms/fixtures/e8-help-2026-11-28/', import.meta.url);
+const helpPages = () => ({
+  signature: fs.readFileSync(new URL('signature.txt', HELP), 'utf8'),
+  caps: fs.readFileSync(new URL('caps.txt', HELP), 'utf8'),
+  zero: fs.readFileSync(new URL('zero.txt', HELP), 'utf8'),
+  payouts: fs.readFileSync(new URL('payouts.txt', HELP), 'utf8'),
+});
+
+test('les pages d aide du 28/11/2026 donnent le 1er payout, plan par plan', () => {
+  const rules = e8PayoutRules(helpPages(), plansFromPanels(PANELS_1128));
+  const sig = {
+    minPayout: 125,
+    minDays: null,
+    winningDays: null,
+    consistency: 35,
+    split: 80,
+  };
+  const zero = {
+    profitBeforePayout: null,
+    minPayout: 125,
+    minDays: 0,
+    winningDays: null,
+    consistency: null,
+    split: 80,
+  };
+  assert.equal(rules.size, 12);
+  assert.deepEqual(rules.get('E8 Signature Futures|25000'), { buffer: 1000, ...sig, maxPayout: 1000 });
+  assert.deepEqual(rules.get('E8 Signature Futures|50000'), { buffer: 2000, ...sig, maxPayout: 1250 });
+  assert.deepEqual(rules.get('E8 Signature Futures|100000'), { buffer: 3000, ...sig, maxPayout: 2000 });
+  assert.deepEqual(rules.get('E8 Signature Futures|150000'), { buffer: 4500, ...sig, maxPayout: 3000 });
+  // Pas de drawdown finance distinct, pas de profit a atteindre avant le retrait : cles absentes.
+  for (const size of [25000, 50000, 100000, 150000]) {
+    const row = rules.get(`E8 Signature Futures|${size}`);
+    assert.equal('fundedDrawdown' in row, false);
+    assert.equal('profitBeforePayout' in row, false);
+  }
+  assert.deepEqual(rules.get('E8 Zero MAX Futures|25000'), { ...zero, maxPayout: 1500 });
+  assert.deepEqual(rules.get('E8 Zero MAX Futures|50000'), { ...zero, maxPayout: 3000 });
+  assert.deepEqual(rules.get('E8 Zero MAX Futures|100000'), { ...zero, maxPayout: 5000 });
+  assert.deepEqual(rules.get('E8 Zero MAX Futures|200000'), { ...zero, maxPayout: 7000 });
+  assert.deepEqual(rules.get('E8 Zero Starter Futures|25000'), { ...zero, maxPayout: 600 });
+  assert.deepEqual(rules.get('E8 Zero Starter Futures|50000'), { ...zero, maxPayout: 1000 });
+  assert.deepEqual(rules.get('E8 Zero Starter Futures|100000'), { ...zero, maxPayout: 1500 });
+  assert.deepEqual(rules.get('E8 Zero Starter Futures|150000'), { ...zero, maxPayout: 2000 });
+  for (const [key, row] of rules) {
+    if (!key.startsWith('E8 Zero')) continue;
+    assert.equal('buffer' in row, false);
+    assert.equal('fundedDrawdown' in row, false);
+  }
+});
+
+test('une phrase qui manque fait echouer la lecture, rien n est devine', () => {
+  const pages = helpPages();
+  pages.caps = pages.caps.replace('1. Payout | $1,000 | $1,250 | $2,000 | $3,000', '1. Payout | voir le dashboard');
+  assert.throws(() => e8PayoutRules(pages, plansFromPanels(PANELS_1128)), /illisible/);
+  pages.caps = helpPages().caps;
+  pages.zero = pages.zero.replace('No consistency rules', 'Consistency: see the dashboard');
+  assert.throws(() => e8PayoutRules(pages, plansFromPanels(PANELS_1128)), /phrase absente/);
+});
+
+test('le split est celui du prix affiche ; 100 % n est offert que sur Zero', () => {
+  const plans = plansFromPanels(PANELS_1128);
+  const zero = plans.find((p) => p.programName === 'E8 Zero MAX Futures' && p.size === 25000);
+  zero.payoutSplit = 100;
+  const sig = plans.find((p) => p.programName === 'E8 Signature Futures' && p.size === 25000);
+  sig.payoutSplit = 100;
+  const rules = e8PayoutRules(helpPages(), plans);
+  assert.equal(rules.get('E8 Zero MAX Futures|25000').split, 100);
+  assert.equal(rules.has('E8 Signature Futures|25000'), false);
+  sig.payoutSplit = null;
+  const again = e8PayoutRules(helpPages(), plans);
+  assert.equal(again.has('E8 Signature Futures|25000'), false);
+});
+
+test('e8Programs pose l objet complet, et rien quand les pages ne sont pas lues', () => {
+  const plans = plansFromPanels(PANELS_1128);
+  const rules = e8PayoutRules(helpPages(), plans);
+  const [sig] = e8Programs(plans, rules);
+  assert.deepEqual(sig.plans[0].payoutRules, rules.get('E8 Signature Futures|25000'));
+  assert.equal('payoutRules' in e8Programs(plans)[0].plans[0], false);
+});
+
+test('page d aide illisible : la cle n est pas rendue, le journal le dit, le JSON garde la sienne', async () => {
+  const warnings = [];
+  const orig = console.warn;
+  console.warn = (...args) => warnings.push(args.join(' '));
+  try {
+    const firm = firmFromSite();
+    firm.programs[0].plans[0].payoutRules = { buffer: 1000, minPayout: 125, split: 80 };
+    const res = await scrapeE8Markets(async () => plansFromPanels(PANELS), {
+      readHelp: async () => {
+        throw new Error('HTTP 403 sur l article');
+      },
+    });
+    assert.equal('payoutRules' in res.programs[0].plans[0], false);
+    assert.match(warnings.join('\n'), /payoutRules du JSON conserve/);
+    guardCatalog(firm, res.programs);
+    const changes = [];
+    syncCatalog(firm, res.programs, changes, res.catalog);
+    assert.deepEqual(firm.programs[0].plans[0].payoutRules, { buffer: 1000, minPayout: 125, split: 80 });
+    assert.equal(changes.some((c) => c.includes('payoutRules')), false);
+  } finally {
+    console.warn = orig;
+  }
+});
+
+test('pages d aide lues : la synchro remplace l objet payoutRules en entier', async () => {
+  const firm = firmFromSite();
+  firm.programs[0].plans[0].payoutRules = { minPayout: 1, split: 50 };
+  const res = await scrapeE8Markets(async () => plansFromPanels(PANELS_1128), { readHelp: async () => helpPages() });
+  guardCatalog(firm, res.programs);
+  const changes = [];
+  syncCatalog(firm, res.programs, changes, res.catalog);
+  assert.deepEqual(firm.programs[0].plans[0].payoutRules, {
+    buffer: 1000,
+    minPayout: 125,
+    maxPayout: 1000,
+    minDays: null,
+    winningDays: null,
+    consistency: 35,
+    split: 80,
+  });
+  assert.equal(changes.filter((c) => c.includes('payoutRules')).length, 12);
 });

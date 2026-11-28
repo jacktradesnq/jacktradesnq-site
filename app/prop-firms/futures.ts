@@ -319,12 +319,17 @@ const FUNDED: Record<string, Record<string, Funded>> = {
         { label: 'Winning days', value: 'None for the 1st payout, then 5 between payouts (day ≥ +0.3%)' },
         { label: 'Consistency', value: '35% best day' },
         { label: 'Daily pause', value: '2%, soft: trading stops for the day' },
-        { label: 'Buffer', value: 'Same as your EOD drawdown' },
         { label: 'Minimum payout', value: '$100' },
         { label: 'Payouts per account', value: '4, then a free challenge' },
       ],
       rows: [
         { label: 'Daily pause', bySize: { 25000: '$500', 50000: '$1,000', 100000: '$2,000', 150000: '$3,000' } },
+        // Buffer of the 1st payout, helpfutures.e8markets.com/en/articles/11940573, read 28/11/2026,
+        // table « Balance requirement for first and second payout requests », column Buffer:
+        // $1,000 / $2,000 / $3,000 / $4,500. « same size as your EOD Dynamic Drawdown » matches
+        // 25K, 50K and 100K. On 150K that column says $4,500, while article 11755943 lists an
+        // EOD of $4,000 and the configurator (28/11/2026) lists $3,990.
+        { label: 'Buffer', bySize: { 25000: '$1,000', 50000: '$2,000', 100000: '$3,000', 150000: '$4,500' } },
         {
           label: 'Payout caps 1 / 2 / 3 / 4',
           bySize: {
