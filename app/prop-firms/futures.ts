@@ -14,7 +14,7 @@ import rawExtra from '@/public/data/compare-extra-firms.json';
 import { goHref } from '@/lib/go-links';
 import { firstNumber } from '@/lib/compare-order.mjs';
 import { endMs, firmAt, promoEnds } from '@/lib/promo-ends.mjs';
-import { hasConsistency, type PayoutRules } from '@/lib/best-deals.mjs';
+import { consistencyPct, hasConsistency, type PayoutRules } from '@/lib/best-deals.mjs';
 import { money, sizeLabel } from './shared';
 import {
   cellVal, cheapest, humanDate, pillValue, textVal,
@@ -689,6 +689,8 @@ export type DealPlan = {
   target: number | null;
   activationFee: number;
   consistency: boolean;
+  // The card's consistency in % (« 15% » → 15), weighed by the payout score; null: none.
+  consistencyPct: number | null;
   dailyLoss: boolean;
   // When the firm's promo ends (ms), the same end the firm card's clock uses; null: no end date given.
   endsMs: number | null;
@@ -725,6 +727,7 @@ export function dealPlans(at: number): DealPlan[] {
           target: pr.type === 'instant' ? null : (plan.profitTarget ?? null),
           activationFee: plan.activationFee ?? 0,
           consistency: hasConsistency(plan.consistency),
+          consistencyPct: consistencyPct(plan.consistency),
           dailyLoss: (plan.dailyLoss ?? 0) > 0,
           // A program's own promo code carries no end date (promoFor above).
           endsMs: pr.promoCode ? null : endMs(firm.promo?.ends),

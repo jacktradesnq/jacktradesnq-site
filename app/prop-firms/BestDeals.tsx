@@ -206,7 +206,10 @@ export function BestDealsPanel({ deals, shown }: { deals: Deal[]; shown: number 
             included). A buffer stage before the funded account counts as one more target.
           </li>
           <li>Average cost to the first $1,000 paid = (price ÷ chance to pass + activation fee) ÷ payout chance.</li>
-          <li>A consistency rule adds 10% to that cost, a daily loss limit another 10%.</li>
+          <li>
+            A consistency rule adds 10% to that cost at 40%, more when stricter (20% adds 20%, 15% adds 27%), for the evaluation
+            and the funded account each. A daily loss limit adds another 10%.
+          </li>
           <li>The score is that cost per $1,000 that lands in your pocket after the split: the lower, the better the deal.</li>
         </ol>
         <p className="bd-how-n">Discounted plans of my partner futures firms, prices read every day.</p>

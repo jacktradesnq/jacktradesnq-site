@@ -137,3 +137,22 @@ test('score avec une étape stage : sa chance multiplie celle du funded', async 
   assert.equal(Math.round(s.costTo1K), 360);
   assert.equal(Math.round(s.score), 450);
 });
+
+test('consistency pesée selon son % (Angelo 28/11 : « oui ») : +10 % à 40 %, proportionnel quand plus stricte', async () => {
+  const { payoutDealScore, consistencyPct } = await import('../lib/best-deals.mjs');
+  assert.equal(consistencyPct('15%'), 15);
+  assert.equal(consistencyPct('None'), null);
+  assert.equal(consistencyPct(undefined), null);
+  const rules = { profitBeforePayout: 1000, buffer: 0, maxPayout: null, split: 100 };
+  const none = payoutDealScore(plan({ price: 100, drawdown: 1000, target: null, payoutRules: rules })).score;
+  // Compte instant : une seule règle (la carte = le funded), 15 % → +10 % × 40 / 15.
+  const ig = payoutDealScore(plan({ price: 100, drawdown: 1000, target: null, consistency: true, consistencyPct: 15, payoutRules: { ...rules, consistency: 15 } }));
+  assert.equal(Math.round((ig.score / none) * 1e4) / 1e4, Math.round((1 + 4 / 15) * 1e4) / 1e4);
+  // Éval : la carte (40 % → +10 %) et le funded (20 % → +20 %) pèsent chacun.
+  const base = payoutDealScore(plan({ price: 100, drawdown: 1000, target: 1000, payoutRules: rules })).score;
+  const both = payoutDealScore(plan({ price: 100, drawdown: 1000, target: 1000, consistency: true, consistencyPct: 40, payoutRules: { ...rules, consistency: 20 } }));
+  assert.equal(Math.round((both.score / base) * 1e6), 1.3e6);
+  // Funded « None » (null) : rien de plus que la carte.
+  const evalOnly = payoutDealScore(plan({ price: 100, drawdown: 1000, target: 1000, consistency: true, consistencyPct: 40, payoutRules: { ...rules, consistency: null } }));
+  assert.equal(Math.round((evalOnly.score / base) * 1e6), 1.1e6);
+});
