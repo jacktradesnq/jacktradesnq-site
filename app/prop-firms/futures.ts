@@ -14,7 +14,7 @@ import rawExtra from '@/public/data/compare-extra-firms.json';
 import { goHref } from '@/lib/go-links';
 import { firstNumber } from '@/lib/compare-order.mjs';
 import { endMs, firmAt, promoEnds } from '@/lib/promo-ends.mjs';
-import { hasConsistency } from '@/lib/best-deals.mjs';
+import { hasConsistency, type PayoutRules } from '@/lib/best-deals.mjs';
 import { money, sizeLabel } from './shared';
 import {
   cellVal, cheapest, humanDate, pillValue, textVal,
@@ -56,6 +56,9 @@ type Plan = {
   note?: string;
   // The same account sold at other profit splits, list prices: {"60": 119, "90": 169}.
   splitPrices?: Record<string, number>;
+  // What it takes to be paid the first time once funded, read by the Best deals ranking only
+  // (lib/best-deals.mjs, PayoutRules). Never shown.
+  payoutRules?: PayoutRules;
 };
 // The optional program fields feed the comparator's columns (Angelo, 01/11/2026). Absent:
 // the column falls back on what the page already knows (firm split, funded rules below),
@@ -680,6 +683,8 @@ export type DealPlan = {
   endsMs: number | null;
   // The profit split of the first payout, read like the comparator's Split column (splitVal); null: none.
   split: number | null;
+  // The plan's payout rules (lib/best-deals.mjs); null: none written yet.
+  payoutRules: PayoutRules | null;
 };
 export function dealPlans(at: number): DealPlan[] {
   const firms: { firm: Firm; link: Link }[] = [
@@ -713,6 +718,7 @@ export function dealPlans(at: number): DealPlan[] {
           // A program's own promo code carries no end date (promoFor above).
           endsMs: pr.promoCode ? null : endMs(firm.promo?.ends),
           split: firstNumber(pr.split ?? NOTE_SPLIT.exec(plan.note ?? '')?.[1] ?? firm.split),
+          payoutRules: plan.payoutRules ?? null,
         }];
       });
   });

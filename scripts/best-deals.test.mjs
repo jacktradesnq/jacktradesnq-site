@@ -59,3 +59,60 @@ test('stats du 1er payout sur 1 000 $ (liste de KidMojo, 28/11), sans ROI', asyn
   assert.equal(i.evalDifficulty, null);
   assert.equal(i.net, null);
 });
+
+test('stats funded de KidMojo (28/11), calcul interne : profit à faire, jours, difficulté', async () => {
+  const { fundedStats } = await import('../lib/best-deals.mjs');
+  // Ignite-like : 5 % de profit avant de demander sur 25K, cap 500 $ par payout, consistency 15 %.
+  const ig = fundedStats({
+    drawdown: 1000,
+    target: 1500,
+    payoutRules: { profitBeforePayout: 1250, buffer: 0, minPayout: 250, maxPayout: 500, minDays: 0, winningDays: null, consistency: 15, split: 90 },
+  });
+  assert.equal(ig.toMin, 1250);
+  assert.equal(ig.to1K, 1250);
+  assert.equal(ig.toMax, 1250);
+  assert.equal(ig.payoutsTo1K, 2);
+  assert.equal(ig.totalTo1K, 2750);
+  assert.equal(ig.minDays, 7);
+  assert.equal(ig.fundedDifficulty, 1.25);
+  // Buffer E8-like : le drawdown reste dans le compte, seul le dessus se retire ; 5 jours gagnants.
+  const e8 = fundedStats({
+    drawdown: 2000,
+    target: 3000,
+    payoutRules: { profitBeforePayout: 0, buffer: 2000, minPayout: 100, maxPayout: null, minDays: 0, winningDays: { count: 5, minProfit: 150 }, consistency: null, split: 80 },
+  });
+  assert.equal(e8.toMin, 2100);
+  assert.equal(e8.to1K, 3000);
+  assert.equal(e8.toMax, null);
+  assert.equal(e8.payoutsTo1K, 1);
+  assert.equal(e8.minDays, 5);
+  assert.equal(e8.fundedDifficulty, 1.5);
+  // Drawdown funded différent de l'éval.
+  assert.equal(fundedStats({ drawdown: 2000, target: null, payoutRules: { fundedDrawdown: 2500, buffer: 0, profitBeforePayout: 0 } }).fundedDifficulty, 0.4);
+  // Une règle absente (aucune source) = stat inconnue, jamais devinée.
+  const inc = fundedStats({ drawdown: 1000, target: 1500, payoutRules: { minPayout: 500 } });
+  assert.equal(inc.to1K, null);
+  assert.equal(inc.minDays, null);
+  assert.equal(fundedStats({ drawdown: 1000, target: 1500, payoutRules: null }), null);
+});
+
+test('score avec le payout : coût moyen pour toucher 1 000 $ nets (éval puis funded)', async () => {
+  const { payoutDealScore } = await import('../lib/best-deals.mjs');
+  // Éval : chance 1000/(1000+1500) = 0,4 → 40 / 0,4 = 100 $ pour être funded.
+  // Funded : 1 250 $ à faire sur 1 000 $ de drawdown → chance 1000/2250 = 0,444… → 225 $ pour toucher.
+  // 1 000 $ bruts à 90 % = 900 $ nets → 250 $ par 1 000 $ nets.
+  const s = payoutDealScore(plan({
+    price: 40, drawdown: 1000, target: 1500, split: 80,
+    payoutRules: { profitBeforePayout: 1250, buffer: 0, minPayout: 250, maxPayout: 500, split: 90 },
+  }));
+  assert.equal(Math.round(s.fundedChance * 1e4) / 1e4, 0.4444);
+  assert.equal(Math.round(s.costTo1K * 100) / 100, 225);
+  assert.equal(s.net, 900);
+  assert.equal(Math.round(s.score * 100) / 100, 250);
+  // Malus de l'éval gardés (consistency, daily loss).
+  const m = payoutDealScore(plan({ price: 40, drawdown: 1000, target: 1500, consistency: true, payoutRules: { profitBeforePayout: 1250, buffer: 0, split: 90 } }));
+  assert.equal(Math.round(m.score * 100) / 100, 275);
+  // Règle du payout inconnue = pas de score (jamais deviné).
+  assert.equal(payoutDealScore(plan({ price: 40, drawdown: 1000, target: 1500, payoutRules: { split: 90 } })), null);
+  assert.equal(payoutDealScore(plan({ price: 40, drawdown: 1000, target: 1500 })), null);
+});
