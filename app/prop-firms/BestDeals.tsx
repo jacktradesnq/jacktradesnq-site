@@ -15,7 +15,6 @@ import { useState, type CSSProperties } from 'react';
 import { money, sizeLabel } from './shared';
 import { Arrow, FirmLogo, PromoClock } from './FirmTable';
 import type { DealPlan } from './futures';
-import { payoutStats } from '@/lib/best-deals.mjs';
 
 export type Deal = DealPlan & { chance: number; cost: number; score: number };
 
@@ -77,26 +76,6 @@ function Price({ d }: { d: Deal }) {
       )}
       {d.activationFee > 0 && <span className="bd-fee">+ {money(d.activationFee)} activation</span>}
     </span>
-  );
-}
-
-// First-payout stats on a $1,000 gross payout (lib/best-deals.mjs, KidMojo's list of 28/11/2026). A stat the
-// plan's data cannot give is left out, never guessed.
-function PayoutStats({ d }: { d: Deal }) {
-  const s = payoutStats(d);
-  const items: [string, string][] = [];
-  items.push(['Eval difficulty', s.evalDifficulty == null ? 'No eval' : `${s.evalDifficulty.toFixed(2).replace(/\.?0+$/, '')}×`]);
-  if (s.net != null) items.push(['Net on a $1K payout', money(s.net)]);
-  if (s.roi != null) items.push(['1st payout ROI', `${s.roi >= 0 ? '+' : ''}${Math.round(s.roi)}%`]);
-  return (
-    <dl className="bd-ps">
-      {items.map(([k, v]) => (
-        <div key={k} className="bd-ps-i">
-          <dt>{k}</dt>
-          <dd>{v}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }
 
@@ -167,7 +146,6 @@ export function BestDealsPanel({ deals, shown }: { deals: Deal[]; shown: number 
           )}
           <Price d={first} />
           <span className="bd-why">{why(first)}</span>
-          <PayoutStats d={first} />
         </div>
         <div className="bdh-stub">
           <span className="bd-score">
@@ -208,7 +186,6 @@ export function BestDealsPanel({ deals, shown }: { deals: Deal[]; shown: number 
                 <span className="bd-score-k">per $1K of drawdown</span>
               </span>
               <span className="bd-why">{why(d)}</span>
-              <PayoutStats d={d} />
               <span className="bdt-act">
                 {d.row.code && <CopyCode code={d.row.code.code} title={d.row.code.title} />}
                 <Cta d={d} />
@@ -226,12 +203,6 @@ export function BestDealsPanel({ deals, shown }: { deals: Deal[]; shown: number 
           <li>Average cost to get funded = price ÷ chance to pass + activation fee.</li>
           <li>A consistency rule adds 10% to that cost, a daily loss limit another 10%.</li>
           <li>The score is that cost per $1,000 of drawdown: the lower, the better the deal.</li>
-        </ol>
-        <h2 className="bd-how-t bd-how-t2">First payout stats</h2>
-        <ol>
-          <li>Eval difficulty = profit target ÷ drawdown. Lower is easier.</li>
-          <li>Net on a $1K payout = a $1,000 gross payout × your profit split.</li>
-          <li>1st payout ROI = (that net − the account&apos;s cost) ÷ cost. Cost = price + activation fee.</li>
         </ol>
         <p className="bd-how-n">Discounted plans of my partner futures firms, prices read every day.</p>
       </div>
@@ -438,14 +409,6 @@ export const BEST_DEALS_CSS = `
 .jtnq-cmp .bd-how-t{ margin: 0 0 8px; font-family: var(--f-sans); font-size: 16px; font-weight: 700; color: var(--c-text); }
 .jtnq-cmp .bd-how ol{ margin: 0; padding-left: 20px; list-style: decimal; }
 .jtnq-cmp .bd-how li + li{ margin-top: 4px; }
-.jtnq-cmp .bd-how-t2{ margin-top: 16px; }
-.jtnq-cmp .bd-ps{ display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
-.jtnq-cmp .bd-ps-i{
-  display: flex; flex-direction: column-reverse; gap: 4px; padding: 8px 12px;
-  border: 1px solid var(--c-line-soft); border-radius: 12px; background: color-mix(in oklab, var(--c-bg-deep) 50%, transparent);
-}
-.jtnq-cmp .bd-ps-i dt{ font-family: var(--f-sans); font-size: 14px; color: var(--c-text-mute); }
-.jtnq-cmp .bd-ps-i dd{ margin: 0; font-family: var(--f-sans); font-size: 16px; font-weight: 700; color: var(--c-text); }
 .jtnq-cmp .bd-how-n{ margin: 12px 0 0; color: var(--c-text-mute); }
 
 @media (max-width: 880px){

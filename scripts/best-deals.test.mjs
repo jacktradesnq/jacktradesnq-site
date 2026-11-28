@@ -46,17 +46,16 @@ test('limite du nombre de deals', () => {
   assert.equal(ranked.length, 2);
 });
 
-test('stats du 1er payout sur 1 000 $ (liste de KidMojo, 28/11)', async () => {
+test('stats du 1er payout sur 1 000 $ (liste de KidMojo, 28/11), sans ROI', async () => {
   const { payoutStats } = await import('../lib/best-deals.mjs');
   // Top One Elite Access 150K : 39 $ + 269 $ d'activation, target 6 000, DD 4 000, split 90 %.
   const s = payoutStats({ price: 39, activationFee: 269, drawdown: 4000, target: 6000, split: 90 });
   assert.equal(s.evalDifficulty, 1.5);
   assert.equal(s.net, 900);
   assert.equal(s.cost, 308);
-  assert.equal(Math.round(s.roi), 192);
-  // Compte instant : pas d'éval ; split inconnu : ni net ni ROI.
+  assert.equal('roi' in s, false);
+  // Compte instant : pas d'éval ; split inconnu : pas de net.
   const i = payoutStats({ price: 319, drawdown: 6000, target: null, split: null });
   assert.equal(i.evalDifficulty, null);
   assert.equal(i.net, null);
-  assert.equal(i.roi, null);
 });
