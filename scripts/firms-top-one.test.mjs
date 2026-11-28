@@ -12,7 +12,8 @@ import fs from 'node:fs';
 import { BROKEN, topOneRules } from './check-rule-drift.mjs';
 import { guardCatalog, syncCatalog } from './lib/catalog-sync.mjs';
 import {
-  readTopOne, topOneCards, topOnePane, topOnePageScript, topOnePrograms, topOnePromo, topOneTabLabel, topOneTabTags,
+  helpArticleText, readTopOne, topOneCards, topOnePane, topOnePageScript, topOnePayouts, topOnePrograms, topOnePromo,
+  topOneTabLabel, topOneTabTags,
 } from './lib/firms/topone.mjs';
 import { scrapeTopOne } from './scrape-prop-firms.mjs';
 
@@ -32,7 +33,8 @@ const OPTIONS = {
 
 /** Le bloc du site apres la synchro quotidienne sur cette page : { firm, changes }. */
 async function sync(html, firm = structuredClone(NOW)) {
-  const res = await scrapeTopOne(async () => readTopOne(html));
+  // Pas de pages d'aide : la synchro des cartes reste hors reseau. `articles` absent = on ne relit pas payoutRules.
+  const res = await scrapeTopOne(async () => readTopOne(html), async () => ({ articles: undefined, warnings: [] }));
   guardCatalog(firm, res.programs);
   const changes = [];
   syncCatalog(firm, res.programs, changes);
@@ -372,4 +374,107 @@ test('une ligne de regle disparue est un lecteur casse, pas une regle absente', 
   const lost = HTML.replace('<div class="v3-table-row-info"><div>Consistency on Eval</div>', '<div class="v3-table-row-info"><div>Something else</div>');
   const r = topOneRules(readTopOne(lost)).find((x) => x.programName === 'Elite Daily' && x.size === 25000);
   assert.equal(r.rules.consistency, BROKEN);
+});
+
+/* ---------------- le 1er payout, lu sur les pages d'aide (28/11/2026) ---------------- */
+
+const PAYOUT_DIR = new URL('./lib/firms/fixtures/topone-payout-2026-11-28/', import.meta.url);
+const readArt = (name) => fs.readFileSync(new URL(name, PAYOUT_DIR), 'utf8');
+const ARTICLES = {
+  dailyOverview: readArt('elite-daily-overview.txt'),
+  dailyPayout: readArt('elite-daily-payout.txt'),
+  accessPayout: readArt('elite-access-payout.txt'),
+  accessFundedDd: readArt('elite-access-funded-dd.txt'),
+  accessEvalDd: readArt('elite-access-eval-dd.txt'),
+  instantOverview: readArt('instant-overview.txt'),
+  instantPayout: readArt('instant-payout.txt'),
+  split: readArt('profit-split.txt'),
+  igniteOverview: readArt('ignite-overview.txt'),
+  ignitePayout: readArt('ignite-payout.txt'),
+};
+
+// Ce que les pages d'aide disent pour le 1er payout, taille par taille. Copie figee : le parseur
+// n'est pas la source de ce tableau.
+const PAYOUT = {
+  'Elite Daily': {
+    25000: { buffer: 1500, minPayout: 500, maxPayout: 750, minDays: 1, consistency: null, split: 90 },
+    50000: { buffer: 2500, minPayout: 500, maxPayout: 1000, minDays: 1, consistency: null, split: 90 },
+    100000: { fundedDrawdown: 2500, buffer: 3500, minPayout: 500, maxPayout: 1500, minDays: 1, consistency: null, split: 90 },
+    150000: { fundedDrawdown: 3500, buffer: 4500, minPayout: 500, maxPayout: 2250, minDays: 1, consistency: null, split: 90 },
+  },
+  'Elite Access': {
+    25000: { profitBeforePayout: 2000, buffer: 1500, minPayout: 500, maxPayout: 1000, winningDays: { count: 5, minProfit: 200 }, consistency: 40, split: 90 },
+    50000: { profitBeforePayout: 2500, buffer: 2000, minPayout: 500, maxPayout: 1500, winningDays: { count: 5, minProfit: 250 }, consistency: 40, split: 90 },
+    100000: { profitBeforePayout: 3500, buffer: 3000, minPayout: 500, maxPayout: 2000, winningDays: { count: 5, minProfit: 300 }, consistency: 40, split: 90 },
+    150000: { fundedDrawdown: 3500, profitBeforePayout: 5000, buffer: 4500, minPayout: 500, maxPayout: 2500, winningDays: { count: 5, minProfit: 350 }, consistency: 40, split: 90 },
+  },
+  'Instant Sim Funded': {
+    25000: { profitBeforePayout: 1500, maxPayout: 1000, consistency: 20, split: 90 },
+    50000: { profitBeforePayout: 3000, maxPayout: 2000, consistency: 20, split: 90 },
+    100000: { profitBeforePayout: 6000, maxPayout: 2500, consistency: 20, split: 90 },
+    150000: { profitBeforePayout: 9000, maxPayout: 3000, consistency: 20, split: 90 },
+  },
+  Ignite: {
+    25000: { profitBeforePayout: 1250, minPayout: 250, maxPayout: 500, minDays: 0, consistency: 15, split: 90 },
+    50000: { profitBeforePayout: 2500, minPayout: 250, maxPayout: 1000, minDays: 0, consistency: 15, split: 90 },
+    100000: { profitBeforePayout: 5000, minPayout: 250, maxPayout: 1500, minDays: 0, consistency: 15, split: 90 },
+    150000: { profitBeforePayout: 7500, minPayout: 250, maxPayout: 2000, minDays: 0, consistency: 15, split: 90 },
+  },
+};
+
+test('les pages d’aide du 28/11/2026 donnent le 1er payout de chaque taille', () => {
+  const { byProgram, warnings } = topOnePayouts(CARDS, ARTICLES);
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(byProgram, PAYOUT);
+});
+
+test('un article manquant retire ce programme et garde les autres', () => {
+  const { byProgram, warnings } = topOnePayouts(CARDS, { ...ARTICLES, dailyPayout: '' });
+  assert.equal('Elite Daily' in byProgram, false);
+  assert.equal(byProgram['Elite Access'][150000].fundedDrawdown, 3500);
+  assert.equal(byProgram.Ignite[25000].consistency, 15);
+  assert.match(warnings.join('\n'), /Elite Daily/);
+  assert.equal(warnings.some((w) => /Ignite|Elite Access|Instant/.test(w)), false);
+});
+
+test('un désaccord entre la carte et l’aide retire le programme entier', () => {
+  const cards = structuredClone(CARDS);
+  cards.find((c) => c.programName === 'Elite Daily' && c.size === 25000).faces.Funded.consistency.value = '40%';
+  const { byProgram, warnings } = topOnePayouts(cards, ARTICLES);
+  assert.equal('Elite Daily' in byProgram, false);
+  assert.ok(byProgram.Ignite[150000].profitBeforePayout);
+  assert.match(warnings.join('\n'), /Elite Daily/);
+});
+
+test('le texte d’un article Intercom s’arrête avant les articles liés', () => {
+  const html = '<div class="jsx-1 article_body"><article><p>There is no consistency target on Elite Daily funded accounts.</p>'
+    + '<p>Intraday highs don&#x27;t move it.</p></article></div>Related Articles<p>autre article</p>';
+  const text = helpArticleText(html);
+  assert.match(text, /There is no consistency target on Elite Daily funded accounts/);
+  assert.match(text, /don't move it/);
+  assert.doesNotMatch(text, /autre article|article_body/);
+});
+
+test('la synchro pose payoutRules quand les pages d’aide se lisent', async () => {
+  const res = await scrapeTopOne(async () => readTopOne(HTML), async () => ({ articles: ARTICLES, warnings: [] }));
+  const got = {};
+  for (const program of res.programs) {
+    got[program.name] = {};
+    for (const plan of program.plans) got[program.name][plan.size] = plan.payoutRules;
+  }
+  assert.deepEqual(got, PAYOUT);
+});
+
+test('une page d’aide illisible n’arrête pas la firme et n’écrit pas payoutRules', async () => {
+  const logs = [];
+  const orig = console.log;
+  console.log = (...args) => logs.push(args.join(' '));
+  try {
+    const res = await scrapeTopOne(async () => readTopOne(HTML), async () => { throw new Error('403'); });
+    assert.equal(res.programs.length, 4);
+    assert.ok(res.programs.every((p) => p.plans.every((plan) => !('payoutRules' in plan))));
+    assert.match(logs.join('\n'), /top-one-futures: page d'aide illisible, payoutRules non relu \(403\)/);
+  } finally {
+    console.log = orig;
+  }
 });

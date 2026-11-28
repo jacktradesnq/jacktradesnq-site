@@ -575,14 +575,20 @@ function planOf(card) {
  * syncCatalog) : un programme par onglet de prix, dans l'ordre de la page, un plan par carte.
  * priceType n'est pose que si toutes les cartes de l'onglet disent la meme chose.
  */
-export function topOnePrograms(cards) {
+export function topOnePrograms(cards, payoutByProgram = null) {
   const programs = [];
   for (const name of new Set(cards.map((c) => c.programName))) {
     const mine = cards.filter((c) => c.programName === name);
     const program = { name, type: mine[0].type };
     const kinds = new Set(mine.map((c) => c.priceType));
     if (kinds.size === 1 && mine[0].priceType) program.priceType = mine[0].priceType;
-    program.plans = mine.map(planOf);
+    program.plans = mine.map((card) => {
+      const plan = planOf(card);
+      // Objet complet ou rien : une taille sans regle retire le programme (topOnePayouts).
+      const rules = payoutByProgram?.[card.programName]?.[card.size];
+      if (rules) plan.payoutRules = rules;
+      return plan;
+    });
     programs.push(program);
   }
   return programs;
@@ -590,4 +596,457 @@ export function topOnePrograms(cards) {
 
 export async function fetchTopOneCards(fetchText) {
   return readTopOne(await fetchText(TOPONE_URL));
+}
+
+/* ------------------------------------------------------------------ */
+/* Le 1er payout, lu sur help.toponefutures.com (28/11/2026)            */
+/* ------------------------------------------------------------------ */
+
+// Pages d'aide relues chaque jour. Une page illisible : cette cle manque, le programme
+// ne rend pas payoutRules (l'objet du JSON reste), la firme ne passe pas stale pour ca.
+// dateModified entre parentheses, releve le 28/11/2026.
+export const TOPONE_HELP = {
+  // Elite Daily V2 - Overview (2026-11-17)
+  dailyOverview: 'https://help.toponefutures.com/en/articles/15056075-elite-daily-v2-overview',
+  // Elite Daily V2 - Daily Payout Rules (2026-10-02)
+  dailyPayout: 'https://help.toponefutures.com/en/articles/15056446-elite-daily-v2-daily-payout-rules',
+  // Elite ACCESS Static - Payout Requirements (2026-11-08). Prix affiche : Static + EOD + DLL standard.
+  accessPayout: 'https://help.toponefutures.com/en/articles/17889378-elite-access-static-payout-requirements',
+  // Elite ACCESS Static - Maximum Loss Limit - Funded Phase (EOD Trailing) (2026-11-02)
+  accessFundedDd: 'https://help.toponefutures.com/en/articles/17889370-elite-access-static-maximum-loss-limit-funded-phase-eod-trailing',
+  // Elite ACCESS Static - Maximum Loss Limit - Evaluation Phase (Static) (2026-11-02)
+  accessEvalDd: 'https://help.toponefutures.com/en/articles/17889369-elite-access-static-maximum-loss-limit-evaluation-phase-static',
+  // Overview of the Instant Sim Funded Program (2026-10-27)
+  instantOverview: 'https://help.toponefutures.com/en/articles/11020805-overview-of-the-instant-sim-funded-program',
+  // Instant Sim Funded Account - Payout Requirements (2026-10-01)
+  instantPayout: 'https://help.toponefutures.com/en/articles/12718038-instant-sim-funded-account-payout-requirements',
+  // Understanding the Profit Split on Sim Funded Accounts (2026-10-02). L'article Instant ne donne pas le split.
+  split: 'https://help.toponefutures.com/en/articles/10907430-understanding-the-profit-split-on-sim-funded-accounts',
+  // Ignite Accounts Overview (2026-11-09)
+  igniteOverview: 'https://help.toponefutures.com/en/articles/12671168-ignite-accounts-overview',
+  // Ignite Accounts : Payout Requirements (2026-10-01)
+  ignitePayout: 'https://help.toponefutures.com/en/articles/12707415-ignite-accounts-payout-requirements',
+};
+
+const SIZES = [25000, 50000, 100000, 150000];
+const PAYOUT_KEYS = ['fundedDrawdown', 'profitBeforePayout', 'buffer', 'minPayout', 'maxPayout', 'minDays', 'winningDays', 'consistency', 'split'];
+// Une cellule de tableau, et rien d'autre : « 1, 2, 3 » (contract scaling) ou « 3.5% » d'une autre
+// ligne ne passent pas pour une ligne qu'on n'a pas demandee.
+const CELL = /^(?:\$[\d,]+(?:\s*\([^)]*\))?|\d+(?:\.\d+)?%|\d+|None|Daily|90\/10|90%)$/;
+
+/** Le corps d'un article Intercom, sans le bandeau « Related Articles ». */
+export function helpArticleText(html) {
+  const start = String(html).search(/class="[^"]*article_body/);
+  if (start === -1) throw new Error('article_body introuvable');
+  const after = html.indexOf('>', start);
+  if (after === -1) throw new Error('article_body introuvable');
+  const cut = html.slice(after + 1);
+  const end = cut.search(/Related [Aa]rticles|Did this answer your question/);
+  const slice = cut.slice(0, end === -1 ? 80000 : end);
+  return slice
+    .replace(/<script[\s\S]*?<\/script>/g, '')
+    .replace(/<style[\s\S]*?<\/style>/g, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(?:p|div|h1|h2|h3|h4|li|tr|section)>/gi, '\n')
+    .replace(/<(?:td|th)[^>]*>/gi, ' | ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+export async function fetchTopOneHelp(fetchText) {
+  const warnings = [];
+  const articles = {};
+  await Promise.all(Object.entries(TOPONE_HELP).map(async ([key, url]) => {
+    try {
+      const text = helpArticleText(await fetchText(url));
+      if (text.length < 200) throw new Error('texte trop court');
+      articles[key] = text;
+    } catch (e) {
+      warnings.push(`page d'aide illisible (${url}): ${e.message}`);
+    }
+  }));
+  return { articles, warnings };
+}
+
+function articleLines(text) {
+  return String(text)
+    .split('\n')
+    .map((l) => l.replace(/^\s*\|\s*/, '').replace(/\s+/g, ' ').trim())
+    .filter((l) => l.replace(/\|/g, '').trim() !== '');
+}
+
+function sizeOf(s) {
+  const k = String(s).match(/^\$(\d+)K$/i);
+  if (k) {
+    const v = Number(k[1]) * 1000;
+    return SIZES.includes(v) ? v : null;
+  }
+  const n = String(s).match(/^\$([\d,]+)$/);
+  if (!n) return null;
+  const v = Number(n[1].replace(/,/g, ''));
+  return SIZES.includes(v) ? v : null;
+}
+
+function moneyCell(s) {
+  const m = String(s).match(/^\$([\d,]+)/);
+  return m ? Number(m[1].replace(/,/g, '')) : null;
+}
+
+/** Les 4 cellules qui suivent un libelle exact. null si la ligne n'est pas un tableau de 4. */
+function row4(lines, label) {
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i] !== label) continue;
+    const cells = lines.slice(i + 1, i + 5);
+    if (cells.length === 4 && cells.every((c) => CELL.test(c))) return cells;
+  }
+  return null;
+}
+
+function row4after(lines, headerRe, label) {
+  const i = lines.findIndex((l) => headerRe.test(l));
+  if (i < 0) return null;
+  return row4(lines.slice(i + 1), label);
+}
+
+/** Quatre tailles d'affilee : l'en-tete du tableau, dans l'ordre de la page. */
+function headerSizes(lines) {
+  for (let i = 0; i <= lines.length - 4; i++) {
+    const sizes = lines.slice(i, i + 4).map(sizeOf);
+    if (sizes.every((s) => s != null) && new Set(sizes).size === 4) return sizes;
+  }
+  return null;
+}
+
+function zip(sizes, cells, parse) {
+  if (!sizes || !cells) return null;
+  const out = {};
+  for (let i = 0; i < sizes.length; i++) {
+    const v = parse(cells[i]);
+    if (v === undefined) return null;
+    out[sizes[i]] = v;
+  }
+  return out;
+}
+
+const dollars = (c) => {
+  const n = moneyCell(c);
+  return n == null ? undefined : n;
+};
+const whole = (c) => (/^\d+$/.test(c) ? Number(c) : undefined);
+const pctCell = (c) => {
+  if (/^none$/i.test(c)) return null;
+  const m = c.match(/^(\d+(?:\.\d+)?)%$/);
+  return m ? Number(m[1]) : undefined;
+};
+const splitCell = (c) => {
+  const m = c.match(/^(\d+)(?:\/10|%)$/);
+  return m ? Number(m[1]) : undefined;
+};
+
+/** Taille puis montant, a partir d'un titre. Les $24,000 / $48,000 (niveaux de breach) ne sont pas des tailles. */
+function pairsAfter(lines, headerRe) {
+  const i = lines.findIndex((l) => headerRe.test(l));
+  if (i < 0) return null;
+  const out = {};
+  for (let j = i + 1; j < lines.length && Object.keys(out).length < 4; j++) {
+    const size = sizeOf(lines[j]);
+    if (size == null || size in out) continue;
+    const amt = moneyCell(lines[j + 1] ?? '');
+    if (amt == null) return null;
+    out[size] = amt;
+  }
+  return SIZES.every((s) => out[s] != null) ? out : null;
+}
+
+/** $25K puis max, buffer, solde minimum, sous le titre du tableau Elite Daily. */
+function bufferTable(lines) {
+  const i = lines.findIndex((l) => l === 'Maximum Payout and Buffer by Account Size');
+  if (i < 0) return null;
+  const out = {};
+  for (let j = i + 1; j < lines.length && Object.keys(out).length < 4; j++) {
+    const size = sizeOf(lines[j]);
+    if (size == null) continue;
+    const max = moneyCell(lines[j + 1] ?? '');
+    const buffer = moneyCell(lines[j + 2] ?? '');
+    const balance = moneyCell(lines[j + 3] ?? '');
+    if (max == null || buffer == null || balance == null) return null;
+    out[size] = { max, buffer, balance };
+    j += 3;
+  }
+  return SIZES.every((s) => out[s]) ? out : null;
+}
+
+function sliceBetween(text, startRe, endRe) {
+  const m = String(text).match(startRe);
+  if (!m) return null;
+  const from = m.index;
+  if (!endRe) return text.slice(from);
+  const rest = text.slice(from + m[0].length);
+  const end = rest.search(endRe);
+  return text.slice(from, end < 0 ? undefined : from + m[0].length + end);
+}
+
+function pack(parts) {
+  const o = {};
+  for (const k of PAYOUT_KEYS) if (parts[k] !== undefined) o[k] = parts[k];
+  return o;
+}
+
+function cardMoney(card, key) {
+  const row = card.faces?.Funded?.[key];
+  if (!row) return undefined;
+  const m = String(row.value).match(/^\$([\d,]+)/);
+  return m ? Number(m[1].replace(/,/g, '')) : null;
+}
+
+const UNREADABLE = Symbol('unreadable');
+
+function cardConsistency(card) {
+  const row = card.faces?.Funded?.consistency;
+  if (!row) return undefined;
+  const v = String(row.value).trim();
+  if (/^none!?$/i.test(v)) return null;
+  const m = v.match(/^(\d+(?:\.\d+)?)%$/);
+  return m ? Number(m[1]) : UNREADABLE;
+}
+
+// « None! » sur la carte et null dans l'aide, c'est la meme chose. Une carte muette ne contredit pas.
+function agrees(cardValue, helpValue) {
+  if (cardValue === undefined) return true;
+  if (cardValue === UNREADABLE) return false;
+  return cardValue === helpValue;
+}
+
+/**
+ * Elite Daily. Overview (15056075) : tableau funded « Trailing Drawdown », « Min Trading Days
+ * (Funded) » 1, « Minimum Payout » $500, « Max Payout Per Request », « Payout Buffer », « Profit
+ * Split » 90/10. « Funded traders may request payouts daily, starting from Day 1. »
+ * Payout (15056446) : « There is no consistency target on Elite Daily funded accounts. »
+ * « A fixed buffer must remain in the account at all times. Only profits above the buffer are
+ * eligible for withdrawal. » Le « Payout Buffer % » (6 % / 5 % / 3,5 % / 3 %) n'est pas un profit
+ * a atteindre : pas de profitBeforePayout. fundedDrawdown seulement quand il differe du trailing
+ * d'evaluation (« Trailing Max Drawdown »).
+ */
+function eliteDailyRules(cards, articles) {
+  const funded = sliceBetween(articles.dailyOverview, /Funded Account Phase/, /Key Rule Highlights/);
+  const evalPhase = sliceBetween(articles.dailyOverview, /Evaluation Phase/, /Funded Account Phase/);
+  if (!funded || !evalPhase) return null;
+  const lines = articleLines(funded);
+  const sizes = headerSizes(lines);
+  const dd = zip(sizes, row4(lines, 'Trailing Drawdown'), dollars);
+  const days = zip(sizes, row4(lines, 'Min Trading Days (Funded)'), whole);
+  const minP = zip(sizes, row4(lines, 'Minimum Payout'), dollars);
+  const maxP = zip(sizes, row4(lines, 'Max Payout Per Request'), dollars);
+  const buffer = zip(sizes, row4(lines, 'Payout Buffer'), dollars);
+  const split = zip(sizes, row4(lines, 'Profit Split'), splitCell);
+  const evalDd = zip(headerSizes(articleLines(evalPhase)), row4(articleLines(evalPhase), 'Trailing Max Drawdown'), dollars);
+  const glance = bufferTable(articleLines(articles.dailyPayout));
+  const payout = articles.dailyPayout;
+  if (!dd || !days || !minP || !maxP || !buffer || !split || !evalDd || !glance) return null;
+  if (!payout.includes('There is no consistency target on Elite Daily funded accounts.')) return null;
+  if (!payout.includes('A fixed buffer must remain in the account at all times.')) return null;
+  if (!payout.includes('Only profits above the buffer are eligible for withdrawal.')) return null;
+  if (!articles.dailyOverview.includes('Funded traders may request payouts daily, starting from Day 1.')) return null;
+  const out = {};
+  for (const card of cards.filter((c) => c.programName === 'Elite Daily')) {
+    const size = card.size;
+    if ([dd, days, minP, maxP, buffer, split, evalDd].some((col) => !(size in col)) || !glance[size]) return null;
+    if (days[size] !== 1 || split[size] !== 90) return null;
+    if (glance[size].max !== maxP[size] || glance[size].buffer !== buffer[size]) return null;
+    if (glance[size].balance !== size + buffer[size]) return null;
+    if (!agrees(cardMoney(card, 'max drawdown (eod)'), dd[size])) return null;
+    if (!agrees(cardConsistency(card), null)) return null;
+    const parts = { buffer: buffer[size], minPayout: minP[size], maxPayout: maxP[size], minDays: days[size], consistency: null, split: split[size] };
+    if (dd[size] !== evalDd[size]) parts.fundedDrawdown = dd[size];
+    out[size] = pack(parts);
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/**
+ * Elite Access Static, la version au prix affiche (drawdown funded EOD, DLL standard).
+ * Payout (17889378) : « Profitable days needed » 5, « Min profit for a day to count »,
+ * « Payout buffer », « Required profit before a payout », « Minimum payout » $500,
+ * « Maximum payout per request », « Profit split » 90 %. « You need a minimum of 5 profitable
+ * trading days ». « Your largest winning day must not exceed 40% of your total profits in your
+ * current payout cycle. » « the buffer plus $500 ». Ce profit n'est pas le profit target
+ * d'evaluation. Funded MLL (17889370) et eval MLL statique (17889369) : fundedDrawdown seulement
+ * la ou le funded differe de l'evaluation. Pas de minDays : les 5 jours sont des jours gagnants.
+ */
+function eliteAccessRules(cards, articles) {
+  const lines = articleLines(articles.accessPayout);
+  const sizes = headerSizes(lines);
+  const counts = zip(sizes, row4(lines, 'Profitable days needed'), whole);
+  const minProfit = zip(sizes, row4(lines, 'Min profit for a day to count'), dollars);
+  const buffer = zip(sizes, row4(lines, 'Payout buffer'), dollars);
+  const profit = zip(sizes, row4(lines, 'Required profit before a payout'), dollars);
+  const minP = zip(sizes, row4(lines, 'Minimum payout'), dollars);
+  const maxP = zip(sizes, row4(lines, 'Maximum payout per request'), dollars);
+  const split = zip(sizes, row4(lines, 'Profit split'), splitCell);
+  const fundedDd = pairsAfter(articleLines(articles.accessFundedDd), /^Funded drawdown per account size$/);
+  const evalDd = pairsAfter(articleLines(articles.accessEvalDd), /^Evaluation drawdown per account size$/);
+  const text = articles.accessPayout;
+  if (!counts || !minProfit || !buffer || !profit || !minP || !maxP || !split || !fundedDd || !evalDd) return null;
+  if (!text.includes('minimum of 5 profitable trading days')) return null;
+  if (!text.includes('must not exceed 40% of your total profits')) return null;
+  if (!text.includes('the buffer plus $500')) return null;
+  const out = {};
+  for (const card of cards.filter((c) => c.programName === 'Elite Access')) {
+    const size = card.size;
+    if ([counts, minProfit, buffer, profit, minP, maxP, split].some((col) => !(size in col))) return null;
+    if (!(size in fundedDd) || !(size in evalDd)) return null;
+    if (counts[size] !== 5 || split[size] !== 90 || minP[size] == null) return null;
+    if (profit[size] !== buffer[size] + 500) return null;
+    if (!agrees(cardMoney(card, 'max drawdown (eod)'), fundedDd[size])) return null;
+    if (!agrees(cardConsistency(card), 40)) return null;
+    const parts = {
+      profitBeforePayout: profit[size],
+      buffer: buffer[size],
+      minPayout: minP[size],
+      maxPayout: maxP[size],
+      winningDays: { count: counts[size], minProfit: minProfit[size] },
+      consistency: 40,
+      split: split[size],
+    };
+    if (fundedDd[size] !== evalDd[size]) parts.fundedDrawdown = fundedDd[size];
+    out[size] = pack(parts);
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/**
+ * Instant Sim Funded 2.0, comptes achetes depuis le 27/07/2026 (la carte vend ce drawdown et ce DLL).
+ * Payout (12718038) : « First payout » « 6% of your initial account balance », exemple
+ * « 6% of $50,000 = $3,000 ». « Your single best trading day cannot account for more than 20% of
+ * your total accumulated profit at the time of your payout request ». Plafond 2.0 en paires
+ * ($25,000 / $1,000 …). Overview (11020805), bloc « on or after » : le meme plafond, le drawdown
+ * et le DLL, recoupes avec la carte. Split (10907430) : « All Sim Funded accounts at Top One
+ * Futures use the same 90/10 profit split. » « You keep 90% of your payout amount. »
+ * Pas de buffer chiffre (« to serve as a buffer » n'est pas un montant). Pas de minDays : le
+ * bandeau « 5 Day Payouts » n'est pas defini par ces pages.
+ */
+function instantRules(cards, articles) {
+  const payout = articles.instantPayout;
+  const overview = articles.instantOverview;
+  const splitText = articles.split;
+  if (!payout.includes('6% of your initial account balance')) return null;
+  if (!payout.includes('6% of $50,000 = $3,000')) return null;
+  if (!payout.includes('cannot account for more than 20% of your total accumulated profit')) return null;
+  if (!splitText.includes('All Sim Funded accounts at Top One Futures use the same 90/10 profit split')) return null;
+  if (!splitText.includes('You keep 90% of your payout amount')) return null;
+  const caps = pairsAfter(articleLines(payout), /2\.0 \(purchased on and after/);
+  const lines = articleLines(overview);
+  const sizes = headerSizes(lines);
+  const capsOverview = zip(sizes, row4after(lines, /2\.0 \(purchased on or after/, 'Max per payout'), dollars);
+  const dd = zip(sizes, row4after(lines, /2\.0 \(purchased on or after/, 'Max trailing drawdown (EOD)'), dollars);
+  const dll = zip(sizes, row4after(lines, /2\.0 \(purchased on or after/, 'Daily loss limit'), dollars);
+  if (!caps || !capsOverview || !dd || !dll) return null;
+  const out = {};
+  for (const card of cards.filter((c) => c.programName === 'Instant Sim Funded')) {
+    const size = card.size;
+    if (![caps, capsOverview, dd, dll].every((col) => size in col)) return null;
+    const profit = (size * 6) / 100;
+    if (!Number.isInteger(profit) || caps[size] !== capsOverview[size]) return null;
+    // La carte doit etre la generation 2.0. Sinon on ne publie pas l'ancienne colonne.
+    if (cardMoney(card, 'trailing max drawdown') !== dd[size]) return null;
+    if (cardMoney(card, 'daily loss limit') !== dll[size]) return null;
+    if (cardConsistency(card) !== 20) return null;
+    out[size] = pack({ profitBeforePayout: profit, maxPayout: caps[size], consistency: 20, split: 90 });
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/**
+ * Ignite. Payout (12707415) : « Profit target per payout (5%) » en dollars, « First payout: the
+ * target is 5% of your initial account balance. » Un dollar qui n'est pas 5 % de CETTE taille :
+ * la page se contredit, on ne rend rien. « Max consistency » 15 % et « Your single best trading
+ * day cannot account for more than 15% of your total accumulated profit ». « Minimum payout »
+ * $250. « Maximum payout per request ». « Profit split » 90 % et « You keep 90% of the payout
+ * amount ». « Minimum trading days » None et « There is no minimum number of trading days. »
+ * Overview (12671168) : « Max loss limit (EOD trailing) » recoupe avec la carte. Pas de
+ * fundedDrawdown : ce drawdown est deja celui du plan.
+ */
+function igniteRules(cards, articles) {
+  const payout = articles.ignitePayout;
+  const lines = articleLines(payout);
+  const sizes = headerSizes(lines);
+  const target = zip(sizes, row4(lines, 'Profit target per payout (5%)'), dollars);
+  const consistency = zip(sizes, row4(lines, 'Max consistency (best day / total profit)'), pctCell);
+  const minP = zip(sizes, row4(lines, 'Minimum payout'), dollars);
+  const maxP = zip(sizes, row4(lines, 'Maximum payout per request'), dollars);
+  const split = zip(sizes, row4(lines, 'Profit split'), splitCell);
+  const days = zip(sizes, row4(lines, 'Minimum trading days'), (c) => (c === 'None' ? 0 : undefined));
+  const overview = articleLines(articles.igniteOverview);
+  const overviewSizes = headerSizes(overview);
+  const mll = zip(overviewSizes, row4(overview, 'Max loss limit (EOD trailing)'), dollars);
+  const overviewTarget = zip(overviewSizes, row4(overview, 'Profit target per payout (5%)'), dollars);
+  if (!target || !consistency || !minP || !maxP || !split || !days || !mll || !overviewTarget) return null;
+  if (!payout.includes('First payout: the target is 5% of your initial account balance')) return null;
+  if (!payout.includes('cannot account for more than 15% of your total accumulated profit')) return null;
+  if (!payout.includes('You keep 90% of the payout amount')) return null;
+  if (!payout.includes('There is no minimum number of trading days.')) return null;
+  const out = {};
+  for (const card of cards.filter((c) => c.programName === 'Ignite')) {
+    const size = card.size;
+    if ([target, consistency, minP, maxP, split, days, mll, overviewTarget].some((col) => !(size in col))) return null;
+    if (target[size] !== (size * 5) / 100 || !Number.isInteger(target[size])) return null;
+    if (overviewTarget[size] !== target[size]) return null;
+    if (consistency[size] !== 15 || split[size] !== 90 || days[size] !== 0) return null;
+    if (cardMoney(card, 'trailing max drawdown') !== mll[size]) return null;
+    if (cardConsistency(card) !== 15) return null;
+    out[size] = pack({
+      profitBeforePayout: target[size],
+      minPayout: minP[size],
+      maxPayout: maxP[size],
+      minDays: 0,
+      consistency: 15,
+      split: 90,
+    });
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+const PAYOUT_READERS = [
+  ['Elite Daily', ['dailyOverview', 'dailyPayout'], eliteDailyRules],
+  ['Elite Access', ['accessPayout', 'accessFundedDd', 'accessEvalDd'], eliteAccessRules],
+  ['Instant Sim Funded', ['instantPayout', 'instantOverview', 'split'], instantRules],
+  ['Ignite', ['ignitePayout', 'igniteOverview'], igniteRules],
+];
+
+/**
+ * payoutRules de chaque taille, ou la cle absente pour tout le programme.
+ * `articles` null : on ne tente pas la lecture (pas d'avertissement).
+ * Un article manquant ou un tableau illisible : ce programme est absent, les autres restent.
+ * @returns {{ byProgram: Record<string, Record<number, object>> | null, warnings: string[] }}
+ */
+export function topOnePayouts(cards, articles) {
+  if (articles == null) return { byProgram: null, warnings: [] };
+  const warnings = [];
+  const byProgram = {};
+  for (const [name, keys, read] of PAYOUT_READERS) {
+    const missing = keys.filter((k) => !articles[k]);
+    if (missing.length) {
+      warnings.push(`${name}: payoutRules non relu (${missing.join(', ')} illisible)`);
+      continue;
+    }
+    const rules = read(cards, articles);
+    const mine = cards.filter((c) => c.programName === name);
+    if (!rules || mine.some((c) => !rules[c.size])) {
+      warnings.push(`${name}: payoutRules non relu (tableau illisible ou en desaccord avec la carte)`);
+      continue;
+    }
+    byProgram[name] = rules;
+  }
+  return { byProgram, warnings };
 }
