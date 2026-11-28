@@ -678,6 +678,8 @@ export type DealPlan = {
   dailyLoss: boolean;
   // When the firm's promo ends (ms), the same end the firm card's clock uses; null: no end date given.
   endsMs: number | null;
+  // The profit split of the first payout, read like the comparator's Split column (splitVal); null: none.
+  split: number | null;
 };
 export function dealPlans(at: number): DealPlan[] {
   const firms: { firm: Firm; link: Link }[] = [
@@ -710,6 +712,7 @@ export function dealPlans(at: number): DealPlan[] {
           dailyLoss: (plan.dailyLoss ?? 0) > 0,
           // A program's own promo code carries no end date (promoFor above).
           endsMs: pr.promoCode ? null : endMs(firm.promo?.ends),
+          split: firstNumber(pr.split ?? NOTE_SPLIT.exec(plan.note ?? '')?.[1] ?? firm.split),
         }];
       });
   });
