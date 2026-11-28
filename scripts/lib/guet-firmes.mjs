@@ -11,6 +11,10 @@
  *  2. Pages de règles : les URL citées par les fichiers de règles que le runner simule (Apex, FundedNext, Lucid,
  *     Tradeify, Vest) -> texte changé (extrait de la première zone), page disparue, page illisible 3 jours de suite.
  *     L'accueil tradeify.co n'est pas suivi. Le guet ne modifie JAMAIS un fichier de règles.
+ *  3. Textes du site : chaque règle « funded » écrite à la main dans app/prop-firms/futures.ts porte la phrase de la
+ *     page d'où elle vient (content/prop-firms/funded-sources.json, 28/11/2026 : Traders Launch avait changé sa FAQ
+ *     depuis le 21/10 et E8 son buffer 150K sans que personne le voie) -> phrase disparue de sa page (ou absente au
+ *     premier tour), phrase revenue, page illisible 3 jours de suite. Le guet ne modifie jamais le site.
  *
  * L'alerte liste les changements firme par firme, ordre alphabétique, sans classement ni mise en avant (contrats
  * partenaires, Angelo 01/11/2026 et 11/10/2026).
@@ -418,6 +422,17 @@ function conteneurArticle(html) {
   return elementEquilibre(html, m.index)?.inner ?? null;
 }
 
+/** « &amp; », « &#8217; », « &nbsp; »… -> caractères. */
+function decoderEntites(texte) {
+  return texte.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (tout, e) => {
+    if (e[0] === '#') {
+      const n = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(n) ? String.fromCodePoint(n) : tout;
+    }
+    return ENTITES[e.toLowerCase()] ?? tout;
+  });
+}
+
 function texteNu(fragment) {
   return String(fragment).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -470,15 +485,7 @@ export function texteDePage(html) {
   } else {
     partie = blocBalise(h, 'article') ?? blocBalise(h, 'main') ?? blocBalise(h, 'body') ?? h;
   }
-  return partie
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (tout, e) => {
-      if (e[0] === '#') {
-        const n = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-        return Number.isFinite(n) ? String.fromCodePoint(n) : tout;
-      }
-      return ENTITES[e.toLowerCase()] ?? tout;
-    })
+  return decoderEntites(partie.replace(/<[^>]+>/g, ' '))
     .replace(/\b(?:Last\s+)?updated\s+(?:over\s+|about\s+|almost\s+|more\s+than\s+)?(?:an?|\d+|a\s+few)\s+(?:second|minute|hour|day|week|month|year)s?\s+ago\b/gi, ' ')
     .replace(/\b(?:Last\s+)?updated\s+(?:today|yesterday|just\s+now)\b/gi, ' ')
     .replace(/\s+/g, ' ')
@@ -757,6 +764,143 @@ export function blocsPages(changements) {
       }
       const fichiers = [...(c.fichiers || [])].sort();
       if (fichiers.length) l.push(`  fichiers de règles propsim peut-être périmés (non modifiés) : ${fichiers.join(', ')}`);
+    }
+    blocs.push(l.join('\n'));
+  }
+  return blocs;
+}
+
+/* ------------------------------------------------------------------ */
+/* Textes du site : phrases sources (content/prop-firms/funded-sources.json) */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Forme comparable d'une phrase : sans aucun espace (espaces, insécables, espaces fines, espaces de largeur nulle),
+ * guillemets et apostrophes typographiques ramenés aux droits, en minuscules. Rien d'autre n'est toléré : un chiffre,
+ * une ponctuation ou un mot changé reste un changement (consigne du 28/11/2026).
+ */
+export function normaliserPhrase(texte) {
+  return String(texte ?? '')
+    .replace(/[‘’‚‛]/g, "'")
+    .replace(/[“”„‟«»]/g, '"')
+    .replace(/[\s​-‍⁠﻿]+/g, '')
+    .toLowerCase();
+}
+
+/** La phrase est-elle dans l'un des textes (plusieurs lectures d'une même page) ? Une phrase vide n'est jamais présente. */
+export function phrasePresente(phrase, textes) {
+  const p = normaliserPhrase(phrase);
+  if (!p) return false;
+  return (Array.isArray(textes) ? textes : [textes]).some((t) => normaliserPhrase(t).includes(p));
+}
+
+/**
+ * Tout le texte visible d'une page (le <body> entier, sans scripts, styles ni commentaires), entités décodées. Une
+ * phrase du site peut être hors de la zone que texteDePage garde (accueil de Traders Launch : <article> = les cartes,
+ * le reste de la page est ailleurs).
+ */
+export function texteEntier(html) {
+  const h = String(html)
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(script|style|noscript|svg|template|head)\b[\s\S]*?<\/\1\s*>/gi, ' ');
+  const corps = blocBalise(h, 'body') ?? h;
+  return decoderEntites(corps.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Une vérification par page et par phrase, depuis le fichier des sources :
+ * [{ cle, firme, nomFirme, url, phrase, navigateur, textes: [{ programmes, libelle, taille?, texte }] }].
+ * Les textes du site qui citent la même phrase de la même page sont regroupés (une lecture, une alerte). Les « autres »
+ * phrases d'un texte (un texte qui réunit deux faits) sont des vérifications comme les autres. navigateur = phrase que
+ * seule une page rendue dans un navigateur montre (onglet Static de traderslaunch.com) : le guet ne la relit pas.
+ */
+export function verificationsDesSources(sources) {
+  const parCle = new Map();
+  for (const [firme, f] of Object.entries(sources?.firmes || {})) {
+    for (const t of f.textes || []) {
+      const texte = { programmes: t.programmes || [], libelle: t.libelle, texte: t.texte };
+      if (t.taille != null) texte.taille = t.taille;
+      for (const s of [{ url: t.url, phrase: t.phrase, navigateur: t.navigateur }, ...(t.autres || [])]) {
+        const cle = `${s.url}\n${s.phrase}`;
+        if (!parCle.has(cle)) {
+          parCle.set(cle, { cle, firme, nomFirme: f.nom || firme, url: s.url, phrase: s.phrase, navigateur: Boolean(s.navigateur), textes: [] });
+        }
+        parCle.get(cle).textes.push(texte);
+      }
+    }
+  }
+  return [...parCle.values()];
+}
+
+/**
+ * Nouvel état d'une phrase + ce qui change. presente : true, false, ou null (page non lue : rien ne change).
+ * evenement : 'absente' (était présente, ou absente au premier tour), 'revenue' (était absente), sinon null. Une
+ * phrase qui reste absente ne redonne pas d'alerte.
+ */
+export function suivrePhrase(ancien, presente, quand) {
+  if (presente == null) return { etat: ancien ?? null, evenement: null };
+  const etat = { presente, depuis: ancien && ancien.presente === presente ? ancien.depuis : quand, vuLe: quand };
+  if (!ancien) return { etat, evenement: presente ? null : 'absente' };
+  if (ancien.presente && !presente) return { etat, evenement: 'absente' };
+  if (!ancien.presente && presente) return { etat, evenement: 'revenue' };
+  return { etat, evenement: null };
+}
+
+/**
+ * Une page des phrases sources, et ses phrases. lu = { statut, texte?, textes?, erreur? } (texte = la lecture dont la
+ * longueur sert de référence, textes = où chercher les phrases) ; verifs = les vérifications de cette page ;
+ * anciennes = { cle: état } du tour d'avant. La page suit la logique des pages de règles (suivrePage) : 403, réseau,
+ * 5xx, texte vide ou plus court que 40 % de la référence = échec compté, alerte « illisible » au 3e de suite, et les
+ * phrases gardent leur état. 404 / 410 = la page a disparu : chaque phrase est absente.
+ * Rend { page, phrases: { cle: état }, evenements: [{ evenement, verif?, statut? }] }.
+ */
+export function suivreSourcePhrases(ancienPage, lu, verifs, anciennes, quand) {
+  const { etat: page, evenement } = suivrePage(ancienPage, lu, null, quand);
+  const evenements = evenement === 'illisible' ? [{ evenement: 'illisible' }] : [];
+  const lisible = texteRetenu(lu, page);
+  const disparue = lu.statut === 404 || lu.statut === 410;
+  const phrases = {};
+  for (const v of verifs) {
+    const ancien = anciennes?.[v.cle] ?? null;
+    const presente = lisible ? phrasePresente(v.phrase, lu.textes ?? [lu.texte]) : disparue ? false : null;
+    const r = suivrePhrase(ancien, presente, quand);
+    if (r.etat) phrases[v.cle] = r.etat;
+    if (r.evenement) evenements.push({ evenement: r.evenement, verif: v, statut: disparue ? lu.statut : null });
+  }
+  return { page, phrases, evenements };
+}
+
+/** « Premium / Legacy NYC 100K · Buffer before 1st payout : « $1,000 » », « Static · « No buffer required » ». */
+function texteDuSite(t) {
+  const ou = [(t.programmes || []).join(' / '), t.taille != null ? taille(t.taille) : null].filter(Boolean).join(' ');
+  const quoi = t.texte === t.libelle ? `« ${t.texte} »` : `${t.libelle} : « ${t.texte} »`;
+  return ou ? `${ou} · ${quoi}` : quoi;
+}
+
+/**
+ * Blocs de la section « Textes du site à relire », un par firme, ordre alphabétique. changements =
+ * [{ evenement: 'absente' | 'revenue', verif, statut? }] ou [{ evenement: 'illisible', url, nomFirme, nbPhrases }].
+ */
+export function blocsPhrases(changements) {
+  const parFirme = new Map();
+  for (const c of changements) {
+    const nom = c.verif?.nomFirme ?? c.nomFirme;
+    if (!parFirme.has(nom)) parFirme.set(nom, []);
+    parFirme.get(nom).push(c);
+  }
+  const cle = (c) => `${c.verif?.url ?? c.url}\n${c.verif?.phrase ?? ''}`;
+  const blocs = [];
+  for (const nom of [...parFirme.keys()].sort(parNom)) {
+    const l = [nom];
+    for (const c of parFirme.get(nom).sort((a, b) => cle(a).localeCompare(cle(b), 'fr'))) {
+      if (c.evenement === 'illisible') {
+        l.push(`- page illisible depuis ${ECHECS_PAGE_ILLISIBLE} jours : ${c.url} (${c.nbPhrases} phrase${c.nbPhrases > 1 ? 's' : ''} non relue${c.nbPhrases > 1 ? 's' : ''})`);
+        continue;
+      }
+      const v = c.verif;
+      l.push(`- phrase ${c.evenement === 'revenue' ? 'revenue' : 'disparue'} · ${v.url}${c.statut ? ` (HTTP ${c.statut})` : ''}`);
+      l.push(`  phrase : « ${v.phrase} »`);
+      for (const t of v.textes) l.push(`  texte du site : ${texteDuSite(t)}`);
     }
     blocs.push(l.join('\n'));
   }

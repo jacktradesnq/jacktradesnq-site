@@ -8,6 +8,11 @@
  *  - Pages de règles : les URL citées par les fichiers de règles propsim que le runner simule (Apex, FundedNext,
  *    Lucid, Tradeify) et par celui du banc Vest ; lues par curl_cffi depuis une IP de maison (Cloudflare). Le guet ne
  *    modifie JAMAIS un fichier de règles.
+ *  - Textes du site : chaque phrase de content/prop-firms/funded-sources.json (la source de chaque règle « funded »
+ *    écrite à la main dans app/prop-firms/futures.ts, version de --ref) est relue sur sa page, par le même lecteur ;
+ *    alerte dans la section « Textes du site à relire » quand une phrase disparaît (ou manque au premier tour), une
+ *    seule fois tant qu'elle reste absente ; une phrase revenue est notée ; page illisible = même compteur que les
+ *    pages de règles.
  *
  * Usage :
  *   node scripts/guet-firmes.mjs                       # un tour, AUCUN envoi : alerte écrite dans l'aperçu
@@ -15,8 +20,10 @@
  *   node scripts/guet-firmes.mjs --de <rev> --a <rev>  # rejoue les offres entre deux commits (sans état, sans pages)
  *   node scripts/guet-firmes.mjs --rebase-pages        # relit les pages, enregistre la référence, aucune alerte, aucun envoi
  *   options : --depot <dossier git du site> --ref <rev> --etat <dossier> --apercu <fichier> --sans-pages --sans-prix
+ *             --sans-phrases (saute les textes du site)
  *
- * Premier tour : rien n'est signalé, l'état de départ est enregistré (commit des offres, empreinte de chaque page).
+ * Premier tour : rien n'est signalé, l'état de départ est enregistré (commit des offres, empreinte de chaque page),
+ * sauf une phrase du site déjà absente de sa page (consigne du 28/11/2026 : « ou est absente au premier tour »).
  * L'état est écrit AVANT l'envoi : un envoi raté est noté dans l'aperçu (envoye=false), jamais renvoyé.
  */
 import crypto from 'node:crypto';
@@ -33,15 +40,19 @@ import {
   baseVest,
   blocsOffres,
   blocsPages,
+  blocsPhrases,
   differences,
   messages,
   pagesARelire,
   suivrePage,
+  suivreSourcePhrases,
   journalEchecEnvoi,
   texteDePage,
+  texteEntier,
   texteRetenu,
   titreDePage,
   urlCanonique,
+  verificationsDesSources,
 } from './lib/guet-firmes.mjs';
 
 const ICI = path.dirname(new URL(import.meta.url).pathname);
@@ -60,10 +71,12 @@ const VEST = { depot: path.join(HOME, 'monfxreplay-python'), branche: 'btc-vest'
 const CATALOGUE_FUNDEDNEXT = path.join(HOME, 'pipeline-v2-boucle/fundednext/articles.json');
 const CATALOGUE_APEX = path.join(HOME, 'pipeline-v2-boucle/apex/help_urls.txt');
 const ENVOI_PY = path.join(ICI, 'lib/guet-envoi.py');
+/** Phrases sources des règles « funded » du site, lues dans le dépôt à --ref (comme les offres). */
+const SOURCES_DU_SITE = 'content/prop-firms/funded-sources.json';
 const PYTHON_ENVOI = process.env.GUET_PYTHON || path.join(HOME, 'monfxreplay-python/.venv/bin/python');
 
 export function args(argv) {
-  const o = { depot: path.resolve(ICI, '..'), ref: 'HEAD', etat: path.join(HOME, '.local/share/guet-firmes'), envoyer: false, pages: true, prix: true, rebasePages: false };
+  const o = { depot: path.resolve(ICI, '..'), ref: 'HEAD', etat: path.join(HOME, '.local/share/guet-firmes'), envoyer: false, pages: true, prix: true, phrases: true, rebasePages: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => {
@@ -77,6 +90,7 @@ export function args(argv) {
     else if (a === '--envoyer') o.envoyer = true;
     else if (a === '--sans-pages') o.pages = false;
     else if (a === '--sans-prix') o.prix = false;
+    else if (a === '--sans-phrases') o.phrases = false;
     else if (a === '--de') o.de = val();
     else if (a === '--a') o.a = val();
     else if (a === '--rebase-pages') o.rebasePages = true;
@@ -290,6 +304,70 @@ async function guetPages(etat, dossierEtat, quand, { rebase = false } = {}) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Textes du site                                                      */
+/* ------------------------------------------------------------------ */
+
+async function lireSource(url) {
+  try {
+    const { status, text } = await cfFetch(url, { timeoutMs: 30_000 });
+    if (status >= 200 && status < 300) {
+      const entier = texteEntier(text);
+      return { statut: status, texte: entier, textes: [texteDePage(text), entier] };
+    }
+    return { statut: status };
+  } catch (e) {
+    return { statut: null, erreur: e.message.split('\n')[0] };
+  }
+}
+
+/**
+ * Relit chaque page de funded-sources.json (version de --ref), une fois par page, et suit chaque phrase.
+ * L'état (etat.textesDuSite = { pages, phrases }) ne garde que les pages et phrases du fichier du jour.
+ */
+async function guetPhrases(etat, o, quand) {
+  let sources;
+  try {
+    sources = JSON.parse(git(o.depot, 'show', `${o.ref}:${SOURCES_DU_SITE}`));
+  } catch (e) {
+    console.error(`textes du site : ${SOURCES_DU_SITE} illisible à ${o.ref} (${e.message.split('\n')[0]}), étape sautée`);
+    return null;
+  }
+  const verifs = verificationsDesSources(sources);
+  const navigateur = verifs.filter((v) => v.navigateur);
+  const parPage = new Map();
+  for (const v of verifs.filter((x) => !x.navigateur)) {
+    if (!parPage.has(v.url)) parPage.set(v.url, []);
+    parPage.get(v.url).push(v);
+  }
+  const ancien = etat.textesDuSite || { pages: {}, phrases: {} };
+  const nouveau = { pages: {}, phrases: {} };
+  const changements = [];
+  const bilan = { presentes: 0, absentes: [], nonRelues: 0, pagesIllisibles: [] };
+  for (const url of [...parPage.keys()].sort()) {
+    const vs = parPage.get(url);
+    const lu = await lireSource(url);
+    const r = suivreSourcePhrases(ancien.pages[url] || null, lu, vs, ancien.phrases, quand);
+    nouveau.pages[url] = { ...r.page, firme: vs[0].firme };
+    Object.assign(nouveau.phrases, r.phrases);
+    if (!texteRetenu(lu, r.page) && lu.statut !== 404 && lu.statut !== 410) {
+      bilan.nonRelues += vs.length;
+      bilan.pagesIllisibles.push(`${url} (${r.page.derniereErreur || 'page illisible'})`);
+    }
+    for (const v of vs) {
+      const p = r.phrases[v.cle];
+      if (p?.presente && p.vuLe === quand) bilan.presentes++;
+      else if (p && p.presente === false && p.vuLe === quand) bilan.absentes.push(v);
+    }
+    for (const e of r.evenements) {
+      changements.push(e.evenement === 'illisible' ? { evenement: 'illisible', url, nomFirme: vs[0].nomFirme, nbPhrases: vs.length } : e);
+    }
+    await pause(400);
+  }
+  etat.textesDuSite = nouveau;
+  return { changements, bilan, total: verifs.length, pages: parPage.size, navigateur: navigateur.length };
+}
+
+/* ------------------------------------------------------------------ */
 /* Tour                                                                */
 /* ------------------------------------------------------------------ */
 
@@ -343,6 +421,20 @@ async function main() {
       for (const x of bilan.echecs) console.log(`  non lue : ${x}`);
       const blocs = blocsPages(changements);
       if (blocs.length) sections.push('Pages de règles (lues depuis la maison)', ...blocs);
+    }
+    if (o.phrases) {
+      const res = await guetPhrases(etat, o, quand);
+      if (res) {
+        const { bilan } = res;
+        console.log(
+          `textes du site : ${res.total} phrases sur ${res.pages} pages, ${bilan.presentes} présentes, ${bilan.absentes.length} absentes, ` +
+            `${bilan.nonRelues} non relues (page illisible), ${res.navigateur} visibles seulement dans un navigateur (non relues)`,
+        );
+        for (const v of bilan.absentes) console.log(`  absente : ${v.nomFirme} · ${v.url} · « ${v.phrase} »`);
+        for (const x of bilan.pagesIllisibles) console.log(`  non lue : ${x}`);
+        const blocs = blocsPhrases(res.changements);
+        if (blocs.length) sections.push('Textes du site à relire', ...blocs);
+      }
     }
     ecrireEtat(o.etat, etat); // AVANT l'envoi : jamais deux fois la même alerte
   }

@@ -9,20 +9,27 @@ import { args, envoyer } from './guet-firmes.mjs';
 import {
   blocsOffres,
   blocsPages,
+  blocsPhrases,
   differences,
   extraitChangement,
   journalEchecEnvoi,
   messages,
+  normaliserPhrase,
   pagesARelire,
   pagesDeLaNote,
   perteMax,
+  phrasePresente,
   rapport,
   reglesDuPlan,
   suivrePage,
+  suivrePhrase,
+  suivreSourcePhrases,
   texteDePage,
+  texteEntier,
   texteRetenu,
   titreDePage,
   urlCanonique,
+  verificationsDesSources,
 } from './lib/guet-firmes.mjs';
 
 /* Données figées (formes des JSON du site au 26/11/2026), jamais public/data. */
@@ -431,4 +438,203 @@ test('messages Discord : en-tête en tête, aucun message au-dessus de la limite
   assert.ok(out.every((m) => m.length <= 500));
   assert.equal(out.join('\n').match(/^Firme \d+$/gm).length, 12);
   assert.deepEqual(messages('En-tête', []), []);
+});
+
+/* ------------------------------------------------------------------ */
+/* Textes du site : phrases sources de content/prop-firms/funded-sources.json */
+/* ------------------------------------------------------------------ */
+
+const SOURCES = {
+  relu: '2026-11-28',
+  firmes: {
+    'traders-launch': {
+      nom: 'Traders Launch',
+      textes: [
+        {
+          programmes: ['Premium', 'Legacy NYC'],
+          libelle: 'Payout cap',
+          texte: 'None',
+          url: 'https://traderslaunch.com/faq',
+          phrase: 'No per-payout cap.',
+        },
+        {
+          programmes: ['Premium'],
+          libelle: 'Buffer before 1st payout',
+          taille: 100000,
+          texte: '$1,000',
+          url: 'https://traderslaunch.com/faq',
+          phrase: 'standard 60% and 80% accounts: 100K: $1,000; 200K: $2,000; 300K: $3,000.',
+        },
+        {
+          programmes: ['Premium'],
+          libelle: 'Buffer before 1st payout',
+          taille: 200000,
+          texte: '$2,000',
+          url: 'https://traderslaunch.com/faq',
+          phrase: 'standard 60% and 80% accounts: 100K: $1,000; 200K: $2,000; 300K: $3,000.',
+        },
+        {
+          programmes: ['Static'],
+          libelle: 'Daily earnings cap',
+          texte: 'Positions flattened at the cap on 60% and 80%, none on 90%',
+          url: 'https://traderslaunch.com/',
+          phrase: 'The 90% option has unlimited daily earnings once SimFunded.',
+          navigateur: true,
+        },
+      ],
+    },
+    blusky: {
+      nom: 'BluSky',
+      textes: [
+        {
+          programmes: ['Instant Funded'],
+          libelle: 'Payouts from',
+          texte: 'Balance above $53,000',
+          url: 'https://help.blusky.pro/en/articles/16300869',
+          phrase: 'on any balance above $53,000, up to $2,500 in any 7-day window',
+          autres: [{ url: 'https://help.blusky.pro/en/articles/12292284', phrase: 'Minimum payout: $500' }],
+        },
+      ],
+    },
+  },
+};
+
+test('phrase source : tolérante aux espaces, insécables, guillemets et apostrophes typographiques, casse ; pas plus', () => {
+  assert.equal(normaliserPhrase('Your  starting size is your​ limit'), normaliserPhrase('your starting size is your limit'));
+  assert.equal(normaliserPhrase('You’re “SimFunded”'), normaliserPhrase('you\'re "simfunded"'));
+  assert.equal(normaliserPhrase('account , you must'), normaliserPhrase('account, you must'));
+  assert.equal(phrasePresente('No per-payout cap.', 'Payout rules … No   per-payout CAP. When your total'), true);
+  // Le reste compte : chiffre, ponctuation, mot.
+  assert.equal(phrasePresente('No per-payout cap.', 'No per payout cap.'), false);
+  assert.equal(phrasePresente('$1,000', 'cap $1.000'), false);
+  assert.equal(phrasePresente('up to 15 minis', 'up to 5 minis'), false);
+  // Plusieurs lectures d'une même page : présente si l'une la contient.
+  assert.equal(phrasePresente('B', ['A', 'x b y']), true);
+  assert.equal(phrasePresente('', 'texte'), false);
+});
+
+test("texte entier d'une page : tout le corps visible, hors <article> compris, entités décodées", () => {
+  const html = `<html><head><title>T</title><script>var no = "per-payout"</script></head><body>
+    <section>50% consistency rule in the evaluation&nbsp;only.</section>
+    <article><p>Starts at 2 minis</p></article><!-- commentaire --><style>.x{}</style>
+    <p>You&#8217;re SimFunded &amp; paid</p></body></html>`;
+  const t = texteEntier(html);
+  assert.equal(t, '50% consistency rule in the evaluation only. Starts at 2 minis You’re SimFunded & paid');
+  assert.equal(texteDePage(html), 'Starts at 2 minis');
+  assert.equal(phrasePresente('50% consistency rule in the evaluation only.', [texteDePage(html), t]), true);
+});
+
+test('vérifications : une par page et par phrase, textes du site regroupés, autres phrases et navigateur gardés', () => {
+  const v = verificationsDesSources(SOURCES);
+  const cles = v.map((x) => x.cle);
+  assert.equal(new Set(cles).size, cles.length);
+  const buffer = v.find((x) => x.phrase.startsWith('standard 60%'));
+  assert.equal(buffer.firme, 'traders-launch');
+  assert.equal(buffer.nomFirme, 'Traders Launch');
+  assert.equal(buffer.url, 'https://traderslaunch.com/faq');
+  assert.deepEqual(buffer.textes.map((t) => t.taille), [100000, 200000]);
+  const autre = v.find((x) => x.phrase === 'Minimum payout: $500');
+  assert.equal(autre.url, 'https://help.blusky.pro/en/articles/12292284');
+  assert.deepEqual(autre.textes, [{ programmes: ['Instant Funded'], libelle: 'Payouts from', texte: 'Balance above $53,000' }]);
+  assert.equal(v.find((x) => x.navigateur)?.url, 'https://traderslaunch.com/');
+  assert.equal(v.filter((x) => x.navigateur).length, 1);
+  assert.equal(v.length, 5);
+});
+
+test('suivi d\'une phrase : présente au départ = silence, absente au départ = alerte, une seule alerte tant qu\'elle reste absente, revenue notée', () => {
+  const q1 = '2026-11-28T08:00:00Z';
+  const q2 = '2026-11-29T08:00:00Z';
+  let r = suivrePhrase(null, true, q1);
+  assert.equal(r.evenement, null);
+  assert.equal(r.etat.presente, true);
+  r = suivrePhrase(r.etat, true, q2);
+  assert.equal(r.evenement, null);
+  r = suivrePhrase(r.etat, false, q2);
+  assert.equal(r.evenement, 'absente');
+  assert.equal(r.etat.depuis, q2);
+  const absente = r.etat;
+  assert.equal(suivrePhrase(absente, false, '2026-11-30T08:00:00Z').evenement, null);
+  assert.equal(suivrePhrase(absente, false, '2026-11-30T08:00:00Z').etat.depuis, q2);
+  assert.equal(suivrePhrase(absente, true, '2026-11-30T08:00:00Z').evenement, 'revenue');
+  assert.equal(suivrePhrase(null, false, q1).evenement, 'absente');
+  // Page non lue : rien ne change.
+  assert.deepEqual(suivrePhrase(absente, null, q2), { etat: absente, evenement: null });
+  assert.deepEqual(suivrePhrase(null, null, q2), { etat: null, evenement: null });
+});
+
+test('page des phrases : illisible = phrases inchangées et alerte au 3e échec ; 404 = phrases absentes', () => {
+  const q = '2026-11-28T08:00:00Z';
+  const verifs = verificationsDesSources(SOURCES).filter((x) => x.url === 'https://traderslaunch.com/faq');
+  assert.equal(verifs.length, 2);
+  const texte = 'FAQ No per-payout cap. Buffer amounts: standard 60% and 80% accounts: 100K: $1,000; 200K: $2,000; 300K: $3,000. '.repeat(3);
+  let r = suivreSourcePhrases(null, { statut: 200, texte, textes: [texte] }, verifs, {}, q);
+  assert.deepEqual(r.evenements, []);
+  assert.equal(Object.keys(r.phrases).length, 2);
+  assert.ok(Object.values(r.phrases).every((p) => p.presente));
+  const phrases = r.phrases;
+  // Changée : une des deux phrases disparaît.
+  const change = texte.replace(/No per-payout cap\./g, 'Payout cap: $5,000.');
+  r = suivreSourcePhrases(r.page, { statut: 200, texte: change, textes: [change] }, verifs, phrases, q);
+  assert.deepEqual(r.evenements.map((e) => [e.evenement, e.verif.phrase]), [['absente', 'No per-payout cap.']]);
+  // Illisible : 403 deux fois, rien ; le 3e échec, une alerte « illisible », les phrases gardent leur état.
+  let page = r.page;
+  const etatPhrases = r.phrases;
+  for (const statut of [403, 503]) {
+    r = suivreSourcePhrases(page, { statut }, verifs, etatPhrases, q);
+    assert.deepEqual(r.evenements, []);
+    assert.deepEqual(r.phrases, etatPhrases);
+    page = r.page;
+  }
+  r = suivreSourcePhrases(page, { statut: null, erreur: 'réseau coupé' }, verifs, etatPhrases, q);
+  assert.deepEqual(r.evenements.map((e) => e.evenement), ['illisible']);
+  assert.deepEqual(r.phrases, etatPhrases);
+  // Texte vide ou tronqué (moins de 40 % de la référence) : illisible aussi, jamais « phrase disparue ».
+  r = suivreSourcePhrases(phrasesPage(texte, q), { statut: 200, texte: 'FAQ', textes: ['FAQ'] }, verifs, phrases, q);
+  assert.deepEqual(r.evenements, []);
+  assert.deepEqual(r.phrases, phrases);
+  // 404 : la page a disparu, chaque phrase est absente (HTTP noté).
+  r = suivreSourcePhrases(phrasesPage(texte, q), { statut: 404 }, verifs, phrases, q);
+  assert.deepEqual(r.evenements.map((e) => [e.evenement, e.statut]), [['absente', 404], ['absente', 404]]);
+});
+
+function phrasesPage(texte, q) {
+  return suivrePage(null, { statut: 200, texte }, null, q).etat;
+}
+
+test('alerte « Textes du site à relire » : firme, texte affiché, page, phrase ; firmes en ordre alphabétique', () => {
+  const v = verificationsDesSources(SOURCES);
+  const buffer = v.find((x) => x.phrase.startsWith('standard 60%'));
+  const blusky = v.find((x) => x.url === 'https://help.blusky.pro/en/articles/16300869');
+  const blocs = blocsPhrases([
+    { evenement: 'absente', verif: buffer, statut: null },
+    { evenement: 'revenue', verif: blusky, statut: null },
+    { evenement: 'illisible', url: 'https://traderslaunch.com/payout-rules', nomFirme: 'Traders Launch', nbPhrases: 3 },
+    { evenement: 'absente', verif: v.find((x) => x.phrase === 'No per-payout cap.'), statut: 404 },
+  ]);
+  assert.deepEqual(blocs, [
+    [
+      'BluSky',
+      '- phrase revenue · https://help.blusky.pro/en/articles/16300869',
+      '  phrase : « on any balance above $53,000, up to $2,500 in any 7-day window »',
+      '  texte du site : Instant Funded · Payouts from : « Balance above $53,000 »',
+    ].join('\n'),
+    [
+      'Traders Launch',
+      '- phrase disparue · https://traderslaunch.com/faq (HTTP 404)',
+      '  phrase : « No per-payout cap. »',
+      '  texte du site : Premium / Legacy NYC · Payout cap : « None »',
+      '- phrase disparue · https://traderslaunch.com/faq',
+      '  phrase : « standard 60% and 80% accounts: 100K: $1,000; 200K: $2,000; 300K: $3,000. »',
+      '  texte du site : Premium 100K · Buffer before 1st payout : « $1,000 »',
+      '  texte du site : Premium 200K · Buffer before 1st payout : « $2,000 »',
+      '- page illisible depuis 3 jours : https://traderslaunch.com/payout-rules (3 phrases non relues)',
+    ].join('\n'),
+  ]);
+  assert.deepEqual(blocsPhrases([]), []);
+});
+
+test('--sans-phrases : l\'étape des phrases se coupe, elle tourne par défaut', () => {
+  assert.equal(args([]).phrases, true);
+  assert.equal(args(['--sans-phrases']).phrases, false);
+  assert.equal(args(['--sans-pages', '--sans-prix']).phrases, true);
 });
