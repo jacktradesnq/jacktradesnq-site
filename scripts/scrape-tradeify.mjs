@@ -23,7 +23,13 @@
  * Lightning × 25K/50K/100K/150K. En plus, relus quand ils sont en vente : Select 300K (is300visible)
  * et Inter Miami 10K/25K/50K (programme « Limited Edition », isMiamivisible, ajouté le 19/11/2026 :
  * le site reprend tout ce que la firme publie, CLAUDE.md 21/10/2026). Chaque compte du JSON doit
- * être relu : avec le JSON actuel, 16 prix. Les règles affichées des plans restent écrites à la main.
+ * être relu : avec le JSON actuel, 16 prix.
+ * Règles de risque de chaque plan (profitTarget, maxDrawdown, dailyLoss, contracts) relues sur leurs
+ * cartes depuis le 28/11/2026 (tradeifyCardRules ; le Lightning 100K affichait 4 000 $ / 2 500 $
+ * alors que leur carte disait « $3,500 » / « $2,250 ») : une valeur lue proprement remplace celle du
+ * JSON (ligne de changement) ; illisible, introuvable ou différente selon la plateforme = valeur du
+ * JSON gardée + ligne AVERTISSEMENT, la firme ne passe pas stale. consistency, les chaînes de
+ * programme (split, payoutFrequency, maxPayout, minPayout, fundedConsistency) restent à la main.
  * payoutRules (1er payout, plan par plan) est relu sur les pages d'aide quand elles se lisent
  * (scripts/lib/firms/tradeify-payout.mjs) : objet complet, ou clé non rendue. Une page d'aide
  * illisible écrit une ligne NOTICE et ne marque pas la firme stale.
@@ -49,7 +55,7 @@
 
 import fs from 'node:fs';
 import { fetchPageText } from './lib/cf-fetch.mjs';
-import { articleText, tradeifyPayoutRules, TRADEIFY_HELP_URLS } from './lib/firms/tradeify-payout.mjs';
+import { articleText, norm, tradeifyPayoutRules, TRADEIFY_HELP_URLS } from './lib/firms/tradeify-payout.mjs';
 
 export const TRADEIFY_URL = 'https://tradeify.co/';
 const DATA_URL = new URL('../public/data/compare-extra-firms.json', import.meta.url);
@@ -295,6 +301,134 @@ export function parseTradeify(page, now = Date.now()) {
   return { promo, code, plans, notices, offers: allCodes.size > 1 ? offers : {} };
 }
 
+// ---------------------------------------------------------------------------------------------
+// Règles de risque des cartes (28/11/2026). Chaque compte de leur page porte ses lignes de carte :
+//   evaluation: [["Profit Target", "$1,500", …], ["Trailing Max Drawdown (EOD)", "$1,000", …], …]
+//   funded: { rule1: [["Daily Loss Limit", "$500", …], …], rule2: […] }
+
+/**
+ * Section de leur carte relue pour chaque programme, et les champs du JSON qu'elle donne.
+ * Appariement vérifié sur leur page du 28/11/2026 : les 60 valeurs du JSON concordaient.
+ *   Growth, Select, Inter Miami : « evaluation », ce que le JSON a toujours montré. Une fois funded,
+ *     Select a deux parcours (rule1 Daily, rule2 Flex) qui n'ont ni la même daily loss (25K : $500 /
+ *     None) ni le même drawdown (100K : $2,500 / $3,000), et son 300K n'y écrit pas de drawdown ;
+ *     Inter Miami funded n'a pas de « Max Contracts ».
+ *   Lightning, compte instant (« evaluation: [] ») : « funded ». Pas de profit target (null dans le
+ *     JSON), rien à relire.
+ */
+export const TRADEIFY_RULE_SECTIONS = {
+  Growth: { section: 'evaluation', fields: ['profitTarget', 'maxDrawdown', 'dailyLoss', 'contracts'] },
+  Select: { section: 'evaluation', fields: ['profitTarget', 'maxDrawdown', 'dailyLoss', 'contracts'] },
+  Lightning: { section: 'funded', fields: ['maxDrawdown', 'dailyLoss', 'contracts'] },
+  'Inter Miami': { section: 'evaluation', fields: ['profitTarget', 'maxDrawdown', 'dailyLoss', 'contracts'] },
+};
+
+/** « 4 minis / 40 micros », « 16 mini / 160 micros », « 10 micros » -> { minis, micros } ; sinon null. */
+export function contractCounts(text) {
+  const m = norm(text).match(/^(?:(\d+) minis? ?\/ ?)?(\d+) micros?$/i);
+  return m ? { minis: m[1] == null ? null : Number(m[1]), micros: Number(m[2]) } : null;
+}
+
+/** Même nombre de minis et de micros (« 1 mini / 10 micros » = « 1 minis / 10 micros »). */
+function sameContracts(a, b) {
+  const [x, y] = [contractCounts(a), contractCounts(b)];
+  return x && y ? x.minis === y.minis && x.micros === y.micros : norm(a) === norm(b);
+}
+
+/** « $3,500 » -> 3500, entre 1 $ et la taille du compte ; sinon null (illisible). */
+const readMoney = (raw, size) => {
+  const m = raw.match(/^\$ ?(\d{1,3}(?:,\d{3})+|\d+)$/);
+  const n = m ? Number(m[1].replace(/,/g, '')) : NaN;
+  return n > 0 && n < size ? { value: n, key: n } : null;
+};
+
+/** Libellé de leur ligne de carte et lecture de sa valeur, champ par champ du JSON. */
+const RULE_FIELDS = {
+  profitTarget: { name: 'Profit Target', label: /^profit target$/i, read: readMoney },
+  // « Trailing Max Drawdown (EOD) » (evaluation), « Max Drawdown (EOD) » (funded), « Static Drawdown » (Inter Miami).
+  maxDrawdown: { name: 'Max Drawdown', label: /^(?:trailing |static )?(?:max )?drawdown(?: \([^)]*\))?$/i, read: readMoney },
+  // « None » : pas de daily loss (null dans le JSON).
+  dailyLoss: { name: 'Daily Loss Limit', label: /^daily loss limit$/i, read: (raw, size) => (/^none$/i.test(raw) ? { value: null, key: null } : readMoney(raw, size)) },
+  contracts: {
+    name: 'Max Contracts',
+    label: /^max contracts$/i,
+    read: (raw) => {
+      const c = contractCounts(raw);
+      return c ? { value: raw, key: `${c.minis}/${c.micros}` } : null;
+    },
+  },
+};
+
+/** Le bloc d'un programme sans aucun commentaire : lignes « // … », fins de ligne « , // … », blocs « /* … *\/ ». */
+function ruleBlock(html, varName) {
+  const block = scriptBlock(html, varName);
+  return block == null ? null : block.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s,[\]{}])\/\/.*$/gm, '$1');
+}
+
+/** Les lignes [libellé, valeur] d'un compte, par section de carte : evaluation, funded (rule1, rule2… réunies). */
+function cardSections(chunk) {
+  const keys = [...chunk.matchAll(/(\w+)\s*:\s*[[{]/g)].map((k) => ({ key: k[1], at: k.index }));
+  const sections = {};
+  for (const k of keys) if (k.key === 'evaluation' || k.key === 'funded') sections[k.key] = [];
+  for (const r of chunk.matchAll(/\[\s*(["'])(.*?)\1\s*,\s*(["'])(.*?)\3/g)) {
+    let key = null;
+    for (const k of keys) {
+      if (k.at > r.index) break;
+      key = k.key;
+    }
+    const section = key === 'evaluation' ? 'evaluation' : key === 'funded' || /^rule\d+$/.test(key ?? '') ? 'funded' : null;
+    if (section && sections[section]) sections[section].push({ label: norm(r[2]), value: norm(r[4]) });
+  }
+  return sections;
+}
+
+/** Un champ, sur les cartes d'un même compte (une par plateforme) : { value, label, raw } ou { error }. */
+function readField(cards, section, field, size) {
+  const { name, label, read } = RULE_FIELDS[field];
+  if (cards.some((c) => c == null)) return { error: `section ${section} introuvable` };
+  if (cards.some((c) => c.length === 0)) return { error: `section ${section} vide` };
+  const perCard = cards.map((c) => c.filter((r) => label.test(r.label)));
+  if (perCard.some((rows) => rows.length === 0)) return { error: `ligne « ${name} » absente de la section ${section}` };
+  const rows = perCard.flat();
+  const bad = rows.find((r) => !read(r.value, size));
+  if (bad) return { error: `« ${bad.label} » illisible : « ${bad.value} »` };
+  const keys = new Set(rows.map((r) => read(r.value, size).key));
+  if (keys.size > 1) return { error: `« ${name} » a plusieurs valeurs (${[...new Set(rows.map((r) => `« ${r.value} »`))].join(', ')})` };
+  return { value: read(rows[0].value, size).value, label: rows[0].label, raw: rows[0].value };
+}
+
+/**
+ * Les règles de risque de leurs cartes, compte par compte : { [programme]: { [taille]: { [champ]:
+ * { value, label, raw } | { error } } } }. Lignes en commentaire ignorées ; un compte caché (isVisible)
+ * n'est pas lu ; toutes les plateformes d'un compte (Tradovate, WealthCharts, Tradesea) et, en
+ * funded, tous les parcours (rule1, rule2) doivent dire la même chose, sinon { error }.
+ */
+export function tradeifyCardRules(page) {
+  const html = withoutLineComments(page);
+  const out = {};
+  for (const [programName, { section, fields }] of Object.entries(TRADEIFY_RULE_SECTIONS)) {
+    const block = ruleBlock(html, TRADEIFY_PROGRAMS[programName]);
+    if (!block) continue; // programme absent : parseTradeify et runTradeify en décident
+    const cardsBySize = new Map();
+    for (const brokerText of block.split(/broker_name\s*:/).slice(1)) {
+      const marks = [...brokerText.matchAll(/name:\s*['"](\d+(?:\.\d+)?)K['"]/g)];
+      marks.forEach((m, i) => {
+        const chunk = brokerText.slice(m.index, marks[i + 1]?.index);
+        const price = chunk.match(/\bprice:\s*([\d.]+)/);
+        if (!visible(html, chunk.slice(0, price?.index ?? chunk.length))) return;
+        const size = Math.round(Number(m[1]) * 1000);
+        if (!cardsBySize.has(size)) cardsBySize.set(size, []);
+        cardsBySize.get(size).push(cardSections(chunk)[section] ?? null);
+      });
+    }
+    out[programName] = {};
+    for (const [size, cards] of cardsBySize) {
+      out[programName][size] = Object.fromEntries(fields.map((field) => [field, readField(cards, section, field, size)]));
+    }
+  }
+  return out;
+}
+
 /**
  * Une relecture vue par une firme affiliée : le code public de leur page remplacé par le code
  * imprimé, dans le code et dans les libellés (« 30-45% off with code JackTNQ »).
@@ -360,6 +494,13 @@ export function applyTradeify(firm, parsed, today) {
       if (plan.originalPrice !== u.originalPrice) {
         changes.push(`${tag} : originalPrice ${plan.originalPrice} -> ${u.originalPrice}`);
         plan.originalPrice = u.originalPrice;
+      }
+      // Règles de risque relues sur leur carte (runTradeify n'y met que les valeurs lues proprement).
+      for (const [field, r] of Object.entries(u.cardRules ?? {})) {
+        const same = field === 'contracts' ? sameContracts(plan.contracts, r.value) : (plan[field] ?? null) === r.value;
+        if (same) continue;
+        changes.push(`${tag} : ${field} ${JSON.stringify(plan[field] ?? null)} -> ${JSON.stringify(r.value)} (leur carte : « ${r.label} » « ${r.raw} »)`);
+        plan[field] = r.value;
       }
       // payoutRules : l'objet entier, seulement quand le lecteur le porte. Sinon la valeur du JSON reste.
       if (Object.prototype.hasOwnProperty.call(u, 'payoutRules')) {
@@ -447,6 +588,32 @@ export async function runTradeify(data, { read = fetchTradeify, readHelp = null,
     }
   }
   for (const n of parsed.notices) log(`${FIRM_ID}: NOTICE — ${n}`);
+  // Règles de risque des cartes : une règle illisible garde la valeur du JSON et le crie, la firme ne passe pas stale.
+  let card = {};
+  try {
+    card = tradeifyCardRules(html);
+  } catch (e) {
+    log(`${FIRM_ID}: AVERTISSEMENT — règles des cartes non relues : ${e.message} ; valeurs du JSON gardées`);
+  }
+  let rulesRead = 0;
+  let rulesWanted = 0;
+  for (const program of firm.programs) {
+    const fields = TRADEIFY_RULE_SECTIONS[program.name]?.fields ?? [];
+    for (const plan of program.plans) {
+      const u = parsed.plans.find((p) => p.programName === program.name && p.size === plan.size);
+      u.cardRules = {};
+      for (const field of fields) {
+        rulesWanted++;
+        const r = card[program.name]?.[plan.size]?.[field] ?? { error: 'carte du compte introuvable' };
+        if ('value' in r) {
+          u.cardRules[field] = r;
+          rulesRead++;
+        } else
+          log(`${FIRM_ID}: AVERTISSEMENT — ${program.name} $${plan.size / 1000}K : ${field} non relu (${r.error}), valeur du JSON gardée : ${JSON.stringify(plan[field] ?? null)}`);
+      }
+    }
+  }
+  log(`${FIRM_ID}: règles des cartes relues : ${rulesRead}/${rulesWanted} (profit target, drawdown, daily loss, contrats)`);
   const changes = applyTradeify(firm, parsed, today);
   const perProgram = Object.entries(parsed.offers).map(([name, o]) => `${name} ${o.code}`).join(', ');
   const offer =
@@ -466,7 +633,13 @@ export async function runTradeify(data, { read = fetchTradeify, readHelp = null,
 async function main() {
   const dry = process.argv.includes('--dry');
   const data = JSON.parse(fs.readFileSync(DATA_URL, 'utf8'));
-  const { ok } = await runTradeify(data, { readHelp: fetchTradeifyHelp, log: (l) => (l.includes('ÉCHEC') ? console.error(l) : console.log(l)) });
+  // ÉCHEC et AVERTISSEMENT sur stderr ; un AVERTISSEMENT sort aussi en annotation dans GitHub Actions.
+  const log = (l) => {
+    if (l.includes('ÉCHEC')) console.error(l);
+    else if (l.includes('AVERTISSEMENT')) console.error(process.env.GITHUB_ACTIONS ? `::warning::${l}` : l);
+    else console.log(l);
+  };
+  const { ok } = await runTradeify(data, { readHelp: fetchTradeifyHelp, log });
   if (dry) console.log('--dry : rien écrit.');
   else fs.writeFileSync(DATA_URL, JSON.stringify(data, null, 2) + '\n');
   if (!ok) process.exit(1);
