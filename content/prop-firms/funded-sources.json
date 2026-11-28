@@ -1486,7 +1486,7 @@
           "libelle": "Consistency",
           "texte": "None",
           "url": "https://traderslaunch.com/early-access",
-          "phrase": "no consistency rule and no minimum days"
+          "phrase": "No consistency rule and no minimum trading days, in the evaluation or once sim funded"
         },
         {
           "programmes": [
@@ -1495,36 +1495,49 @@
           "libelle": "No minimum trading days",
           "texte": "No minimum trading days",
           "url": "https://traderslaunch.com/early-access",
-          "phrase": "no consistency rule and no minimum days"
+          "phrase": "No consistency rule and no minimum trading days, in the evaluation or once sim funded"
         },
         {
           "programmes": [
             "Drop"
           ],
           "libelle": "Withdraw",
-          "texte": "Everything above $25,600, $200 minimum before your split",
+          "texte": "Everything above $25,600, $250 minimum before your split",
           "url": "https://traderslaunch.com/early-access",
-          "phrase": "Sim funded traders withdraw everything above $25,600, from $200."
+          "phrase": "Withdraw eligible profit above $25,600, $250 minimum, before your split"
         },
         {
           "programmes": [
             "Drop"
           ],
-          "libelle": "Daily earnings cap",
-          "texte": "$2,000 on 60% and 80% (positions flattened), none on 90%",
+          "libelle": "Payout request",
+          "texte": "One every 24 hours, across all your accounts",
           "url": "https://traderslaunch.com/early-access",
-          "phrase": "$2,000 daily earning cap once sim funded: positions are auto-flattened and trading stops for the day",
-          "note": "Introuvable le 28/11/2026 : phrase des « Funded Terms » du TL Drop #2 lue le 26/10/2026 (commentaire de futures.ts). Le Drop #2 est terminé (« Oct 26 – Oct 30, 2026 Ended ») ; la page vend le TL Drop #3 « Rapid » et son historique ne dit plus rien du plafond journalier du Drop #2."
+          "phrase": "You can request one payout every 24 hours across all your accounts"
+        },
+        {
+          "programmes": [
+            "Drop"
+          ],
+          "libelle": "Daily trading stop",
+          "texte": "Positions closed above $1,000 profit in the day",
+          "url": "https://traderslaunch.com/early-access",
+          "phrase": "when daily profit including open positions goes above $1,000, positions are closed and trading stops for the day"
         },
         {
           "programmes": [
             "Drop"
           ],
           "libelle": "Drawdown",
-          "texte": "Same as the evaluation, $600 daily loss limit too",
+          "texte": "$500 end-of-day trailing, stops at $25,100; a withdrawal locks it there",
           "url": "https://traderslaunch.com/early-access",
-          "phrase": "The same drawdown and daily loss limit apply",
-          "note": "Introuvable le 28/11/2026 : phrase des « Funded Terms » du TL Drop #2 lue le 26/10/2026 (commentaire de futures.ts). Son historique dit aujourd'hui « a $1,000 end-of-day trailing drawdown that stops at $25,000 », sans rien sur la perte journalière une fois sim funded."
+          "phrase": "Once sim funded: $500 end-of-day trailing drawdown that stops trailing at $25,100",
+          "autres": [
+            {
+              "url": "https://traderslaunch.com/early-access",
+              "phrase": "a withdrawal locks your max drawdown at $25,100"
+            }
+          ]
         },
         {
           "programmes": [],

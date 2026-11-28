@@ -211,20 +211,24 @@ const TL_STATIC_PILLS: Pill[] = [
   { label: 'Daily earnings cap', value: 'Positions flattened at the cap on 60% and 80%, none on 90%' },
   ...TL_ACCOUNT_PILLS,
 ];
-// TL Drop #2 (Hyperprop only), its « Funded Terms » on traderslaunch.com read 26/10/2026:
-// « $2,000 daily earning cap once sim funded: positions are auto-flattened and trading stops
-// for the day » (60% / 80%; the 90% card: « unlimited daily earnings »), « The same drawdown and
-// daily loss limit apply », « No consistency rule and no minimum trading days », « Withdraw
-// everything above $25,600, $200 minimum, before your split, one payout a day ».
-// Only shown while the published drop is this one (DROP_TERMS_FOR).
-const TL_DROP2_PILLS: Pill[] = [
+// The drop on sale, « Rapid », its FAQ on traderslaunch.com/early-access read 28/11/2026: « No consistency
+// rule and no minimum trading days, in the evaluation or once sim funded », « Withdraw eligible profit above
+// $25,600, $250 minimum, before your split », « You can request one payout every 24 hours across all your
+// accounts », « On 60%, 80% or 90% sim funded accounts, when daily profit including open positions goes above
+// $1,000, positions are closed and trading stops for the day », « Once sim funded: $500 end-of-day trailing
+// drawdown that stops trailing at $25,100 », « a withdrawal locks your max drawdown at $25,100 ». Replaces the
+// TL Drop #2 terms (read 26/10/2026), that drop having ended (« Oct 26 – Oct 30, 2026 Ended »).
+// Only shown while the published drop is this one (DROP_TERMS_FOR); the guet des firmes checks these
+// sentences every day (content/prop-firms/funded-sources.json).
+const TL_DROP_PILLS: Pill[] = [
   { label: 'Consistency', value: 'None' },
   { label: 'No minimum trading days' },
-  { label: 'Withdraw', value: 'Everything above $25,600, $200 minimum before your split' },
-  { label: 'Daily earnings cap', value: '$2,000 on 60% and 80% (positions flattened), none on 90%' },
-  { label: 'Drawdown', value: 'Same as the evaluation, $600 daily loss limit too' },
+  { label: 'Withdraw', value: 'Everything above $25,600, $250 minimum before your split' },
+  { label: 'Payout request', value: 'One every 24 hours, across all your accounts' },
+  { label: 'Daily trading stop', value: 'Positions closed above $1,000 profit in the day' },
+  { label: 'Drawdown', value: '$500 end-of-day trailing, stops at $25,100; a withdrawal locks it there' },
 ];
-const DROP_TERMS_FOR = 'TL Drop #2';
+const DROP_TERMS_FOR = 'Rapid.';
 // BluSky, help.blusky.pro read 27/10/2026. Launch and Propel (« Launch plans phases, rules
 // and costs », « Propel plans… », « Sim Funded Accounts Rules »): after the evaluation a Buffer
 // phase with its own target and 34% consistency (21% on Propel 300K), then Sim Funded;
@@ -376,7 +380,7 @@ const FUNDED: Record<string, Record<string, Funded>> = {
       pills: TL_PILLS,
       rows: [{ label: 'Buffer before 1st payout', bySize: { 100000: '$1,000', 200000: '$1,000', 300000: '$2,000' } }],
     },
-    Drop: { pills: TL_DROP2_PILLS, rows: [] },
+    Drop: { pills: TL_DROP_PILLS, rows: [] },
   },
   blusky: {
     Launch: {
