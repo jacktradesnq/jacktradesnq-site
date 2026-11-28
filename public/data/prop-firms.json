@@ -32,6 +32,7 @@
               "dailyLoss": null,
               "originalPrice": 159,
               "payoutRules": {
+                "stageTarget": 1000,
                 "profitBeforePayout": 1000,
                 "maxPayout": null,
                 "minDays": 0,
@@ -55,6 +56,7 @@
               "dailyLoss": null,
               "originalPrice": 299,
               "payoutRules": {
+                "stageTarget": 2000,
                 "profitBeforePayout": 2000,
                 "maxPayout": null,
                 "minDays": 0,
@@ -78,6 +80,7 @@
               "dailyLoss": null,
               "originalPrice": 599,
               "payoutRules": {
+                "stageTarget": 3000,
                 "profitBeforePayout": 3000,
                 "maxPayout": null,
                 "minDays": 0,

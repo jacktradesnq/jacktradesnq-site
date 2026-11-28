@@ -89,10 +89,16 @@ test('stats funded de KidMojo (28/11), calcul interne : profit à faire, jours, 
   assert.equal(e8.fundedDifficulty, 1.5);
   // Drawdown funded différent de l'éval.
   assert.equal(fundedStats({ drawdown: 2000, target: null, payoutRules: { fundedDrawdown: 2500, buffer: 0, profitBeforePayout: 0 } }).fundedDifficulty, 0.4);
-  // Une règle absente (aucune source) = stat inconnue, jamais devinée.
+  // Rien ne dit quel profit la firme veut avant un payout : pas de stat de profit.
   const inc = fundedStats({ drawdown: 1000, target: 1500, payoutRules: { minPayout: 500 } });
   assert.equal(inc.to1K, null);
-  assert.equal(inc.minDays, null);
+  // Une règle qu'aucune page n'écrit compte comme absente (jours : 1 minimum).
+  assert.equal(inc.minDays, 1);
+  // Étape « buffer stage » (Traders Launch Premium) : un objectif de plus avant le funded.
+  const st = fundedStats({ drawdown: 1000, target: 2000, payoutRules: { stageTarget: 1000, profitBeforePayout: 1000, maxPayout: null } });
+  assert.equal(st.stage, 1000);
+  assert.equal(st.to1K, 1000);
+  assert.equal(st.totalTo1K, 4000);
   assert.equal(fundedStats({ drawdown: 1000, target: 1500, payoutRules: null }), null);
 });
 
@@ -115,4 +121,13 @@ test('score avec le payout : coût moyen pour toucher 1 000 $ nets (éval puis f
   // Règle du payout inconnue = pas de score (jamais deviné).
   assert.equal(payoutDealScore(plan({ price: 40, drawdown: 1000, target: 1500, payoutRules: { split: 90 } })), null);
   assert.equal(payoutDealScore(plan({ price: 40, drawdown: 1000, target: 1500 })), null);
+});
+
+test('score avec une étape stage : sa chance multiplie celle du funded', async () => {
+  const { payoutDealScore } = await import('../lib/best-deals.mjs');
+  // Éval 1000/(1000+2000) = 1/3 → 30 / (1/3) = 90 $ ; stage 1000/2000 = 0,5 ; funded 1000/2000 = 0,5.
+  // 90 / 0,25 = 360 $ ; 1 000 $ à 80 % = 800 $ nets → 450 $ par 1 000 $ nets.
+  const s = payoutDealScore(plan({ price: 30, drawdown: 1000, target: 2000, payoutRules: { stageTarget: 1000, profitBeforePayout: 1000, split: 80 } }));
+  assert.equal(Math.round(s.costTo1K), 360);
+  assert.equal(Math.round(s.score), 450);
 });

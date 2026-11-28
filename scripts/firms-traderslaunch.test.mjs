@@ -611,9 +611,10 @@ test('payoutRules (28/11/2026) : Premium +1 %, Static sans buffer, Rapid au-dess
     consistency: null,
     split: 80,
   };
-  assert.deepEqual(rule('Premium', 100000), { ...premium, profitBeforePayout: 1000 });
-  assert.deepEqual(rule('Premium', 200000), { ...premium, profitBeforePayout: 2000 });
-  assert.deepEqual(rule('Premium', 300000), { ...premium, profitBeforePayout: 3000 });
+  // Buffer stage de la FAQ (« Buffer amounts: standard 60% and 80% accounts: 100K: $1,000; 200K: $2,000; 300K: $3,000 »).
+  assert.deepEqual(rule('Premium', 100000), { stageTarget: 1000, ...premium, profitBeforePayout: 1000 });
+  assert.deepEqual(rule('Premium', 200000), { stageTarget: 2000, ...premium, profitBeforePayout: 2000 });
+  assert.deepEqual(rule('Premium', 300000), { stageTarget: 3000, ...premium, profitBeforePayout: 3000 });
   for (const p of programs.find((x) => x.name === 'Premium').plans) {
     assert.equal('buffer' in p.payoutRules, false);
     assert.equal('minPayout' in p.payoutRules, false);
@@ -651,6 +652,8 @@ test('payoutRules : Legacy NYC, le +1 % n est pas le buffer stage (200K : 2 000,
   assert.deepEqual(warnings, []);
   const p = programs[0].plans.find((x) => x.size === 200000);
   assert.equal(p.payoutRules.profitBeforePayout, 2000);
+  // « Legacy NYC accounts: 100K: $1,000; 200K: $1,000; 300K: $2,000 ».
+  assert.equal(p.payoutRules.stageTarget, 1000);
   assert.equal(p.payoutRules.split, 80);
   assert.equal('buffer' in p.payoutRules, false);
 });
@@ -708,4 +711,12 @@ test('Daily Loss Limit : un texte qui n est ni un montant ni « None » reste un
   const progs = programsFromSnapshot(s, { log: (l) => logs.push(l) });
   assert.ok(!progs.some((p) => p.name === 'Drop'));
   assert.match(logs[0], /TL Drops : drop en vente mais illisible, NON publie .*« Daily Loss Limit » illisible/);
+});
+
+test('buffer stage : sans la phrase « Buffer amounts », Premium perd sa cle (objet complet ou rien)', () => {
+  const programs = programsFromSnapshot(SNAP_1128).filter((p) => p.name === 'Premium');
+  const faq = HELP_1128.faq.replace('Buffer amounts:', 'Buffer sizes:');
+  const warnings = payoutRulesForPrograms(programs, { ...HELP_1128, faq, snap: SNAP_1128 });
+  assert.equal(warnings.length, 3);
+  assert.equal(programs[0].plans.some((p) => 'payoutRules' in p), false);
 });

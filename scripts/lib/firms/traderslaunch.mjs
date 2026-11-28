@@ -820,10 +820,29 @@ function planCard(snap, programName, size, split) {
 }
 
 /**
+ * Le buffer stage de la FAQ (https://traderslaunch.com/faq, lu le 28/11/2026) : « After passing the
+ * evaluation you're moved into a buffer account. Before requesting your first payout, you need to build
+ * a small profit buffer above your starting balance. Buffer amounts: standard 60% and 80% accounts: 100K:
+ * $1,000; 200K: $2,000; 300K: $3,000. Legacy NYC accounts: 100K: $1,000; 200K: $1,000; 300K: $2,000.
+ * Once you've cleared your buffer […] you move into your payout-eligible Simfunded account » → stageTarget,
+ * un objectif de plus avant le compte payable (lib/best-deals.mjs). Taille absente de la phrase : null.
+ * @returns {number|null}
+ */
+export function bufferStageOf(faqText, programName, size) {
+  const t = normText(faqText);
+  if (!/you're moved into a buffer account/.test(t) || !/you move into your payout-eligible Simfunded account/.test(t)) return null;
+  const m = /Buffer amounts: standard 60% and 80% accounts: ([^.]*(?:\.\d+[^.]*)*?)\. Legacy NYC accounts: ([^.]*?)\. /.exec(t);
+  if (!m) return null;
+  const list = programName === 'Legacy NYC' ? m[2] : m[1];
+  const hit = new RegExp(`(?:^|; )${size / 1000}K: \\$([\\d,]+)(?:;|$)`).exec(list.trim());
+  return hit ? money(hit[1]) : null;
+}
+
+/**
  * Premium / Legacy : les trois pages d'aide et la carte du split affiche doivent porter les memes regles.
  * @returns {object|null}
  */
-function premiumPayoutRules(plan, cardText, { faq, futuresRules, payoutPage }) {
+function premiumPayoutRules(plan, cardText, { faq, futuresRules, payoutPage }, programName = 'Premium') {
   const faqT = normText(faq);
   const rulesT = normText(futuresRules);
   const payT = normText(payoutPage);
@@ -852,7 +871,10 @@ function premiumPayoutRules(plan, cardText, { faq, futuresRules, payoutPage }) {
   ) {
     return null;
   }
+  const stageTarget = bufferStageOf(faq, programName, plan.size);
+  if (stageTarget == null) return null;
   return {
+    stageTarget,
     profitBeforePayout: plan.size / 100,
     maxPayout: null,
     minDays: 0,
@@ -948,7 +970,7 @@ export function payoutRulesForPrograms(programs, sources = {}) {
       const card = planCard(snap, program.name, plan.size, split);
       let rules = null;
       if (program.name === 'Premium' || program.name === 'Legacy NYC') {
-        rules = premiumPayoutRules(plan, card?.text, sources);
+        rules = premiumPayoutRules(plan, card?.text, sources, program.name);
       } else if (program.name === 'Static') {
         rules = staticPayoutRules(plan, card?.text, staticFaq, sources);
       } else if (program.name === 'Drop') {
