@@ -377,3 +377,24 @@ test('avec l option, une taille nouvelle reprend les regles communes, le lecteur
   assert.deepEqual(changes, ['E8 Markets / Signature $100K: plan ajoute (repris des autres tailles : dailyLoss null)']);
   assert.deepEqual(firm.programs[0].plans[2], { size: 100000, price: 210, dailyLoss: null, consistency: '40%' });
 });
+
+/* ---------------- regles du 1er payout (payoutRules, 28/11/2026) ---------------- */
+
+test('payoutRules : le lecteur qui le porte remplace, le meme objet ne compte pas comme un changement, absent = garde', () => {
+  const firm = firmeJSON();
+  plan(firm, 'Instant Funding', 50000).payoutRules = { minPayout: 500, consistency: 40 };
+  const lu = (pr) => [{ name: 'Instant Funding', type: 'instant', priceType: 'one-time', plans: [{ size: 50000, price: 300, ...pr }] }];
+
+  let changes = [];
+  syncCatalog(firm, lu({ payoutRules: { minPayout: 500, consistency: 40 } }), changes);
+  assert.deepEqual(changes.filter((c) => c.includes('payoutRules')), []);
+
+  changes = [];
+  syncCatalog(firm, lu({}), changes);
+  assert.deepEqual(plan(firm, 'Instant Funding', 50000).payoutRules, { minPayout: 500, consistency: 40 });
+
+  changes = [];
+  syncCatalog(firm, lu({ payoutRules: { minPayout: 250, consistency: null } }), changes);
+  assert.deepEqual(plan(firm, 'Instant Funding', 50000).payoutRules, { minPayout: 250, consistency: null });
+  assert.equal(changes.filter((c) => c.includes('payoutRules')).length, 1);
+});

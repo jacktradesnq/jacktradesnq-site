@@ -39,6 +39,9 @@ const RULE_FIELDS = [
   'minPayout',
   'resetFee',
   'note',
+  // Ce qu'il faut pour toucher le 1er payout, plan par plan (lib/best-deals.mjs, PayoutRules) :
+  // un objet, compare en JSON.
+  'payoutRules',
 ];
 
 /**
@@ -156,7 +159,7 @@ function mergePlan(plan, read, tag, changes) {
 
   for (const key of RULE_FIELDS) {
     if (!(key in read)) continue; // le lecteur ne sait pas : la regle curatee reste
-    if (plan[key] !== read[key]) {
+    if (JSON.stringify(plan[key]) !== JSON.stringify(read[key])) {
       changes.push(`${tag}: ${key} ${show(plan[key])} -> ${show(read[key])}`);
       plan[key] = read[key];
     }
