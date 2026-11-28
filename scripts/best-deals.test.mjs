@@ -31,18 +31,23 @@ test('« None » n\'est pas une règle de consistency', () => {
   assert.equal(hasConsistency('40%'), true);
 });
 
-test('seuls les plans remisés sont classés, le moins cher par 1 000 $ de drawdown en premier', () => {
+test('seuls les plans remisés dont les règles de payout ont été lues sont classés, le moins cher au 1er 1 000 $ en premier', () => {
+  const pr = { profitBeforePayout: 0, split: 100 };
   const ranked = rankDeals([
-    plan({ firmName: 'Cher', price: 300, was: 400, drawdown: 1000, target: null }),
-    plan({ firmName: 'Pas remisé', price: 10, was: null, drawdown: 5000, target: null }),
-    plan({ firmName: 'Prix égal', price: 10, was: 10, drawdown: 5000, target: null }),
-    plan({ firmName: 'Bon', price: 100, drawdown: 2000, target: null }),
+    plan({ firmName: 'Cher', price: 300, was: 400, drawdown: 1000, target: null, payoutRules: pr }),
+    plan({ firmName: 'Pas remisé', price: 10, was: null, drawdown: 5000, target: null, payoutRules: pr }),
+    plan({ firmName: 'Prix égal', price: 10, was: 10, drawdown: 5000, target: null, payoutRules: pr }),
+    plan({ firmName: 'Payout jamais lu', price: 1, drawdown: 5000, target: null }),
+    plan({ firmName: 'Bon', price: 100, drawdown: 2000, target: null, payoutRules: pr }),
   ]);
   assert.deepEqual(ranked.map((r) => r.firmName), ['Bon', 'Cher']);
 });
 
 test('limite du nombre de deals', () => {
-  const ranked = rankDeals([1, 2, 3].map((i) => plan({ firmName: `F${i}`, price: i * 10, drawdown: 1000, target: null })), 2);
+  const ranked = rankDeals(
+    [1, 2, 3].map((i) => plan({ firmName: `F${i}`, price: i * 10, drawdown: 1000, target: null, payoutRules: { buffer: 0, split: 90 } })),
+    2,
+  );
   assert.equal(ranked.length, 2);
 });
 

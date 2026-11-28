@@ -1,7 +1,7 @@
 'use client';
 
-// « Best deals » on /prop-firms: the discounted plans of his partner futures firms, ranked by what a
-// funded account costs per $1,000 of drawdown (lib/best-deals.mjs), and a band at the top of the page
+// « Best deals » on /prop-firms: the discounted plans of his partner futures firms, ranked by what the
+// first $1,000 paid out costs, per $1,000 that reaches the trader (lib/best-deals.mjs, 28/11/2026), and a band at the top of the page
 // that keeps scrolling through them (Angelo, 27/11/2026: « un coin best deals […] pt un bandeau au
 // dessus qui passe constamment »).
 //
@@ -16,7 +16,7 @@ import { money, sizeLabel } from './shared';
 import { Arrow, FirmLogo, PromoClock } from './FirmTable';
 import type { DealPlan } from './futures';
 
-export type Deal = DealPlan & { chance: number; cost: number; score: number };
+export type Deal = DealPlan & { chance: number; cost: number; fundedChance: number; costTo1K: number; score: number };
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const offOf = (d: Deal) => (d.was != null && d.was > d.price ? Math.round((1 - d.price / d.was) * 100) : 0);
@@ -25,7 +25,8 @@ const titleOf = (d: Deal) => `${d.firmName} ${d.row.program} ${sizeLabel(d.size)
 const why = (d: Deal) =>
   [
     d.target == null ? 'Instant account, no target' : `Pass chance ${pct(d.chance)}`,
-    `Avg. cost to get funded ${money(Math.round(d.cost))}`,
+    `Payout chance ${pct(d.fundedChance)}`,
+    `Avg. cost to the first $1,000 paid ${money(Math.round(d.costTo1K))}`,
     d.consistency ? 'Consistency rule' : null,
     d.dailyLoss ? 'Daily loss limit' : null,
   ]
@@ -150,7 +151,7 @@ export function BestDealsPanel({ deals, shown }: { deals: Deal[]; shown: number 
         <div className="bdh-stub">
           <span className="bd-score">
             <span className="bd-score-v">{money(Math.round(first.score))}</span>
-            <span className="bd-score-k">per $1K of drawdown</span>
+            <span className="bd-score-k">per $1K paid to you</span>
           </span>
           {first.row.code && <CopyCode code={first.row.code.code} title={first.row.code.title} />}
           <Ends d={first} />
@@ -183,7 +184,7 @@ export function BestDealsPanel({ deals, shown }: { deals: Deal[]; shown: number 
               <Price d={d} />
               <span className="bd-score bd-score--row">
                 <span className="bd-score-v">{money(Math.round(d.score))}</span>
-                <span className="bd-score-k">per $1K of drawdown</span>
+                <span className="bd-score-k">per $1K paid to you</span>
               </span>
               <span className="bd-why">{why(d)}</span>
               <span className="bdt-act">
@@ -200,9 +201,13 @@ export function BestDealsPanel({ deals, shown }: { deals: Deal[]; shown: number 
         <h2 className="bd-how-t">How the score works</h2>
         <ol>
           <li>Chance to pass = drawdown ÷ (drawdown + profit target). An instant account counts as 100%.</li>
-          <li>Average cost to get funded = price ÷ chance to pass + activation fee.</li>
+          <li>
+            Payout chance = funded drawdown ÷ (funded drawdown + the profit the firm asks for before a $1,000 payout, buffer
+            included). A buffer stage before the funded account counts as one more target.
+          </li>
+          <li>Average cost to the first $1,000 paid = (price ÷ chance to pass + activation fee) ÷ payout chance.</li>
           <li>A consistency rule adds 10% to that cost, a daily loss limit another 10%.</li>
-          <li>The score is that cost per $1,000 of drawdown: the lower, the better the deal.</li>
+          <li>The score is that cost per $1,000 that lands in your pocket after the split: the lower, the better the deal.</li>
         </ol>
         <p className="bd-how-n">Discounted plans of my partner futures firms, prices read every day.</p>
       </div>
