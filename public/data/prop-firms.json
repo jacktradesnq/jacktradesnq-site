@@ -361,8 +361,8 @@
               "dailyLoss": null,
               "minDays": 0,
               "payoutRules": {
+                "stageTarget": 3000,
                 "profitBeforePayout": 500,
-                "buffer": 3000,
                 "minPayout": 500,
                 "maxPayout": 2500,
                 "minDays": 0,
@@ -382,8 +382,8 @@
               "dailyLoss": null,
               "minDays": 0,
               "payoutRules": {
+                "stageTarget": 3500,
                 "profitBeforePayout": 500,
-                "buffer": 3500,
                 "minPayout": 500,
                 "maxPayout": 3000,
                 "minDays": 0,
@@ -403,8 +403,8 @@
               "dailyLoss": null,
               "minDays": 0,
               "payoutRules": {
+                "stageTarget": 3000,
                 "profitBeforePayout": 500,
-                "buffer": 3000,
                 "minPayout": 500,
                 "maxPayout": 2500,
                 "minDays": 0,
@@ -431,8 +431,8 @@
               "minDays": 0,
               "activationFee": 0,
               "payoutRules": {
+                "stageTarget": 1500,
                 "profitBeforePayout": 500,
-                "buffer": 1500,
                 "minPayout": 500,
                 "maxPayout": 1500,
                 "minDays": 0,
@@ -452,8 +452,8 @@
               "minDays": 0,
               "activationFee": 0,
               "payoutRules": {
+                "stageTarget": 3000,
                 "profitBeforePayout": 500,
-                "buffer": 3000,
                 "minPayout": 500,
                 "maxPayout": 2500,
                 "minDays": 0,
@@ -473,8 +473,8 @@
               "minDays": 0,
               "activationFee": 0,
               "payoutRules": {
+                "stageTarget": 3500,
                 "profitBeforePayout": 500,
-                "buffer": 3500,
                 "minPayout": 500,
                 "maxPayout": 3000,
                 "minDays": 0,
@@ -494,8 +494,8 @@
               "minDays": 0,
               "activationFee": 0,
               "payoutRules": {
+                "stageTarget": 2000,
                 "profitBeforePayout": 500,
-                "buffer": 2000,
                 "minPayout": 500,
                 "maxPayout": 1500,
                 "minDays": 0,
@@ -515,8 +515,8 @@
               "minDays": 0,
               "activationFee": 0,
               "payoutRules": {
+                "stageTarget": 3000,
                 "profitBeforePayout": 500,
-                "buffer": 3000,
                 "minPayout": 500,
                 "maxPayout": 2500,
                 "minDays": 0,
@@ -535,8 +535,8 @@
               "minDays": 0,
               "activationFee": 0,
               "payoutRules": {
+                "stageTarget": 3500,
                 "profitBeforePayout": 500,
-                "buffer": 3500,
                 "minPayout": 500,
                 "maxPayout": 3000,
                 "minDays": 0,

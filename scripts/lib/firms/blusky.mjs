@@ -417,8 +417,10 @@ const CROSS_CHECKED = ['profitTarget', 'maxDrawdown', 'ddType', 'dailyLoss', 'co
 // payout cap. Le starting balance est le profit target de la phase 2 « Buffer
 // Zone » (« Only the target or profit goal of the buffer account is transferrable
 // to Sim Funded »). Ce montant n'est pas le profit du compte funded : il devient
-// son solde de depart, et seul ce qui est au-dessus se retire. Il va dans `buffer`,
-// pas dans `profitBeforePayout`.
+// son solde de depart, et seul ce qui est au-dessus se retire. C'est un objectif de
+// plus entre l'evaluation et le compte payable : il va dans `stageTarget`
+// (lib/best-deals.mjs), ni dans `buffer` (rien ne reste a garder au-dessus du solde
+// de depart) ni dans `profitBeforePayout`.
 // « To qualify your Sim Funded for payouts, you must be above your initial
 // starting balance by $500. » (Sim Funded Payouts) → profitBeforePayout 500.
 // « There are NO minimum days to trade to request your first payout » → minDays 0.
@@ -447,6 +449,7 @@ const CROSS_CHECKED = ['profitTarget', 'maxDrawdown', 'ddType', 'dailyLoss', 'co
 
 const PAYOUT_KEY_ORDER = [
   'fundedDrawdown',
+  'stageTarget',
   'profitBeforePayout',
   'buffer',
   'minPayout',
@@ -644,7 +647,7 @@ function evalFamilyPayouts(doc, program, caps, aboveBy500, noMinDays, split, not
     out[size] = packPayout({
       // Le profit a montrer sur le compte Sim Funded, pas l'objectif de la Buffer Zone.
       profitBeforePayout: 500,
-      buffer: starting,
+      stageTarget: starting,
       minPayout,
       maxPayout,
       minDays: 0,

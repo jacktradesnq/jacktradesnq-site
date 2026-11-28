@@ -400,9 +400,9 @@ test('un lot a prix fixe : son prix par compte et le prix d avant', () => {
 
 const HELP = JSON.parse(fs.readFileSync(fixture('blusky-help-2026-11-28.json'), 'utf8')).articles;
 
-const sfa = (buffer, maxPayout) => ({
+const sfa = (stageTarget, maxPayout) => ({
+  stageTarget,
   profitBeforePayout: 500,
-  buffer,
   minPayout: 500,
   maxPayout,
   minDays: 0,
