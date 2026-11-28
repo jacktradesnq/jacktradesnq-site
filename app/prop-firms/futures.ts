@@ -175,15 +175,15 @@ const E8_ZERO_PILLS: Pill[] = [
   { label: 'Payouts per account', value: '4, then a free challenge' },
 ];
 const E8_ZERO_CONTRACTS = { 25000: '1 → 2 → 3', 50000: '2 → 3 → 5', 100000: '3 → 5 → 8', 200000: '4 → 7 → 10' };
-// Their #pricing cards and FAQ (traderslaunch.com, read 21/10/2026): Premium and Legacy NYC
-// « Starts at 2 minis or 20 micros, up to 15 minis. At least 1 trade a week »; FAQ « Up to 5
-// funded futures accounts at a time », « At $100,000 in cumulative payouts you are paused and
-// become eligible for scaling opportunities », « You must place at least 1 trade per week,
-// both during the evaluation and in your SimFunded account ».
+// traderslaunch.com/faq read 28/11/2026, which contradicts the cards read 21/10/2026
+// (« up to 15 minis », « 1 trade a week », « eligible for scaling »):
+// « Place at least one trade in any 7 days in a row, on every account »,
+// « You can have up to 5 live futures accounts at a time, counting evaluations and funded accounts together »,
+// « When your total payouts reach $100,000, your next request pauses for a review of up to 5 business days ».
 const TL_ACCOUNT_PILLS: Pill[] = [
-  { label: 'Activity', value: 'At least 1 trade a week' },
-  { label: 'Funded accounts', value: 'Up to 5 at a time' },
-  { label: 'At $100K paid out', value: 'Paused, then eligible for scaling' },
+  { label: 'Activity', value: 'At least 1 trade in any 7 days' },
+  { label: 'Live accounts', value: 'Up to 5 at a time, evaluations included' },
+  { label: 'At $100K paid out', value: 'Next request pauses for a review of up to 5 business days' },
 ];
 // Daily payouts are in the firm line, so no « Winning days: None » (Angelo, 22/10/2026 : « si on a préicser
 // que c " daily payout " alors oui on enleve le winnoing day »).
@@ -192,7 +192,9 @@ const TL_PILLS: Pill[] = [
   { label: 'Payout from', value: '+1% profit' },
   { label: 'Payout cap', value: 'None' },
   { label: 'Drawdown', value: 'Locks at start balance, payouts don\'t lower it' },
-  { label: 'Contracts', value: 'Scale up to 15 minis' },
+  // traderslaunch.com/faq read 28/11/2026: « Your starting size is your limit; it does not grow over time. »
+  // Cards the same day: « that is your fixed limit. » (the 21/10 cards said « up to 15 minis »).
+  { label: 'Contracts', value: 'Fixed at the starting size' },
   ...TL_ACCOUNT_PILLS,
 ];
 // Traders Launch Static, its cards and « Static Accounts FAQ » on traderslaunch.com read

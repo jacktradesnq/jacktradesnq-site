@@ -11,6 +11,7 @@ import {
   checkSaleCoherence,
   earlyAccessStatus,
   fetchTradersLaunchPrograms,
+  payoutRulesForPrograms,
   programsFromSnapshot,
 } from './lib/firms/traderslaunch.mjs';
 
@@ -580,6 +581,123 @@ test('garde-fou : bannière illisible ou absente, la meme page passe (la banniè
     const progs = await fetchTradersLaunchPrograms({ read: async () => snap });
     assert.equal(progs.find((p) => p.name === 'Premium').plans[0].price, 159);
   }
+});
+
+/**
+ * Pages lues le 28/11/2026 (fetchPageText, texte sans balises) :
+ * FAQ https://traderslaunch.com/faq, regles https://traderslaunch.com/futures/rules,
+ * https://traderslaunch.com/payout-rules, drops https://traderslaunch.com/early-access,
+ * et https://traderslaunch.com/pricing (cartes Premium seulement, le HTML ne rend pas Static).
+ * La FAQ Static est dans le releve #pricing du meme jour.
+ */
+const pageText = (name) => fs.readFileSync(path.join(HERE, 'lib/firms/fixtures', name), 'utf8');
+const HELP_1128 = {
+  faq: pageText('traderslaunch-faq-2026-11-28.txt'),
+  futuresRules: pageText('traderslaunch-rules-2026-11-28.txt'),
+  payoutPage: pageText('traderslaunch-payout-2026-11-28.txt'),
+  earlyAccess: pageText('traderslaunch-early-2026-11-28.txt'),
+  errors: [],
+};
+
+test('payoutRules (28/11/2026) : Premium +1 %, Static sans buffer, Rapid au-dessus de 25 600', () => {
+  const programs = programsFromSnapshot(SNAP_1128);
+  const warnings = payoutRulesForPrograms(programs, { ...HELP_1128, snap: SNAP_1128 });
+  assert.deepEqual(warnings, []);
+  const rule = (name, size) => programs.find((p) => p.name === name).plans.find((p) => p.size === size).payoutRules;
+  const premium = {
+    profitBeforePayout: 0,
+    maxPayout: null,
+    minDays: 0,
+    consistency: null,
+    split: 80,
+  };
+  assert.deepEqual(rule('Premium', 100000), { ...premium, profitBeforePayout: 1000 });
+  assert.deepEqual(rule('Premium', 200000), { ...premium, profitBeforePayout: 2000 });
+  assert.deepEqual(rule('Premium', 300000), { ...premium, profitBeforePayout: 3000 });
+  for (const p of programs.find((x) => x.name === 'Premium').plans) {
+    assert.equal('buffer' in p.payoutRules, false);
+    assert.equal('minPayout' in p.payoutRules, false);
+    assert.equal('winningDays' in p.payoutRules, false);
+    assert.equal('fundedDrawdown' in p.payoutRules, false);
+  }
+  for (const size of [25000, 50000, 100000]) {
+    assert.deepEqual(rule('Static', size), {
+      buffer: 0,
+      minPayout: 200,
+      minDays: 0,
+      consistency: null,
+      split: 80,
+    });
+  }
+  assert.deepEqual(rule('Drop', 25000), {
+    profitBeforePayout: 850,
+    buffer: 600,
+    minPayout: 250,
+    minDays: 0,
+    consistency: null,
+    split: 80,
+  });
+  assert.equal('maxPayout' in rule('Drop', 25000), false);
+  // Le HTML de /pricing (sans navigateur) ne rend que Premium, et dit la meme chose que les cartes.
+  const pricing = pageText('traderslaunch-pricing-2026-11-28.txt');
+  assert.match(pricing, /Eligible for payouts once \+1%/);
+  assert.match(pricing, /Payout Caps None/);
+  assert.match(pricing, /that is your fixed limit/);
+});
+
+test('payoutRules : Legacy NYC, le +1 % n est pas le buffer stage (200K : 2 000, pas 1 000)', () => {
+  const programs = programsFromSnapshot(SNAP).filter((p) => p.name === 'Legacy NYC');
+  const warnings = payoutRulesForPrograms(programs, { ...HELP_1128, snap: SNAP });
+  assert.deepEqual(warnings, []);
+  const p = programs[0].plans.find((x) => x.size === 200000);
+  assert.equal(p.payoutRules.profitBeforePayout, 2000);
+  assert.equal(p.payoutRules.split, 80);
+  assert.equal('buffer' in p.payoutRules, false);
+});
+
+test('payoutRules : une phrase manquante retire la cle de ce programme, pas des autres', () => {
+  const programs = programsFromSnapshot(SNAP_1128);
+  const faq = HELP_1128.faq.replace('above +1% profit from its starting balance', 'above the line');
+  const warnings = payoutRulesForPrograms(programs, { ...HELP_1128, faq, snap: SNAP_1128 });
+  assert.ok(programs.find((p) => p.name === 'Premium').plans.every((p) => !('payoutRules' in p)));
+  assert.equal(programs.find((p) => p.name === 'Static').plans[0].payoutRules.minPayout, 200);
+  assert.equal(programs.find((p) => p.name === 'Drop').plans[0].payoutRules.minPayout, 250);
+  assert.match(warnings.join(' '), /Premium/);
+});
+
+test('payoutRules : Rapid illisible si le seuil et le minimum ne font pas le solde du 1er payout', () => {
+  const programs = programsFromSnapshot(SNAP_1128);
+  const earlyAccess = HELP_1128.earlyAccess.replace('reaches $25,850', 'reaches $25,900');
+  const warnings = payoutRulesForPrograms(programs, { ...HELP_1128, earlyAccess, snap: SNAP_1128 });
+  assert.ok(!('payoutRules' in programs.find((p) => p.name === 'Drop').plans[0]));
+  assert.equal(programs.find((p) => p.name === 'Premium').plans[0].payoutRules.profitBeforePayout, 1000);
+  assert.match(warnings.join(' '), /Drop/);
+});
+
+test('fetchTradersLaunchPrograms : page d aide illisible, cle absente, avertissement, firme pas en erreur', async () => {
+  const logs = [];
+  const progs = await fetchTradersLaunchPrograms({
+    read: async () => withBanner(SNAP_1128),
+    help: async () => {
+      throw new Error('HTTP 503 sur https://traderslaunch.com/faq');
+    },
+    log: (l) => logs.push(l),
+  });
+  assert.ok(progs.length > 0);
+  assert.ok(progs.every((p) => p.plans.every((x) => !('payoutRules' in x))));
+  assert.ok(logs.some((l) => /payoutRules/.test(l) && /non mise/.test(l)), logs.join(' | '));
+});
+
+test('fetchTradersLaunchPrograms : les pages d aide posent payoutRules sur chaque plan', async () => {
+  const logs = [];
+  const progs = await fetchTradersLaunchPrograms({
+    read: async () => withBanner(SNAP_1128),
+    help: async () => HELP_1128,
+    log: (l) => logs.push(l),
+  });
+  assert.equal(progs.find((p) => p.name === 'Static').plans[1].payoutRules.buffer, 0);
+  assert.equal(progs.find((p) => p.name === 'Drop').plans[0].payoutRules.buffer, 600);
+  assert.ok(!logs.some((l) => /payoutRules/.test(l) && /non mise/.test(l)), logs.join(' | '));
 });
 
 test('Daily Loss Limit : un texte qui n est ni un montant ni « None » reste une erreur', () => {

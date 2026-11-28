@@ -1,3 +1,5 @@
+import { fetchPageText } from '../cf-fetch.mjs';
+
 /**
  * Traders Launch, lu sur sa page d'accueil (https://traderslaunch.com), section #pricing.
  *
@@ -740,12 +742,260 @@ export async function readTradersLaunchPage({ chromium, url = TRADERSLAUNCH_URL,
 }
 
 /**
+ * Ce qu'il faut pour le 1er payout, lu le 28/11/2026. Montants en $ bruts, avant split.
+ * Une phrase attendue absente : la cle `payoutRules` n'est pas posee (objet complet ou rien).
+ *
+ * Premium et Legacy NYC, https://traderslaunch.com/faq , /futures/rules et /payout-rules :
+ * « You can request a payout once your SimFunded account is above +1% profit from its starting
+ * balance » → profitBeforePayout = 1 % de la taille. « There is no consistency rule once you're
+ * SimFunded » / « No consistency rules once funded » → consistency null. « No per-payout cap » →
+ * maxPayout null. « SimFunded accounts have no minimum number of trading days before you request
+ * a payout » → minDays 0. La carte #pricing du split affiche : « Eligible for payouts once +1% »,
+ * « Consistency Rule None », « Payout Caps None ». split = le split du prix affiche.
+ * Le buffer stage (« Buffer amounts: standard 60% and 80% accounts: 100K: $1,000; 200K: $2,000;
+ * 300K: $3,000. Legacy NYC accounts: 100K: $1,000; 200K: $1,000; 300K: $2,000. […] you move into
+ * your payout-eligible Simfunded account ») est un compte a part, avant le SimFunded : ce n'est
+ * pas le profit qui doit rester au retrait, la cle `buffer` n'est pas remplie.
+ *
+ * Static, FAQ de l'onglet (« The minimum payout is $200 of trading profit above the starting
+ * balance, measured before your split », « no separate buffer stage ») et carte (« Buffer None »,
+ * « Withdraw From $200 », « Consistency Rule None ») : buffer 0, minPayout 200, consistency null.
+ * Le minimum de jours funded vient de la FAQ generale (phrase citee plus haut). Le plafond
+ * journalier n'est pas un plafond de payout (« they are not payout limits »).
+ *
+ * Rapid (drop en vente), https://traderslaunch.com/early-access : « Withdraw eligible profit above
+ * $25,600, $250 minimum, before your split » et « Your first payout opens once your eligible
+ * balance reaches $25,850 » sur un « $25,000 starting capital » → buffer 600, minPayout 250,
+ * profitBeforePayout 850. « No consistency rule and no minimum trading days, in the evaluation or
+ * once sim funded ». Le drawdown funded (« stops trailing at $25,100 », montant $500 comme
+ * l'evaluation) ne differe pas en dollars : `fundedDrawdown` absente.
+ */
+
+const PAYOUT_PAGE_URLS = {
+  faq: 'https://traderslaunch.com/faq',
+  futuresRules: 'https://traderslaunch.com/futures/rules',
+  payoutPage: 'https://traderslaunch.com/payout-rules',
+  earlyAccess: 'https://traderslaunch.com/early-access',
+};
+
+/** HTML d'une page d'aide → le texte lu (balises retirees, entites decodees). */
+export function htmlToText(html) {
+  return String(html ?? '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const normText = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+
+const publishedSplitOf = (plan) => {
+  const m = /Price shown for the (\d+)% split\./.exec(plan?.note ?? '');
+  return m ? Number(m[1]) : null;
+};
+
+const usd = (n) => `$${Number(n).toLocaleString('en-US')}`;
+
+function planCard(snap, programName, size, split) {
+  const groups =
+    programName === 'Legacy NYC'
+      ? [snap?.legacy]
+      : (snap?.views ?? []).filter((v) => (programName === 'Drop' ? isDropsTab(v.account) : v.account === programName));
+  const cards = groups.flatMap((g) => (g?.splits ?? []).flatMap((s) => s.cards ?? []));
+  return cards.find((c) => {
+    const href = String(c?.href ?? '');
+    const q = href.indexOf('?');
+    const params = new URLSearchParams(q === -1 ? '' : href.slice(q + 1));
+    return money(params.get('size')) === size && money(params.get('split')) === split;
+  });
+}
+
+/**
+ * Premium / Legacy : les trois pages d'aide et la carte du split affiche doivent porter les memes regles.
+ * @returns {object|null}
+ */
+function premiumPayoutRules(plan, cardText, { faq, futuresRules, payoutPage }) {
+  const faqT = normText(faq);
+  const rulesT = normText(futuresRules);
+  const payT = normText(payoutPage);
+  const cardT = normText(cardText);
+  const split = publishedSplitOf(plan);
+  if (
+    !faq ||
+    !/SimFunded account is above \+1% profit from its starting balance/.test(faqT) ||
+    !/There is no consistency rule once you're SimFunded/.test(faqT) ||
+    !/No per-payout cap/.test(faqT) ||
+    !/SimFunded accounts have no minimum number of trading days before you request a payout/.test(faqT) ||
+    !futuresRules ||
+    !/funded account profit is above \+1%/.test(rulesT) ||
+    !/No per-payout cap/.test(rulesT) ||
+    !/No consistency rules once funded/.test(rulesT) ||
+    !payoutPage ||
+    !/above \+1% profit/.test(payT) ||
+    !/No per-payout cap/.test(payT) ||
+    !/No consistency rules once funded/.test(payT) ||
+    cardText == null ||
+    !/Eligible for payouts once \+1%/.test(cardT) ||
+    !/Consistency Rule None/.test(cardT) ||
+    !/Payout Caps None/.test(cardT) ||
+    split == null ||
+    plan.size % 100 !== 0
+  ) {
+    return null;
+  }
+  return {
+    profitBeforePayout: plan.size / 100,
+    maxPayout: null,
+    minDays: 0,
+    consistency: null,
+    split,
+  };
+}
+
+/** Static : la FAQ de l'onglet, la carte, et le minimum de jours de la FAQ generale. */
+function staticPayoutRules(plan, cardText, staticFaq, { faq }) {
+  const faqT = normText(staticFaq);
+  const cardT = normText(cardText);
+  const split = publishedSplitOf(plan);
+  if (
+    !staticFaq ||
+    !/no separate buffer stage/i.test(faqT) ||
+    !/The minimum payout is \$200 of trading profit above the starting balance, measured before your split/.test(faqT) ||
+    !faq ||
+    !/SimFunded accounts have no minimum number of trading days before you request a payout/.test(normText(faq)) ||
+    cardText == null ||
+    !/Buffer None/.test(cardT) ||
+    !/Withdraw From \$200/.test(cardT) ||
+    !/Consistency Rule None/.test(cardT) ||
+    split == null
+  ) {
+    return null;
+  }
+  return { buffer: 0, minPayout: 200, minDays: 0, consistency: null, split };
+}
+
+/**
+ * Le drop en vente sur /early-access. Les trois chiffres doivent se recouper
+ * (seuil + minimum = solde du 1er payout) et la carte doit dire les memes montants.
+ */
+function dropPayoutRules(plan, cardText, { earlyAccess }) {
+  const early = normText(earlyAccess);
+  const at = early.search(/How do payouts work\?/i);
+  const end = early.search(/Past Drops|Drop History/i);
+  if (!earlyAccess || at === -1) return null;
+  const block = early.slice(at, end === -1 || end < at ? undefined : end);
+  const above = /Withdraw eligible profit above \$([\d,]+), \$([\d,]+) minimum, before your split/.exec(block);
+  const opens = /first payout opens once your eligible balance reaches \$([\d,]+)/.exec(block);
+  const starts = [...early.matchAll(/\$([\d,]+) starting capital/g)].map((m) => money(m[1]));
+  const split = publishedSplitOf(plan);
+  const floor = above ? money(above[1]) : null;
+  const min = above ? money(above[2]) : null;
+  const openAt = opens ? money(opens[1]) : null;
+  const cardT = normText(cardText);
+  if (
+    floor == null ||
+    min == null ||
+    openAt == null ||
+    openAt !== floor + min ||
+    floor <= plan.size ||
+    new Set(starts).size !== 1 ||
+    starts[0] !== plan.size ||
+    !/No consistency rule and no minimum trading days, in the evaluation or once sim funded/.test(early) ||
+    cardText == null ||
+    !cardT.includes(`Withdraw Above ${usd(floor)}`) ||
+    !cardT.includes(`${usd(min)} minimum`) ||
+    !/Consistency Rule None/.test(cardT) ||
+    split == null
+  ) {
+    return null;
+  }
+  return {
+    profitBeforePayout: openAt - plan.size,
+    buffer: floor - plan.size,
+    minPayout: min,
+    minDays: 0,
+    consistency: null,
+    split,
+  };
+}
+
+/**
+ * Pose `payoutRules` sur chaque plan dont les pages se lisent. Rend les avertissements
+ * (cle non posee). Ne jette pas : une page illisible ne rend pas la firme stale.
+ *
+ * @param {Array<{name: string, plans: object[]}>} programs
+ * @param {{faq?: string|null, futuresRules?: string|null, payoutPage?: string|null,
+ *          earlyAccess?: string|null, staticFaq?: string|null, snap?: object}} sources
+ * @returns {string[]}
+ */
+export function payoutRulesForPrograms(programs, sources = {}) {
+  const warnings = [];
+  const snap = sources.snap ?? null;
+  const staticFaq = sources.staticFaq ?? snap?.views?.find((v) => v.account === 'Static')?.faq?.text ?? null;
+  for (const program of programs ?? []) {
+    for (const plan of program.plans ?? []) {
+      const tag = `${program.name} ${plan.size / 1000}K`;
+      const split = publishedSplitOf(plan);
+      const card = planCard(snap, program.name, plan.size, split);
+      let rules = null;
+      if (program.name === 'Premium' || program.name === 'Legacy NYC') {
+        rules = premiumPayoutRules(plan, card?.text, sources);
+      } else if (program.name === 'Static') {
+        rules = staticPayoutRules(plan, card?.text, staticFaq, sources);
+      } else if (program.name === 'Drop') {
+        rules = dropPayoutRules(plan, card?.text, sources);
+      } else {
+        warnings.push(`${tag} : programme sans regle de payout lue, cle non posee`);
+        continue;
+      }
+      if (!rules) {
+        warnings.push(`${tag} : regles de payout illisibles, cle non posee`);
+        continue;
+      }
+      plan.payoutRules = rules;
+    }
+  }
+  return warnings;
+}
+
+/** Les quatre pages d'aide. Une URL en echec reste null et va dans `errors`, sans jeter. */
+export async function fetchPayoutPages({ fetchText = fetchPageText } = {}) {
+  const entries = await Promise.all(
+    Object.entries(PAYOUT_PAGE_URLS).map(async ([key, url]) => {
+      try {
+        return [key, htmlToText(await fetchText(url)), null];
+      } catch (err) {
+        return [key, null, `${url} : ${err.message}`];
+      }
+    }),
+  );
+  const out = { errors: [] };
+  for (const [key, text, err] of entries) {
+    out[key] = text;
+    if (err) out.errors.push(err);
+  }
+  return out;
+}
+
+/**
  * Lit et parse. Toute erreur est parlante : l'appelant la journalise et garde
  * les anciennes donnees (stale), il ne l'avale pas.
+ * Les regles du 1er payout sont a part : une page d'aide illisible laisse la cle
+ * absente et ecrit une ligne d'avertissement, sans rendre la firme stale.
  *
- * @param {{read?: () => Promise<object>, log?: (s: string) => void}} [opts]  `read` injectable pour les tests
+ * @param {{read?: () => Promise<object>, help?: () => Promise<object>, log?: (s: string) => void}} [opts]
+ *        `read` injectable pour les tests. Sans `help`, un `read` injecte ne va pas sur le reseau.
  */
-export async function fetchTradersLaunchPrograms({ read, log = () => {} } = {}) {
+export async function fetchTradersLaunchPrograms({ read, help, log = () => {} } = {}) {
   let snap;
   if (read) {
     snap = await read();
@@ -766,5 +1016,18 @@ export async function fetchTradersLaunchPrograms({ read, log = () => {} } = {}) 
       ? `bannière « ${sale.message} » : chaque carte a son prix barre`
       : 'bannière sans remise sur tous les comptes (ou illisible) : pas de recoupement',
   );
-  return programsFromSnapshot(snap, { log });
+  const programs = programsFromSnapshot(snap, { log });
+  // Un releve injecte sans `help` (les tests de prix) ne va pas chercher les pages d'aide.
+  if (read && help === undefined) return programs;
+  let pages;
+  try {
+    pages = help ? await help() : await fetchPayoutPages();
+  } catch (err) {
+    log(`payoutRules non mises a jour (${err.message})`);
+    return programs;
+  }
+  const warnings = payoutRulesForPrograms(programs, { ...pages, snap });
+  const missed = [...(pages?.errors ?? []), ...warnings];
+  if (missed.length) log(`payoutRules non mises a jour : ${missed.join(' ; ')}`);
+  return programs;
 }

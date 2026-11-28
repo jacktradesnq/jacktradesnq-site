@@ -30,7 +30,14 @@
               },
               "minDays": 0,
               "dailyLoss": null,
-              "originalPrice": 159
+              "originalPrice": 159,
+              "payoutRules": {
+                "profitBeforePayout": 1000,
+                "maxPayout": null,
+                "minDays": 0,
+                "consistency": null,
+                "split": 80
+              }
             },
             {
               "size": 200000,
@@ -46,7 +53,14 @@
               },
               "minDays": 0,
               "dailyLoss": null,
-              "originalPrice": 299
+              "originalPrice": 299,
+              "payoutRules": {
+                "profitBeforePayout": 2000,
+                "maxPayout": null,
+                "minDays": 0,
+                "consistency": null,
+                "split": 80
+              }
             },
             {
               "size": 300000,
@@ -62,7 +76,14 @@
               },
               "minDays": 0,
               "dailyLoss": null,
-              "originalPrice": 599
+              "originalPrice": 599,
+              "payoutRules": {
+                "profitBeforePayout": 3000,
+                "maxPayout": null,
+                "minDays": 0,
+                "consistency": null,
+                "split": 80
+              }
             }
           ]
         },
@@ -85,7 +106,14 @@
                 "90": 118.3
               },
               "dailyLoss": null,
-              "originalPrice": 149
+              "originalPrice": 149,
+              "payoutRules": {
+                "buffer": 0,
+                "minPayout": 200,
+                "minDays": 0,
+                "consistency": null,
+                "split": 80
+              }
             },
             {
               "size": 50000,
@@ -101,7 +129,14 @@
                 "90": 237.3
               },
               "dailyLoss": null,
-              "originalPrice": 299
+              "originalPrice": 299,
+              "payoutRules": {
+                "buffer": 0,
+                "minPayout": 200,
+                "minDays": 0,
+                "consistency": null,
+                "split": 80
+              }
             },
             {
               "size": 100000,
@@ -117,7 +152,14 @@
                 "90": 475.3
               },
               "dailyLoss": null,
-              "originalPrice": 599
+              "originalPrice": 599,
+              "payoutRules": {
+                "buffer": 0,
+                "minPayout": 200,
+                "minDays": 0,
+                "consistency": null,
+                "split": 80
+              }
             }
           ]
         },
@@ -141,7 +183,15 @@
                 "90": 95.38
               },
               "contracts": "10 micros total; no minis",
-              "minDays": 0
+              "minDays": 0,
+              "payoutRules": {
+                "profitBeforePayout": 850,
+                "buffer": 600,
+                "minPayout": 250,
+                "minDays": 0,
+                "consistency": null,
+                "split": 80
+              }
             }
           ]
         }
