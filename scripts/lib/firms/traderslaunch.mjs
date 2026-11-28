@@ -1,4 +1,7 @@
+import fs from 'node:fs';
+
 import { fetchPageText } from '../cf-fetch.mjs';
+import { phrasePresente } from '../guet-firmes.mjs';
 
 /**
  * Traders Launch, lu sur sa page d'accueil (https://traderslaunch.com), section #pricing.
@@ -1008,6 +1011,49 @@ export async function fetchPayoutPages({ fetchText = fetchPageText } = {}) {
   return out;
 }
 
+const FUNDED_SOURCES = new URL('../../../content/prop-firms/funded-sources.json', import.meta.url);
+
+/**
+ * Les phrases sources marquées « navigateur » dans content/prop-firms/funded-sources.json (l'onglet Static
+ * de traderslaunch.com, que seul un navigateur affiche) absentes du relevé du jour. Le guet des firmes, sans
+ * navigateur, ne peut pas les relire : la synchro, qui ouvre déjà l'onglet chaque jour, le fait (28/11/2026,
+ * Angelo : « en retard? ca veut dire que nos sync sont pas assez bon? »).
+ * @param {object} snap  le relevé de readTradersLaunchPage
+ * @param {object} sources  le contenu de funded-sources.json
+ * @returns {{ libelle: string, texte: string, phrase: string }[]}
+ */
+export function phrasesNavigateurAbsentes(snap, sources) {
+  const textes = [];
+  (function walk(v) {
+    if (typeof v === 'string') textes.push(v);
+    else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+  })(snap);
+  const out = [];
+  for (const e of sources?.firmes?.['traders-launch']?.textes ?? []) {
+    for (const x of [e, ...(e.autres ?? [])]) {
+      if (x.navigateur && !phrasePresente(x.phrase, textes)) out.push({ libelle: e.libelle, texte: e.texte, phrase: x.phrase });
+    }
+  }
+  return out;
+}
+
+/** Journal + fichier lu par l'alerte Discord du workflow (TEXTES_A_RELIRE), une ligne par phrase disparue. */
+function signalerPhrasesAbsentes(snap, log) {
+  let sources;
+  try {
+    sources = JSON.parse(fs.readFileSync(FUNDED_SOURCES, 'utf8'));
+  } catch (err) {
+    log(`AVERTISSEMENT phrases sources illisibles (${err.message}) : textes de l'onglet Static non verifies`);
+    return;
+  }
+  const absentes = phrasesNavigateurAbsentes(snap, sources);
+  log(`phrases sources de l'onglet Static : ${absentes.length} disparue(s)`);
+  if (!absentes.length) return;
+  const lignes = absentes.map((a) => `Traders Launch · ${a.libelle} « ${a.texte} » : phrase disparue « ${a.phrase} »`);
+  for (const l of lignes) log(`AVERTISSEMENT texte du site a relire : ${l}`);
+  if (process.env.TEXTES_A_RELIRE) fs.appendFileSync(process.env.TEXTES_A_RELIRE, lignes.join('\n') + '\n');
+}
+
 /**
  * Lit et parse. Toute erreur est parlante : l'appelant la journalise et garde
  * les anciennes donnees (stale), il ne l'avale pas.
@@ -1039,6 +1085,7 @@ export async function fetchTradersLaunchPrograms({ read, help, log = () => {} } 
       : 'bannière sans remise sur tous les comptes (ou illisible) : pas de recoupement',
   );
   const programs = programsFromSnapshot(snap, { log });
+  signalerPhrasesAbsentes(snap, log);
   // Un releve injecte sans `help` (les tests de prix) ne va pas chercher les pages d'aide.
   if (read && help === undefined) return programs;
   let pages;

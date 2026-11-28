@@ -3,7 +3,7 @@
     "Source de chaque règle « funded » écrite à la main dans app/prop-firms/futures.ts (FUNDED et les constantes qu'il utilise, NO_ACTIVATION_FEE) : une entrée par texte affiché, avec la page de la firme d'où il vient et la phrase exacte de cette page.",
     "scripts/funded-sources.test.mjs échoue quand un texte de FUNDED n'a pas d'entrée ici, quand il a changé dans futures.ts sans que son entrée change, ou quand une entrée n'a plus de texte affiché : changer un texte du site = relire sa page et mettre sa phrase ici.",
     "Le guet des firmes (scripts/guet-firmes.mjs, chaque jour sur le Mac) relit chaque page et alerte dans #runner, section « Textes du site à relire », quand une phrase n'y est plus (comparaison tolérante aux espaces, insécables, guillemets et apostrophes typographiques, casse ; rien d'autre).",
-    "Champs : programmes (les programmes de FUNDED qui affichent ce texte ; vide = toute la firme), libelle, taille (lignes par taille), texte (tel qu'affiché), url, phrase, autres (phrases d'un texte qui réunit plusieurs faits), navigateur (phrase visible seulement dans une page rendue par un navigateur : onglet Static de traderslaunch.com, non relue par le guet), note."
+    "Champs : programmes (les programmes de FUNDED qui affichent ce texte ; vide = toute la firme), libelle, taille (lignes par taille), texte (tel qu'affiché), url, phrase, autres (phrases d'un texte qui réunit plusieurs faits), navigateur (phrase visible seulement dans une page rendue par un navigateur : onglet Static de traderslaunch.com, non relue par le guet, relue chaque jour par la synchro du site sur le relevé qu'elle fait déjà de l'onglet, alerte Discord de la synchro si elle disparaît), note."
   ],
   "relu": "2026-11-28",
   "firmes": {

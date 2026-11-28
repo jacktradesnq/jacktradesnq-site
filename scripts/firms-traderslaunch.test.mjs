@@ -291,6 +291,7 @@ test('fetchTradersLaunchPrograms : lit le releve, journalise Early Access', asyn
   assert.deepEqual(logs, [
     'Early Access : aucun drop en vente',
     'bannière sans remise sur tous les comptes (ou illisible) : pas de recoupement',
+    "phrases sources de l'onglet Static : 0 disparue(s)",
   ]);
   assert.equal(TRADERSLAUNCH_SOURCE, 'page traderslaunch.com');
 });
@@ -719,4 +720,14 @@ test('buffer stage : sans la phrase « Buffer amounts », Premium perd sa cle (o
   const warnings = payoutRulesForPrograms(programs, { ...HELP_1128, faq, snap: SNAP_1128 });
   assert.equal(warnings.length, 3);
   assert.equal(programs[0].plans.some((p) => 'payoutRules' in p), false);
+});
+
+test('phrases « navigateur » de l onglet Static : présentes dans le relevé du 28/11, une phrase changée est signalée', async () => {
+  const { phrasesNavigateurAbsentes } = await import('./lib/firms/traderslaunch.mjs');
+  const sources = JSON.parse(fs.readFileSync(new URL('../content/prop-firms/funded-sources.json', import.meta.url), 'utf8'));
+  assert.deepEqual(phrasesNavigateurAbsentes(SNAP_1128, sources), []);
+  const change = JSON.parse(JSON.stringify(SNAP_1128).replaceAll('$1,000 per day', '$1,500 per day'));
+  const abs = phrasesNavigateurAbsentes(change, sources);
+  assert.equal(abs.length, 1);
+  assert.match(abs[0].phrase, /\$25K \$1,000 per day/);
 });
