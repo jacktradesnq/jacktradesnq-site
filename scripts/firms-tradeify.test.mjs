@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 import { formatPriceValue, parseTradeify, runTradeify } from './scrape-tradeify.mjs';
+import { tradeifyPayoutRules } from './lib/firms/tradeify-payout.mjs';
 import { parseCodes } from '../lib/firm-codes.mjs';
 import { firmAt } from '../lib/promo-ends.mjs';
 
@@ -392,7 +393,10 @@ test('Inter Miami dans le JSON : mêmes chiffres que leur carte Tradovate du 19/
   );
   // Chaque compte vendu aussi sans daily loss (leur bouton DLL Type « None », dllData) : filtre With et Without.
   assert.ok(miami.plans.every((p) => p.alsoWithoutDailyLoss === true));
-  assert.equal(miami.payoutFrequency, 'Daily');
+  // Carte du 28/11/2026 : « Daily » est en commentaire, la ligne active est
+  // « Payout Frequency » « Anytime », tooltip « Payouts can be requested anytime and multiple times a day. »
+  // (https://tradeify.co/#pricing). L'ancienne valeur « Daily » est contredite.
+  assert.equal(miami.payoutFrequency, 'Anytime, payouts can be requested anytime and multiple times a day');
   assert.equal(miami.minPayout, '$200 / $400 / $600 gross (10K / 25K / 50K)');
   // Pas publiés pour Inter Miami : ni max payout (leur « Daily Profit Cap » est en commentaire), ni
   // activation fee, ni consistency une fois funded.
@@ -479,6 +483,109 @@ test('la note de Select 50K reprend le 30 %, le 50 % et le reset fee de leur pag
   // Relue une 2e fois : plus rien à changer.
   const again = await runTradeify(data, { read: async () => PAGE_1122, now: RECORDED_1122, log: () => {} });
   assert.deepEqual(again.changes, []);
+});
+
+// Pages d'aide lues le 28/11/2026 (fixtures). Le lecteur doit rendre payoutRules
+// avant que le code existe : l'import de tradeify-payout.mjs échoue tant qu'il n'est pas écrit.
+const readFix = (name) => fs.readFileSync(new URL(`./lib/firms/fixtures/${name}`, import.meta.url), 'utf8');
+const PAYOUT_PAGES = () => ({
+  growth: readFix('tradeify-growth-payout-2026-11-28.txt'),
+  lightning: readFix('tradeify-lightning-payout-2026-11-28.txt'),
+  select: readFix('tradeify-select-payout-2026-11-28.txt'),
+  select300: readFix('tradeify-select-300k-2026-11-28.txt'),
+  miami: readFix('tradeify-miami-faq-2026-11-28.txt'),
+  cardHtml: readFix('tradeify-card-payout-2026-11-28.html'),
+});
+
+test('fixtures du 28/11/2026 : payoutRules du 1er payout, plan par plan, rien inventé', () => {
+  const { bySize, warnings } = tradeifyPayoutRules(PAYOUT_PAGES());
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(bySize.Growth, {
+    25000: { profitBeforePayout: 1500, minPayout: 250, maxPayout: 1000, winningDays: { count: 5, minProfit: 100 }, consistency: 35, split: 90 },
+    50000: { profitBeforePayout: 3000, minPayout: 500, maxPayout: 1500, winningDays: { count: 5, minProfit: 150 }, consistency: 35, split: 90 },
+    100000: { profitBeforePayout: 4500, minPayout: 1000, maxPayout: 2000, winningDays: { count: 5, minProfit: 200 }, consistency: 35, split: 90 },
+    150000: { profitBeforePayout: 6500, minPayout: 1500, maxPayout: 2500, winningDays: { count: 5, minProfit: 250 }, consistency: 35, split: 90 },
+  });
+  // La carte dit encore « 5 Days », l'aide dit « No Minimum Trading Day Count » : minDays absent.
+  for (const plan of Object.values(bySize.Lightning)) assert.equal('minDays' in plan, false);
+  assert.deepEqual(bySize.Lightning, {
+    25000: { profitBeforePayout: 1500, minPayout: 1000, maxPayout: 1000, consistency: 20, split: 90 },
+    50000: { profitBeforePayout: 3000, minPayout: 1000, maxPayout: 2000, consistency: 20, split: 90 },
+    100000: { profitBeforePayout: 6000, minPayout: 1000, maxPayout: 2500, consistency: 20, split: 90 },
+    150000: { profitBeforePayout: 9000, minPayout: 1000, maxPayout: 3000, consistency: 20, split: 90 },
+  });
+  const selectShared = { minPayout: 250, consistency: null, split: 90 };
+  assert.deepEqual(bySize.Select, {
+    25000: selectShared,
+    50000: selectShared,
+    100000: selectShared,
+    150000: selectShared,
+    // 300K : le minimum de $250 n'est pas écrit sur sa page.
+    300000: { consistency: null, split: 90 },
+  });
+  assert.deepEqual(bySize['Inter Miami'], {
+    10000: { minPayout: 200, maxPayout: 12000, minDays: 0, split: 80 },
+    25000: { minPayout: 400, maxPayout: 12000, minDays: 0, split: 80 },
+    50000: { minPayout: 600, maxPayout: 12000, minDays: 0, split: 80 },
+  });
+  // La page de définition confirme Select funded sans consistency (pas une déduction).
+  assert.match(readFix('tradeify-consistency-2026-11-28.txt'), /There is no consistency rule for Select accounts in funded mode/);
+});
+
+test('une page d\'aide incomplète : ce programme ne rend pas payoutRules, les autres restent', () => {
+  const pages = PAYOUT_PAGES();
+  pages.growth = pages.growth.replace('your balance must reach at least', 'your balance must reach');
+  const { bySize, warnings } = tradeifyPayoutRules(pages);
+  assert.equal(bySize.Growth, undefined);
+  assert.ok(bySize.Lightning);
+  assert.match(warnings.join('\n'), /Growth/);
+});
+
+test('aide illisible : payoutRules du JSON gardé, firme pas stale, NOTICE', async () => {
+  const data = freshData();
+  const plan = data.firms.find((f) => f.id === 'tradeify').programs.find((p) => p.name === 'Growth').plans.find((p) => p.size === 25000);
+  plan.payoutRules = { split: 90, minPayout: 1 };
+  const lines = [];
+  const res = await runTradeify(data, {
+    read: async () => PAGE,
+    readHelp: async () => {
+      throw new Error('HTTP 403 sur https://help.tradeify.co/');
+    },
+    now: RECORDED,
+    log: (l) => lines.push(l),
+  });
+  assert.equal(res.ok, true);
+  assert.equal(data.firms.find((f) => f.id === 'tradeify').stale, false);
+  assert.deepEqual(plan.payoutRules, { split: 90, minPayout: 1 });
+  assert.match(lines.join('\n'), /NOTICE — règles de payout non relues/);
+  assert.doesNotMatch(lines.join('\n'), /ÉCHEC/);
+});
+
+test('aide lisible : payoutRules remplace l\'objet entier, une 2e relecture ne le rechange pas', async () => {
+  const data = freshData();
+  const plan = data.firms.find((f) => f.id === 'tradeify').programs.find((p) => p.name === 'Growth').plans.find((p) => p.size === 25000);
+  plan.payoutRules = { split: 1 };
+  const res = await runTradeify(data, { read: async () => PAGE, readHelp: async () => PAYOUT_PAGES(), now: RECORDED, log: quiet });
+  assert.equal(res.ok, true);
+  assert.deepEqual(plan.payoutRules, {
+    profitBeforePayout: 1500,
+    minPayout: 250,
+    maxPayout: 1000,
+    winningDays: { count: 5, minProfit: 100 },
+    consistency: 35,
+    split: 90,
+  });
+  assert.ok(res.changes.some((c) => c.includes('payoutRules')));
+  const again = await runTradeify(data, { read: async () => PAGE, readHelp: async () => PAYOUT_PAGES(), now: RECORDED, log: quiet });
+  assert.ok(!again.changes.some((c) => c.includes('payoutRules')));
+});
+
+test('carte Lightning « None » : minDays 0, parce que l\'aide et la carte disent la même chose', () => {
+  const pages = PAYOUT_PAGES();
+  pages.cardHtml = '<script>const LightningData = [["Payout Frequency", "None"]];</script>';
+  const { bySize, warnings } = tradeifyPayoutRules(pages);
+  assert.deepEqual(warnings, []);
+  assert.equal(bySize.Lightning[25000].minDays, 0);
 });
 
 test('page du 19/11 (mode 50 % seul, aucun mode coché) : la note n\'est pas touchée', async () => {
