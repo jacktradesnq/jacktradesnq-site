@@ -4628,6 +4628,238 @@
           ]
         }
       ]
+    },
+    {
+      "id": "propr",
+      "name": "Propr",
+      "logo": "/logos/propr.svg",
+      "url": "https://app.propr.xyz/r/JTNQ",
+      "lastChecked": "2026-12-02",
+      "markets": [
+        "Crypto",
+        "Stocks",
+        "Indices",
+        "Commodities"
+      ],
+      "pairs": {
+        "count": 141,
+        "title": "141 assets available to trade on Propr: Crypto 81 · Stocks 53 · Indices 2 · Commodities 5"
+      },
+      "promo": {
+        "code": "JTNQ",
+        "discountPct": 30,
+        "endsAt": null,
+        "firstPurchase": true,
+        "lastChecked": "2026-12-02"
+      },
+      "programs": [
+        {
+          "name": "Max",
+          "steps": "1 step",
+          "split": "80%",
+          "profitTarget": "10%",
+          "maxDrawdown": "5%",
+          "ddType": "Static",
+          "dailyLoss": "3%",
+          "pairs": {
+            "count": 4,
+            "title": "All four come with every Max: S&P 500 · Nasdaq · Gold · Oil"
+          },
+          "note": "",
+          "plans": [
+            {
+              "size": 5000,
+              "price": 49,
+              "promoPrice": 34.3
+            },
+            {
+              "size": 10000,
+              "price": 95,
+              "promoPrice": 66.5
+            },
+            {
+              "size": 25000,
+              "price": 249,
+              "promoPrice": 174.3
+            },
+            {
+              "size": 50000,
+              "price": 495,
+              "promoPrice": 346.5
+            }
+          ]
+        },
+        {
+          "name": "Turbo",
+          "steps": "1 step",
+          "split": "80%",
+          "profitTarget": "9%",
+          "maxDrawdown": "3%",
+          "ddType": "Static",
+          "dailyLoss": "3%",
+          "note": "",
+          "plans": [
+            {
+              "size": 5000,
+              "price": 25,
+              "promoPrice": null
+            },
+            {
+              "size": 10000,
+              "price": 50,
+              "promoPrice": null
+            },
+            {
+              "size": 25000,
+              "price": 125,
+              "promoPrice": null
+            },
+            {
+              "size": 50000,
+              "price": 245,
+              "promoPrice": null
+            },
+            {
+              "size": 100000,
+              "price": 450,
+              "promoPrice": null
+            },
+            {
+              "size": 200000,
+              "price": 899,
+              "promoPrice": null
+            }
+          ]
+        },
+        {
+          "name": "Classic",
+          "steps": "1 step",
+          "split": "80%",
+          "profitTarget": "10%",
+          "maxDrawdown": "6%",
+          "ddType": "Static",
+          "dailyLoss": "3%",
+          "note": "",
+          "plans": [
+            {
+              "size": 5000,
+              "price": 60,
+              "promoPrice": null
+            },
+            {
+              "size": 10000,
+              "price": 110,
+              "promoPrice": null
+            },
+            {
+              "size": 25000,
+              "price": 275,
+              "promoPrice": null
+            },
+            {
+              "size": 50000,
+              "price": 495,
+              "promoPrice": null
+            },
+            {
+              "size": 100000,
+              "price": 999,
+              "promoPrice": null
+            },
+            {
+              "size": 200000,
+              "price": 1998,
+              "promoPrice": null
+            }
+          ]
+        },
+        {
+          "name": "Pro",
+          "steps": "1 step",
+          "split": "80%",
+          "profitTarget": "12%",
+          "maxDrawdown": "5%",
+          "ddType": "Static",
+          "dailyLoss": "3%",
+          "note": "",
+          "plans": [
+            {
+              "size": 5000,
+              "price": 45,
+              "promoPrice": null
+            },
+            {
+              "size": 10000,
+              "price": 85,
+              "promoPrice": null
+            },
+            {
+              "size": 25000,
+              "price": 185,
+              "promoPrice": null
+            },
+            {
+              "size": 50000,
+              "price": 355,
+              "promoPrice": null
+            },
+            {
+              "size": 100000,
+              "price": 699,
+              "promoPrice": null
+            },
+            {
+              "size": 200000,
+              "price": 1399,
+              "promoPrice": null
+            }
+          ]
+        },
+        {
+          "name": "Classic 2-Step",
+          "rulesKey": "Classic 2-Step",
+          "steps": "2 steps",
+          "split": "80%",
+          "profitTarget": "5% → 10%",
+          "maxDrawdown": "8%",
+          "ddType": "Trailing",
+          "dailyLoss": "5%",
+          "note": "",
+          "plans": [
+            {
+              "size": 5000,
+              "price": 50,
+              "promoPrice": null
+            },
+            {
+              "size": 10000,
+              "price": 100,
+              "promoPrice": null
+            },
+            {
+              "size": 25000,
+              "price": 250,
+              "promoPrice": null
+            },
+            {
+              "size": 50000,
+              "price": 450,
+              "promoPrice": null
+            },
+            {
+              "size": 100000,
+              "price": 749,
+              "promoPrice": null
+            },
+            {
+              "size": 200000,
+              "price": 1499,
+              "promoPrice": null
+            }
+          ]
+        }
+      ],
+      "stale": false
     }
   ]
 }
