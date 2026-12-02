@@ -177,6 +177,18 @@ const DETAILS: Record<string, Record<string, { split?: string; leverage: string;
     '1-Step': { leverage: 'Up to 100x' },
     Instant: { leverage: 'Up to 100x' },
   },
+  // Tradeify Perps, read 02/12/2026: tradeifyperps.co « Up to 40× leverage », its tip « Leverage is set per
+  // instrument, from 2× up to 40×. Your total exposure is capped at 40× your balance. Choosing no daily loss limit
+  // halves your leverage for the account. »; per instrument, help.tradeifyperps.co « Markets and leverage » (« 3%
+  // daily loss limit » / « No daily loss limit » columns: « half the leverage of the 3% daily loss limit option on
+  // every instrument, rounded down to a whole number »). Split from the synced program (« Profit split 80% to you »).
+  'tradeify-perps': {
+    Limitless: {
+      leverage: 'Up to 40x',
+      leverageTitle:
+        'S&P 500 40x · Nasdaq 100 30x · gold 20x · BTC, ETH, oil 10x · SOL, XRP, BNB, silver 8x · HYPE, copper, natural gas, platinum 5x · ZEC 3x · stocks 2–5x · half, rounded down, without the daily loss limit · total exposure up to 40x the balance',
+    },
+  },
 };
 
 // Payout pace of a firm with no funded rules written below. Vest, docs.vestmarkets.com/vest-capital,
@@ -284,6 +296,22 @@ const FUNDED: Record<string, Record<string, Funded>> = {
       rows: [],
     },
   },
+  // Tradeify Perps, read 02/12/2026: tradeifyperps.co, the Funded face of every card (« Payouts Anytime, no cap »)
+  // and its FAQ (« Whenever you like, 24/7 … the minimum is $200, and there’s no cap on a single payout and no
+  // lifetime cap »); help.tradeifyperps.co « The Limitless plan guide » (« There’s no profit target and no
+  // consistency requirement » on the funded account, « Each payout reduces your balance by the gross payout, but
+  // your maximum loss floor doesn’t move »). No « Lifetime payouts » pill: « no cap » is already written.
+  'tradeify-perps': {
+    Limitless: {
+      pills: [
+        { label: 'Consistency', value: 'None' },
+        { label: 'Payout request', value: 'Anytime, no cap' },
+        { label: 'Minimum payout', value: '$200' },
+        { label: 'Drawdown after a payout', value: 'Doesn’t move' },
+      ],
+      rows: [],
+    },
+  },
 };
 
 const SUMMARY: Record<string, string> = {
@@ -294,6 +322,8 @@ const SUMMARY: Record<string, string> = {
   'vest-markets': '70–95% split',
   // help.e8markets.com product overview, 01/11/2026: E8 One « 80%, 90%, 100% », E8 Pro « 80%, 100% ».
   'e8-perps': '80–100% split',
+  // tradeifyperps.co, 02/12/2026: « Profit split 80% to you » on every card.
+  'tradeify-perps': '80% split',
 };
 
 const STEPS = (s: string) => (/^instant/i.test(s) ? 'Instant' : /^2/.test(s) ? '2 Steps' : /^1/.test(s) ? '1 Step' : s);
