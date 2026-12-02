@@ -27,6 +27,7 @@ import { readVestPerps, vestPerpsFromSnapshot } from './lib/firms/perps-vest.mjs
 import { readBreakoutPerps, breakoutPerpsFromSnapshot } from './lib/firms/perps-breakout.mjs';
 import { readMfpPerps, mfpPerpsFromSnapshot } from './lib/firms/perps-mfp.mjs';
 import { readE8Perps, e8PerpsFromSnapshot } from './lib/firms/perps-e8.mjs';
+import { readTradeifyPerps, tradeifyPerpsFromSnapshot } from './lib/firms/perps-tradeify-perps.mjs';
 
 const DATA_URL = new URL('../public/data/perps-firms.json', import.meta.url);
 
@@ -47,6 +48,10 @@ export const READERS = {
   breakout: {
     read: (ctx) => readBreakoutPerps({ fetchText: ctx.fetchText }),
     apply: (snap, firm, checkedOn) => breakoutPerpsFromSnapshot(snap, { checkedOn, previous: firm }),
+  },
+  'tradeify-perps': {
+    read: (ctx) => readTradeifyPerps({ fetchText: ctx.fetchText }),
+    apply: (snap, firm, checkedOn) => tradeifyPerpsFromSnapshot(snap, { checkedOn, previous: firm }),
   },
 };
 

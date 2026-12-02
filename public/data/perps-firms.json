@@ -4432,6 +4432,202 @@
         }
       ],
       "stale": false
+    },
+    {
+      "id": "tradeify-perps",
+      "name": "Tradeify Perps",
+      "logo": "/logos/tradeify-perps.png",
+      "url": "https://www.tradeifyperps.co",
+      "lastChecked": "2026-12-02",
+      "markets": [
+        "Crypto",
+        "Indices",
+        "Commodities",
+        "Stocks"
+      ],
+      "pairs": {
+        "count": 40,
+        "title": "Equities 24 · Crypto 7 · Commodities 7 · Indices 2"
+      },
+      "promo": {
+        "code": "JackTNQ",
+        "discountPct": 35,
+        "endsAt": null,
+        "lastChecked": "2026-12-02"
+      },
+      "stale": false,
+      "programs": [
+        {
+          "name": "Limitless",
+          "steps": "1 step",
+          "split": "80%",
+          "profitTarget": "10%",
+          "maxDrawdown": "5%",
+          "ddType": "Static",
+          "dailyLoss": "3% or none",
+          "priceLabel": "3% DLL",
+          "note": "",
+          "plans": [
+            {
+              "size": 5000,
+              "price": 66,
+              "promoPrice": 43,
+              "lines": [
+                {
+                  "label": "Max drawdown",
+                  "value": "$250"
+                }
+              ],
+              "more": [
+                {
+                  "label": "No DLL",
+                  "price": 113,
+                  "promoPrice": 74
+                }
+              ]
+            },
+            {
+              "size": 10000,
+              "price": 129,
+              "promoPrice": 84,
+              "lines": [
+                {
+                  "label": "Max drawdown",
+                  "value": "$500"
+                }
+              ],
+              "more": [
+                {
+                  "label": "No DLL",
+                  "price": 217,
+                  "promoPrice": 142
+                }
+              ]
+            },
+            {
+              "size": 25000,
+              "price": 318,
+              "promoPrice": 207,
+              "lines": [
+                {
+                  "label": "Max drawdown",
+                  "value": "$1,250"
+                }
+              ],
+              "more": [
+                {
+                  "label": "No DLL",
+                  "price": 540,
+                  "promoPrice": 351
+                }
+              ]
+            },
+            {
+              "size": 50000,
+              "price": 644,
+              "promoPrice": 419,
+              "lines": [
+                {
+                  "label": "Max drawdown",
+                  "value": "$2,500"
+                }
+              ],
+              "more": [
+                {
+                  "label": "No DLL",
+                  "price": 1096,
+                  "promoPrice": 713
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Limitless · 50% consistency",
+          "steps": "1 step",
+          "split": "80%",
+          "profitTarget": "10%",
+          "maxDrawdown": "5%",
+          "ddType": "Static",
+          "dailyLoss": "3% or none",
+          "priceLabel": "3% DLL",
+          "note": "",
+          "plans": [
+            {
+              "size": 5000,
+              "price": 54,
+              "promoPrice": 36,
+              "lines": [
+                {
+                  "label": "Max drawdown",
+                  "value": "$250"
+                }
+              ],
+              "more": [
+                {
+                  "label": "No DLL",
+                  "price": 101,
+                  "promoPrice": 66
+                }
+              ]
+            },
+            {
+              "size": 10000,
+              "price": 105,
+              "promoPrice": 69,
+              "lines": [
+                {
+                  "label": "Max drawdown",
+                  "value": "$500"
+                }
+              ],
+              "more": [
+                {
+                  "label": "No DLL",
+                  "price": 196,
+                  "promoPrice": 128
+                }
+              ]
+            },
+            {
+              "size": 25000,
+              "price": 272,
+              "promoPrice": 177,
+              "lines": [
+                {
+                  "label": "Max drawdown",
+                  "value": "$1,250"
+                }
+              ],
+              "more": [
+                {
+                  "label": "No DLL",
+                  "price": 486,
+                  "promoPrice": 316
+                }
+              ]
+            },
+            {
+              "size": 50000,
+              "price": 552,
+              "promoPrice": 359,
+              "lines": [
+                {
+                  "label": "Max drawdown",
+                  "value": "$2,500"
+                }
+              ],
+              "more": [
+                {
+                  "label": "No DLL",
+                  "price": 986,
+                  "promoPrice": 641
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

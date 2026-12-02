@@ -470,6 +470,54 @@ export function tradeifyPerpsCatalogue(snapshot) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Catalogue -> entrée de perps-firms.json
+// ---------------------------------------------------------------------------------------------
+
+const dllLabel = (d) => (d === 'none' ? 'No DLL' : `${d} DLL`);
+const usd = (n) => `$${n.toLocaleString('en-US')}`;
+
+/**
+ * Instantané -> { programs, promo, pairs }, forme exacte de l'entrée tradeify-perps de perps-firms.json.
+ * Un programme par choix de consistance, celui de départ d'abord : « Limitless » (sans), « Limitless · 50%
+ * consistency » (Angelo, 02/12/2026 : « ooui le A comme eux quoi », deux lignes par taille comme E8 Pro et ses
+ * « · X% Max ») ; dans chacun, la daily loss de départ fait le prix de la ligne (priceLabel « 3% DLL ») et l'autre
+ * une ligne `more` (« No DLL ») : les boutons de daily loss du comparateur (lib/daily-loss-choices.mjs), le prix
+ * suit. `lines` : la perte max en dollars, celle de leurs cartes (« Max loss (static) $250 »). `note` d'un
+ * programme : celle de l'entrée précédente (`previous`), sinon vide. Promo : la remise affichée, code JackTNQ,
+ * sans fin (aucune date affichée) ; aucune remise affichée = promo null (JackTNQ reste imprimé par codes.md).
+ */
+export function tradeifyPerpsFromSnapshot(snapshot, { checkedOn = new Date().toISOString().slice(0, 10), previous = null } = {}) {
+  const c = tradeifyPerpsCatalogue(snapshot);
+  const first = (o) => [o.start, ...o.options.filter((x) => x !== o.start)];
+  const dlls = first(c.dailyLoss);
+  const limits = dlls.filter((d) => d !== 'none');
+  const dailyLoss = limits.length ? `${limits.join(', ')}${dlls.includes('none') ? ' or none' : ''}` : null;
+  const maxLoss = parseFloat(c.maxDrawdown);
+  const notes = new Map((previous?.programs ?? []).map((p) => [p.name, p.note ?? '']));
+
+  const programs = first(c.consistency).map((k) => {
+    const name = k === 'none' ? c.name : `${c.name} · ${k} consistency`;
+    const at = (d, size) => c.versions.find((v) => v.dailyLoss === d && v.consistency === k).plans.find((p) => p.size === size);
+    const plans = c.sizes.map((size) => {
+      const main = at(dlls[0], size);
+      const plan = { size, price: main.price, promoPrice: main.promoPrice, lines: [{ label: 'Max drawdown', value: usd((size * maxLoss) / 100) }] };
+      if (dlls.length > 1) plan.more = dlls.slice(1).map((d) => ({ label: dllLabel(d), price: at(d, size).price, promoPrice: at(d, size).promoPrice }));
+      return plan;
+    });
+    const program = { name, steps: c.steps, split: c.split, profitTarget: c.profitTarget, maxDrawdown: c.maxDrawdown, ddType: c.ddType, dailyLoss };
+    if (dlls.length > 1) program.priceLabel = dllLabel(dlls[0]);
+    program.note = notes.get(name) ?? '';
+    program.plans = plans;
+    return program;
+  });
+
+  const promo = c.discountPct == null ? null : { code: TRADEIFY_PERPS_CODE, discountPct: c.discountPct, endsAt: null, lastChecked: checkedOn };
+  const out = { programs, promo };
+  if (c.pairs) out.pairs = c.pairs;
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Lecture (réseau) -> instantané
 // ---------------------------------------------------------------------------------------------
 

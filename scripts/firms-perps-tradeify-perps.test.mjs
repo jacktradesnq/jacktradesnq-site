@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-import { TRADEIFY_PERPS_SOURCE, readTradeifyPerps, tradeifyPerpsCatalogue, tradeifyPerpsPromoPrice } from './lib/firms/perps-tradeify-perps.mjs';
+import { TRADEIFY_PERPS_SOURCE, readTradeifyPerps, tradeifyPerpsCatalogue, tradeifyPerpsFromSnapshot, tradeifyPerpsPromoPrice } from './lib/firms/perps-tradeify-perps.mjs';
+import { dailyLossChoices } from '../lib/daily-loss-choices.mjs';
+import { READERS } from './scrape-perps.mjs';
 
 // Lu sur https://www.tradeifyperps.co/ le 02/12/2026 vers 22h50 (Paris) par readTradeifyPerps : la page allégée, le
 // fichier de code des prix (avec le CMS), l'objet du checkout ; leur code public y est déjà remplacé par « [code] ».
@@ -143,4 +145,52 @@ test('page cassée, incomplète ou qui montre ce que le lecteur ne sait pas lire
   };
   for (const [why, snap] of Object.entries(cases))
     assert.throws(() => tradeifyPerpsCatalogue(snap), /^Error: Tradeify Perps illisible : /, why);
+});
+
+const DAY = '2026-12-02';
+const RULES = { steps: '1 step', split: '80%', profitTarget: '10%', maxDrawdown: '5%', ddType: 'Static', dailyLoss: '3% or none', priceLabel: '3% DLL', note: '' };
+
+test('deux programmes, « Limitless » puis « Limitless · 50% consistency » (Angelo, 02/12/2026 : « ooui le A comme eux quoi »)', () => {
+  const { programs } = tradeifyPerpsFromSnapshot(SNAP, { checkedOn: DAY });
+  assert.deepEqual(
+    programs.map(({ plans, ...rules }) => rules),
+    [{ name: 'Limitless', ...RULES }, { name: 'Limitless · 50% consistency', ...RULES }],
+  );
+  // Ordre des clés = celui de public/data/perps-firms.json (E8 Classic, même mécanisme).
+  assert.deepEqual(Object.keys(programs[0]), ['name', 'steps', 'split', 'profitTarget', 'maxDrawdown', 'ddType', 'dailyLoss', 'priceLabel', 'note', 'plans']);
+  assert.deepEqual(programs[0].plans[0], { size: 5000, price: 66, promoPrice: 43, lines: [{ label: 'Max drawdown', value: '$250' }], more: [{ label: 'No DLL', price: 113, promoPrice: 74 }] });
+  const rows = (p) => p.plans.map((x) => [x.size, x.price, x.promoPrice, x.lines[0].value, x.more[0].price, x.more[0].promoPrice]);
+  assert.deepEqual(rows(programs[0]), [[5000, 66, 43, '$250', 113, 74], [10000, 129, 84, '$500', 217, 142], [25000, 318, 207, '$1,250', 540, 351], [50000, 644, 419, '$2,500', 1096, 713]]);
+  assert.deepEqual(rows(programs[1]), [[5000, 54, 36, '$250', 101, 66], [10000, 105, 69, '$500', 196, 128], [25000, 272, 177, '$1,250', 486, 316], [50000, 552, 359, '$2,500', 986, 641]]);
+});
+
+test('les boutons de daily loss du comparateur : 3% puis None, le prix suit', () => {
+  const { programs } = tradeifyPerpsFromSnapshot(SNAP, { checkedOn: DAY });
+  const c = dailyLossChoices(programs[1], programs[1].plans[2]);
+  assert.deepEqual(c, [{ label: '3%', price: 272, promoPrice: 177, altPrice: undefined, altPromoPrice: undefined }, { label: 'None', price: 486, promoPrice: 316 }]);
+});
+
+test('promo JackTNQ 35 % sans fin, 40 actifs ; leur code public n est pas dans l entrée', () => {
+  const r = tradeifyPerpsFromSnapshot(SNAP, { checkedOn: DAY });
+  assert.deepEqual(r.promo, { code: 'JackTNQ', discountPct: 35, endsAt: null, lastChecked: DAY });
+  assert.deepEqual(r.pairs, { count: 40, title: 'Equities 24 · Crypto 7 · Commodities 7 · Indices 2' });
+  assert.ok(!JSON.stringify(r).includes(PUBLIC_CODE));
+});
+
+test('previous : la note d un programme est gardée ; aucune remise affichée : promo null', () => {
+  const kept = tradeifyPerpsFromSnapshot(SNAP, { checkedOn: DAY, previous: { programs: [{ name: 'Limitless · 50% consistency', note: 'gardée' }] } });
+  assert.deepEqual(kept.programs.map((p) => p.note), ['', 'gardée']);
+  const none = withHtml((h) =>
+    h
+      .replace(/<span>(\$[\d,]+)<\/span><\/number-flow-react><span><span>, <!-- -->was<!-- --> <\/span><number-flow-react><span>(\$[\d,]+)<\/span><\/number-flow-react><\/span>/g, '<span>$2</span></number-flow-react>')
+      .replace(/\d+% off/gi, 'more'),
+  );
+  const r = tradeifyPerpsFromSnapshot(none, { checkedOn: DAY });
+  assert.equal(r.promo, null);
+  assert.deepEqual(r.programs[0].plans[0], { size: 5000, price: 66, promoPrice: null, lines: [{ label: 'Max drawdown', value: '$250' }], more: [{ label: 'No DLL', price: 113, promoPrice: null }] });
+});
+
+test('la synchro (scripts/scrape-perps.mjs) a son lecteur tradeify-perps, qui rend la même chose', () => {
+  assert.ok(READERS['tradeify-perps']);
+  assert.deepEqual(READERS['tradeify-perps'].apply(SNAP, { programs: [] }, DAY), tradeifyPerpsFromSnapshot(SNAP, { checkedOn: DAY }));
 });

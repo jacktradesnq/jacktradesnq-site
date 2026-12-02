@@ -301,6 +301,10 @@ const FUNDED: Record<string, Record<string, Funded>> = {
   // lifetime cap »); help.tradeifyperps.co « The Limitless plan guide » (« There’s no profit target and no
   // consistency requirement » on the funded account, « Each payout reduces your balance by the gross payout, but
   // your maximum loss floor doesn’t move »). No « Lifetime payouts » pill: « no cap » is already written.
+  // Live Fund: the Funded face of every card « Live Fund 10% of payouts »; their FAQ « We add 10% of every payout to
+  // your Live Fund, from our share. From $3,000, you can ask to go live whenever you want, and we review each
+  // request. At $8,000, you go live automatically. Every live account is $100,000. » A pill has no hover text: the
+  // card's short words only. Both programs (« Limitless », « Limitless · 50% consistency ») share these rules.
   'tradeify-perps': {
     Limitless: {
       pills: [
@@ -308,6 +312,7 @@ const FUNDED: Record<string, Record<string, Funded>> = {
         { label: 'Payout request', value: 'Anytime, no cap' },
         { label: 'Minimum payout', value: '$200' },
         { label: 'Drawdown after a payout', value: 'Doesn’t move' },
+        { label: 'Live Fund', value: '10% of payouts' },
       ],
       rows: [],
     },
