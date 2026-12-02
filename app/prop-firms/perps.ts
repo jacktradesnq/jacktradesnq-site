@@ -167,6 +167,9 @@ const DETAILS: Record<string, Record<string, { split?: string; leverage: string;
     Prime: { split: '80% (90% option)', leverage: 'Standard' },
     Signature: { split: '80% (90% option)', leverage: 'Standard' },
     Elite: { split: '80% (90% option)', leverage: 'Boosted (40x indices)' },
+    // docs.myfundedperpetuals.com/guides/direct-accounts, 02/12/2026: « the same leverage and exposure
+    // caps as Elite » (NAS100, SP500 40x). Split from the synced program (« the profit split is always 95/5 »).
+    Direct: { leverage: 'Boosted (40x indices)' },
   },
   // breakoutprop.com/pricing/, read 13/10/2026: every card « ONE-TIME, 80/20 SPLIT », « Upgrade to
   // 90/10 split » and « Max leverage 10x »; « 80/20 is the standard on every plan. Upgrade to 90/10
@@ -354,6 +357,19 @@ const FUNDED: Record<string, Record<string, Funded>> = {
       ],
       rows: [],
     },
+    // docs.myfundedperpetuals.com/guides/direct-accounts, 02/12/2026: « no consistency rule », « you
+    // can request from your first day of trading » (On demand), « a minimum of 1% of the account size »,
+    // « The threshold itself does not move » (4% static), the $100,000 lifetime payout cap.
+    Direct: {
+      pills: [
+        { label: 'Consistency', value: 'None' },
+        { label: 'Payout request', value: 'On demand, from day one' },
+        { label: 'Minimum payout', value: '1% of the account' },
+        { label: 'Drawdown after a payout', value: 'Stays at -4%' },
+        { label: 'Lifetime payouts', value: 'Up to $100K' },
+      ],
+      rows: [],
+    },
   },
   // Tradeify Perps, read 02/12/2026: tradeifyperps.co, the Funded face of every card (« Payouts Anytime, no cap »)
   // and its FAQ (« Whenever you like, 24/7 … the minimum is $200, and there’s no cap on a single payout and no
@@ -379,7 +395,8 @@ const FUNDED: Record<string, Record<string, Funded>> = {
 };
 
 const SUMMARY: Record<string, string> = {
-  myfundedperps: '80–90% split',
+  // 80% (90% option); Direct 95% (docs.myfundedperpetuals.com/guides/direct-accounts, 02/12/2026).
+  myfundedperps: '80–95% split',
   // breakoutprop.com, 13/10/2026: « Keep 80-90% of the profits ».
   breakout: '80–90% split',
   // docs.vestmarkets.com/vest-capital/overview, 28/11/2026: « keep 70–95% of your profits ».

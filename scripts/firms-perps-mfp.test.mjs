@@ -238,3 +238,51 @@ test('ce que le JSON ne sait pas porter arrête la lecture : offre par programme
   tiersOf(p)[3].profitTargetPct = 8;
   throwsIll(() => mfpPerpsFromPage(p), /Select : règles différentes selon la taille \(select-100K\)/);
 });
+
+// Leur accueil lu le 02/12/2026 à 23:19 (Paris) : Direct est en vente (compte Sim Funded dès
+// l'achat, objectif 0 dans leurs données), Signature ne l'est plus.
+const HTML_DIRECT = fs.readFileSync(new URL('./lib/firms/fixtures/perps-mfp-2026-12-02.html', import.meta.url), 'utf8');
+const DAY_DIRECT = '2026-12-02';
+const directPage = () => structuredClone(mfpPageData(HTML_DIRECT));
+
+test('la page du 02/12 : Direct est un compte Instant sans objectif, remisé au taux Direct de leurs cartes (5 %)', () => {
+  const { programs, promo } = mfpPerpsFromPage(directPage(), { checkedOn: DAY_DIRECT });
+  assert.deepEqual(programs.map((p) => p.name), ['Select', 'Elite / Elite 3% DLL', 'Direct']);
+  assert.deepEqual(programs[2], {
+    name: 'Direct',
+    steps: 'Instant',
+    split: '95%',
+    profitTarget: null,
+    maxDrawdown: '4%',
+    ddType: 'Static',
+    dailyLoss: 'None',
+    plans: [
+      { size: 2500, price: 100, promoPrice: 95 },
+      { size: 5000, price: 200, promoPrice: 190 },
+      { size: 10000, price: 400, promoPrice: 380 },
+    ],
+  });
+  assert.deepEqual(promo, { code: 'JTNQ', discountPct: 25, endsAt: null, lastChecked: DAY_DIRECT, instantPct: 5 });
+  assert.equal(programs[0].steps, '1 step');
+  assert.deepEqual(programs[0].plans[0], { size: 10000, price: 40, promoPrice: 30 });
+});
+
+test('Direct sans taux Direct (absent, 0 ou remise terminée) : prix catalogue, pas d\'instantPct', () => {
+  for (const change of [{ directDiscountPercent: null }, { directDiscountPercent: 0 }, { endsAt: 1 }]) {
+    const p = directPage();
+    Object.assign(p.queries['discountCodesRead:getStandingDiscountPromotion'], change);
+    const { programs, promo } = mfpPerpsFromPage(p, { checkedOn: DAY_DIRECT });
+    assert.deepEqual(programs[2].plans.map((x) => x.promoPrice), [null, null, null], JSON.stringify(change));
+    assert.equal('instantPct' in promo, false, JSON.stringify(change));
+    assert.equal(programs[0].plans[0].promoPrice, 30);
+  }
+});
+
+test('objectif : 0 attendu sur Direct, refusé ailleurs', () => {
+  let p = directPage();
+  tiersOf(p).find((t) => t.key === 'direct-2.5K').profitTargetPct = 8;
+  throwsIll(() => mfpPerpsFromPage(p), /direct-2.5K : objectif « 8 » illisible/);
+  p = directPage();
+  tiersOf(p).find((t) => t.key === 'select-10K').profitTargetPct = 0;
+  throwsIll(() => mfpPerpsFromPage(p), /select-10K : objectif « 0 » illisible/);
+});

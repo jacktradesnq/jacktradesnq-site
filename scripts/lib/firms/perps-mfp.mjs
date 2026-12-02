@@ -48,6 +48,17 @@
  *
  * note et rulesKey ne sont pas sur leur page : repris du JSON actuel (option previous) pour un
  * programme du même nom, absents sinon.
+ *
+ * Direct (modelKey « direct », en vente le 02/12/2026) : compte Sim Funded dès l'achat, objectif 0
+ * et daily loss 0 dans leurs données (docs.myfundedperpetuals.com/guides/direct-accounts : « no
+ * evaluation, no profit target, no daily loss limit ») : steps « Instant », profitTarget null,
+ * comme l'Instant de Vest. Sa remise n'est pas celle des autres programmes : « Direct sells at its
+ * list price. A discount code takes off only the Direct discount set for that code » ; leurs cartes
+ * Direct barrent le prix avec le taux Direct de la remise de tout le site
+ * (getStandingDiscountPromotion.directDiscountPercent, composant des prix : promotion = modelKey
+ * « direct » ? ce taux : la remise des autres). C'est la remise qu'ils affichent, donc celle du code
+ * JTNQ (Angelo, 11/10/2026), écrite dans promo.instantPct comme chez Vest. Pas de taux Direct = prix
+ * catalogue.
  */
 import { fetchPageText } from '../cf-fetch.mjs';
 
@@ -57,6 +68,7 @@ export const MFP_CODE = 'JTNQ';
 const MAX_PRICE = 5000; // dollars ; leur compte le plus cher est à 959 $ le 28/11/2026
 const DD_TYPES = { static: 'Static', trailing_eod: 'Trailing EOD' }; // libellés de leur carte
 const PAIRED_MODELS = new Set(['elite']); // programmes vendus en deux versions, sans / avec DLL
+const INSTANT_MODELS = new Set(['direct']); // Sim Funded dès l'achat : ni évaluation ni objectif
 
 const fail = (why) => {
   throw new Error(`MyFundedPerps illisible : ${why}`);
@@ -332,6 +344,15 @@ export function mfpJtnqPromo(queries, now, checkedOn) {
     : { code: MFP_CODE, discountPct: best.rate, endsAt: best.endsAt, lastChecked: checkedOn };
 }
 
+/** Le taux que leurs cartes Direct affichent à l'instant `now` (voir l'en-tête), 0 s'il n'y en a pas. */
+function mfpDirectPct(queries, now) {
+  const standing = queries['discountCodesRead:getStandingDiscountPromotion'];
+  const pct = standing?.directDiscountPercent;
+  if (pct == null || (standing.endsAt != null && now >= standing.endsAt)) return 0;
+  if (!isPct(pct, { zero: true })) fail(`taux Direct « ${pct} » illisible`);
+  return pct;
+}
+
 /** Le taux des prix que la page affiche à tous (offre datée active, sinon remise de tous les jours). */
 function pageRates(queries, now) {
   const rates = new Set([0]);
@@ -351,7 +372,8 @@ function tierOf(t) {
   if (!Number.isInteger(t.startingBalance) || t.startingBalance < 1000) fail(`compte ${key} sans taille lisible`);
   if (t.feeCents == null) fail(`compte ${key} sans prix`);
   if (!Number.isInteger(t.feeCents) || t.feeCents <= 0 || t.feeCents > MAX_PRICE * 100) fail(`compte ${key} : prix aberrant (${t.feeCents} centimes)`);
-  if (!isPct(t.profitTargetPct)) fail(`compte ${key} : objectif « ${t.profitTargetPct} » illisible`);
+  const instant = INSTANT_MODELS.has(t.modelKey);
+  if (instant ? t.profitTargetPct !== 0 : !isPct(t.profitTargetPct)) fail(`compte ${key} : objectif « ${t.profitTargetPct} » illisible`);
   if (!isPct(t.maxDrawdownPct)) fail(`compte ${key} : drawdown « ${t.maxDrawdownPct} » illisible`);
   if (!(t.maxDrawdownType in DD_TYPES)) fail(`compte ${key} : type de drawdown « ${t.maxDrawdownType} » inconnu`);
   if (!isPct(t.maxDailyLossPct, { zero: true })) fail(`compte ${key} : daily loss « ${t.maxDailyLossPct} » illisible`);
@@ -365,7 +387,7 @@ function tierOf(t) {
     dll: t.maxDailyLossPct,
     rules: {
       split: `${t.profitSplitPct}%`,
-      profitTarget: `${t.profitTargetPct}%`,
+      profitTarget: instant ? null : `${t.profitTargetPct}%`,
       maxDrawdown: `${t.maxDrawdownPct}%`,
       ddType: DD_TYPES[t.maxDrawdownType],
     },
@@ -407,8 +429,13 @@ export function mfpPerpsFromPage(page, { checkedOn, previous } = {}) {
   if (!page.steps) fail('titre « N-Step Challenges » introuvable ou multiple');
 
   const tiers = list.map(tierOf);
-  const promo = mfpJtnqPromo(queries, now, day);
-  const promoOf = (price) => (promo ? mfpDiscounted(price, promo.discountPct) : null);
+  const general = mfpJtnqPromo(queries, now, day);
+  const directPct = tiers.some((t) => INSTANT_MODELS.has(t.model)) ? mfpDirectPct(queries, now) : 0;
+  const promo = directPct
+    ? { ...(general ?? { code: MFP_CODE, discountPct: directPct, endsAt: null, lastChecked: day }), instantPct: directPct }
+    : general;
+  const rateOf = (model) => (INSTANT_MODELS.has(model) ? directPct : (general?.discountPct ?? 0));
+  const promoOf = (price, model) => (rateOf(model) ? mfpDiscounted(price, rateOf(model)) : null);
   const prevPrograms = Array.isArray(previous) ? previous : (previous?.programs ?? []);
 
   const programs = [];
@@ -427,12 +454,12 @@ export function mfpPerpsFromPage(page, { checkedOn, previous } = {}) {
       if (dll.length !== 1) fail(`${label} : daily loss différente selon la taille`);
       program = {
         name: label,
-        steps: page.steps,
+        steps: INSTANT_MODELS.has(m.key) ? 'Instant' : page.steps,
         ...rules,
         dailyLoss: dll[0] > 0 ? `${dll[0]}%` : 'None',
         plans: [...bySize(label, mine).values()]
           .sort((a, b) => a.size - b.size)
-          .map((t) => ({ size: t.size, price: t.price, promoPrice: promoOf(t.price) })),
+          .map((t) => ({ size: t.size, price: t.price, promoPrice: promoOf(t.price, m.key) })),
       };
     } else if (PAIRED_MODELS.has(m.key) && plans.length === 2) {
       const none = mine.filter((t) => t.dll === 0);
@@ -454,9 +481,9 @@ export function mfpPerpsFromPage(page, { checkedOn, previous } = {}) {
         plans: sizes.map((s) => ({
           size: s,
           price: a.get(s).price,
-          promoPrice: promoOf(a.get(s).price),
+          promoPrice: promoOf(a.get(s).price, m.key),
           altPrice: b.get(s).price,
-          altPromoPrice: promoOf(b.get(s).price),
+          altPromoPrice: promoOf(b.get(s).price, m.key),
         })),
       };
     } else {

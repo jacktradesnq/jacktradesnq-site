@@ -6,7 +6,7 @@
       "name": "MyFundedPerps",
       "logo": "/logos/myfundedperps.png",
       "url": "https://myfundedperpetuals.com/@JTNQ",
-      "lastChecked": "2026-11-29",
+      "lastChecked": "2026-12-02",
       "markets": [
         "Crypto",
         "Indices",
@@ -18,7 +18,8 @@
         "code": "JTNQ",
         "discountPct": 25,
         "endsAt": null,
-        "lastChecked": "2026-11-29"
+        "lastChecked": "2026-12-02",
+        "instantPct": 5
       },
       "programs": [
         {
@@ -50,38 +51,6 @@
               "size": 100000,
               "price": 360,
               "promoPrice": 270
-            }
-          ]
-        },
-        {
-          "name": "Signature",
-          "steps": "1 step",
-          "split": "80%",
-          "profitTarget": "10%",
-          "maxDrawdown": "6%",
-          "ddType": "Static",
-          "dailyLoss": "3%",
-          "note": "Daily payouts · 90% split option · the loss limit locks at your starting balance on the 1st payout",
-          "plans": [
-            {
-              "size": 10000,
-              "price": 87,
-              "promoPrice": 65
-            },
-            {
-              "size": 25000,
-              "price": 209,
-              "promoPrice": 156
-            },
-            {
-              "size": 50000,
-              "price": 419,
-              "promoPrice": 314
-            },
-            {
-              "size": 100000,
-              "price": 839,
-              "promoPrice": 629
             }
           ]
         },
@@ -124,9 +93,35 @@
               "altPromoPrice": 371
             }
           ]
+        },
+        {
+          "name": "Direct",
+          "steps": "Instant",
+          "split": "95%",
+          "profitTarget": null,
+          "maxDrawdown": "4%",
+          "ddType": "Static",
+          "dailyLoss": "None",
+          "plans": [
+            {
+              "size": 2500,
+              "price": 100,
+              "promoPrice": 95
+            },
+            {
+              "size": 5000,
+              "price": 200,
+              "promoPrice": 190
+            },
+            {
+              "size": 10000,
+              "price": 400,
+              "promoPrice": 380
+            }
+          ]
         }
       ],
-      "stale": true
+      "stale": false
     },
     {
       "id": "breakout",
