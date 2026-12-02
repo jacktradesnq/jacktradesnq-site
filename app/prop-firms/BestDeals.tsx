@@ -207,9 +207,15 @@ export function BestDealsPanel({ deals, shown }: { deals: Deal[]; shown: number 
           </li>
           <li>Average cost to the first $1,000 paid = (price ÷ chance to pass + activation fee) ÷ payout chance.</li>
           <li>
-            A consistency rule adds 10% to that cost at 40%, more when stricter (20% adds 20%, 15% adds 27%), for the evaluation
-            and the funded account each. A daily loss limit adds another 10%.
+            Each trading day the firm makes you trade before you pass, then before your first payout, adds 4% to that cost: its
+            minimum days, its winning days, and a consistency rule of X%, which takes at least 100 ÷ X days (40% adds 10%, 15%
+            adds 27%).
           </li>
+          <li>
+            A daily loss limit at half the drawdown adds 10%, more when tighter (a quarter of the drawdown adds 20%), half of
+            that when hitting it only ends your day.
+          </li>
+          <li>A drawdown that trails your end-of-day balance adds 10%, one that trails in real time 20%, a static one nothing.</li>
           <li>The score is that cost per $1,000 that lands in your pocket after the split: the lower, the better the deal.</li>
         </ol>
         <p className="bd-how-n">Discounted plans of my partner futures firms, prices read every day.</p>

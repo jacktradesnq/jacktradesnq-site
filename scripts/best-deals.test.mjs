@@ -156,3 +156,33 @@ test('consistency pesée selon son % (Angelo 28/11 : « oui ») : +10 % à 40 %,
   const evalOnly = payoutDealScore(plan({ price: 100, drawdown: 1000, target: 1000, consistency: true, consistencyPct: 40, payoutRules: { ...rules, consistency: null } }));
   assert.equal(Math.round((evalOnly.score / base) * 1e6), 1.1e6);
 });
+
+test('type de drawdown, daily loss soft/hard en % du drawdown, jours minimum (KidMojo 02/12, Angelo « ok go »)', async () => {
+  const { payoutDealScore } = await import('../lib/best-deals.mjs');
+  const rules = { profitBeforePayout: 1000, buffer: 0, maxPayout: null, split: 100 };
+  const base = payoutDealScore(plan({ price: 100, drawdown: 1000, target: 1000, payoutRules: rules })).score;
+  const ratio = (o, r = rules) => Math.round((payoutDealScore(plan({ price: 100, drawdown: 1000, target: 1000, payoutRules: r, ...o })).score / base) * 1e6) / 1e6;
+  // Drawdown : statique 0, EOD trailing +10 %, intraday +20 %, type non écrit 0.
+  assert.equal(ratio({ ddType: 'Static' }), 1);
+  assert.equal(ratio({ ddType: 'EOD' }), 1);
+  assert.equal(ratio({ ddType: 'EOD Trailing' }), 1.1);
+  assert.equal(ratio({ ddType: 'Intraday' }), 1.2);
+  assert.equal(ratio({ ddType: null }), 1);
+  // Daily loss hard : +10 % à la moitié du drawdown, +20 % au quart ; soft = la moitié ; montant inconnu = moitié du drawdown.
+  assert.equal(ratio({ dailyLoss: true, dailyLossAmount: 500 }), 1.1);
+  assert.equal(ratio({ dailyLoss: true, dailyLossAmount: 250 }), 1.2);
+  assert.equal(ratio({ dailyLoss: true, dailyLossAmount: 250, dailyLossSoft: true }), 1.1);
+  assert.equal(ratio({ dailyLoss: true, dailyLossAmount: null }), 1.1);
+  assert.equal(ratio({ dailyLoss: false, dailyLossAmount: 250 }), 1);
+  // Jours : +4 % par jour ; un minimum de 1 jour ne compte pas ; consistency 40 % = 2,5 jours (+10 %) comme avant ;
+  // on garde le plus long des deux (3 jours min. et consistency 40 % → 3 jours, +12 %).
+  assert.equal(ratio({ minDays: 1 }), 1);
+  assert.equal(ratio({ minDays: 3 }), 1.12);
+  assert.equal(ratio({ consistency: true, consistencyPct: 40 }), 1.1);
+  assert.equal(ratio({ minDays: 3, consistency: true, consistencyPct: 40 }), 1.12);
+  // Funded : 5 jours gagnants avec une consistency de 35 % → 5 jours (+20 %), pas les deux.
+  assert.equal(ratio({}, { ...rules, winningDays: { count: 5, minProfit: 100 }, consistency: 35 }), 1.2);
+  // Jours jusqu'au 1er payout (interne) : éval 3 jours + funded 5.
+  const s = payoutDealScore(plan({ price: 100, drawdown: 1000, target: 1000, minDays: 3, payoutRules: { ...rules, winningDays: { count: 5, minProfit: 100 } } }));
+  assert.equal(s.daysToPayout, 8);
+});

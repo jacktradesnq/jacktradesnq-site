@@ -692,6 +692,12 @@ export type DealPlan = {
   // The card's consistency in % (« 15% » → 15), weighed by the payout score; null: none.
   consistencyPct: number | null;
   dailyLoss: boolean;
+  // The daily loss limit in $ (null: none or not written), whether hitting it only stops the day (soft), the
+  // card's drawdown type and the evaluation's minimum days: weighed by the payout score (lib/best-deals.mjs).
+  dailyLossAmount: number | null;
+  dailyLossSoft: boolean;
+  ddType: DdType | null;
+  minDays: number | null;
   // When the firm's promo ends (ms), the same end the firm card's clock uses; null: no end date given.
   endsMs: number | null;
   // The profit split of the first payout, read like the comparator's Split column (splitVal); null: none.
@@ -729,6 +735,10 @@ export function dealPlans(at: number): DealPlan[] {
           consistency: hasConsistency(plan.consistency),
           consistencyPct: consistencyPct(plan.consistency),
           dailyLoss: (plan.dailyLoss ?? 0) > 0,
+          dailyLossAmount: plan.dailyLoss ?? null,
+          dailyLossSoft: !!plan.dailyLossSoft,
+          ddType: plan.ddType ?? null,
+          minDays: plan.minDays ?? null,
           // A program's own promo code carries no end date (promoFor above).
           endsMs: pr.promoCode ? null : endMs(firm.promo?.ends),
           split: firstNumber(pr.split ?? NOTE_SPLIT.exec(plan.note ?? '')?.[1] ?? firm.split),
