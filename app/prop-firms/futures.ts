@@ -214,7 +214,7 @@ const TL_STATIC_PILLS: Pill[] = [
 // Drop « Rapid » (« Drop #3: Rapid »), its FAQ on traderslaunch.com/early-access read 28/11/2026: « No consistency
 // rule and no minimum trading days, in the evaluation or once sim funded », « Withdraw eligible profit above
 // $25,600, $250 minimum, before your split », « You can request one payout every 24 hours across all your
-// accounts », « On 60%, 80% or 90% sim funded accounts, when daily profit including open positions goes above
+// accounts », « Your split is applied to each payout: $150 at 60%, $200 at 80% or $225 at 90% on a $250 payout », « On 60%, 80% or 90% sim funded accounts, when daily profit including open positions goes above
 // $1,000, positions are closed and trading stops for the day », « Once sim funded: $500 end-of-day trailing
 // drawdown that stops trailing at $25,100 », « a withdrawal locks your max drawdown at $25,100 ». Replaces the
 // TL Drop #2 terms (read 26/10/2026), that drop having ended (« Oct 26 – Oct 30, 2026 Ended »).
@@ -223,21 +223,24 @@ const TL_STATIC_PILLS: Pill[] = [
 const TL_RAPID_PILLS: Pill[] = [
   { label: 'Consistency', value: 'None' },
   { label: 'No minimum trading days' },
-  { label: 'Withdraw', value: 'Everything above $25,600, $250 minimum before your split' },
+  { label: 'Withdraw', value: 'Everything above $25,600' },
+  { label: 'Minimum payout', value: '$250 before your split ($150 / $200 / $225 to you at 60 / 80 / 90%)' },
   { label: 'Payout request', value: 'One every 24 hours, across all your accounts' },
   { label: 'Daily trading stop', value: 'Positions closed above $1,000 profit in the day' },
   { label: 'Drawdown', value: '$500 end-of-day trailing, stops at $25,100; a withdrawal locks it there' },
 ];
 // « Drop #4 », its FAQ on traderslaunch.com/early-access read 02/12/2026: « No consistency rule and no
 // minimum trading days, in the evaluation or once sim funded », « Withdraw everything above $26,000, $500
-// minimum, before your split, one payout request every 24 hours per trader », « when daily profit including
+// minimum, before your split, one payout request every 24 hours per trader », « Your split is applied to each
+// payout: $300 at 60%, $400 at 80% or $450 at 90% on a $500 payout », « when daily profit including
 // open positions goes above $2,000, positions are closed and trading stops for the day », « Once sim funded:
 // $1,000 end-of-day trailing drawdown that stops trailing at $25,100 », « a withdrawal locks your max
 // drawdown at $25,100 ».
 const TL_DROP4_PILLS: Pill[] = [
   { label: 'Consistency', value: 'None' },
   { label: 'No minimum trading days' },
-  { label: 'Withdraw', value: 'Everything above $26,000, $500 minimum before your split' },
+  { label: 'Withdraw', value: 'Everything above $26,000' },
+  { label: 'Minimum payout', value: '$500 before your split ($300 / $400 / $450 to you at 60 / 80 / 90%)' },
   { label: 'Payout request', value: 'One every 24 hours per trader' },
   { label: 'Daily trading stop', value: 'Positions closed above $2,000 profit in the day' },
   { label: 'Drawdown', value: '$1,000 end-of-day trailing, stops at $25,100; a withdrawal locks it there' },

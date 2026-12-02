@@ -1504,9 +1504,24 @@
             "Drop #3: Rapid"
           ],
           "libelle": "Withdraw",
-          "texte": "Everything above $25,600, $250 minimum before your split",
+          "texte": "Everything above $25,600",
           "url": "https://traderslaunch.com/early-access",
           "phrase": "Withdraw eligible profit above $25,600, $250 minimum, before your split"
+        },
+        {
+          "programmes": [
+            "Drop #3: Rapid"
+          ],
+          "libelle": "Minimum payout",
+          "texte": "$250 before your split ($150 / $200 / $225 to you at 60 / 80 / 90%)",
+          "url": "https://traderslaunch.com/early-access",
+          "phrase": "Withdraw eligible profit above $25,600, $250 minimum, before your split",
+          "autres": [
+            {
+              "url": "https://traderslaunch.com/early-access",
+              "phrase": "Your split is applied to each payout: $150 at 60%, $200 at 80% or $225 at 90% on a $250 payout"
+            }
+          ]
         },
         {
           "programmes": [
@@ -1546,9 +1561,24 @@
             "Drop #4"
           ],
           "libelle": "Withdraw",
-          "texte": "Everything above $26,000, $500 minimum before your split",
+          "texte": "Everything above $26,000",
           "url": "https://traderslaunch.com/early-access",
           "phrase": "Withdraw everything above $26,000, $500 minimum, before your split"
+        },
+        {
+          "programmes": [
+            "Drop #4"
+          ],
+          "libelle": "Minimum payout",
+          "texte": "$500 before your split ($300 / $400 / $450 to you at 60 / 80 / 90%)",
+          "url": "https://traderslaunch.com/early-access",
+          "phrase": "Withdraw everything above $26,000, $500 minimum, before your split",
+          "autres": [
+            {
+              "url": "https://traderslaunch.com/early-access",
+              "phrase": "Your split is applied to each payout: $300 at 60%, $400 at 80% or $450 at 90% on a $500 payout"
+            }
+          ]
         },
         {
           "programmes": [

@@ -6,6 +6,11 @@ import {
 
 const text = (w) => w.text;
 
+test('payout frequency: Traders Launch drops, one every 24 hours is « Daily », their words on hover', () => {
+  for (const raw of ['One every 24 hours per trader', 'One every 24 hours, across all your accounts'])
+    assert.deepEqual(payoutFreqWords(raw), { text: 'Daily', title: raw });
+});
+
 test('max contracts: one format, « X minis or Y micros », « 1 mini »', () => {
   assert.equal(text(contractsWords('2 minis / 20 micros')), '2 minis or 20 micros');
   assert.equal(text(contractsWords('5 minis or 50 micros')), '5 minis or 50 micros');
