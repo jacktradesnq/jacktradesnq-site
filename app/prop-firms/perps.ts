@@ -128,6 +128,9 @@ function promoOf(firm: PerpsFirm, promoLive: boolean): PerpsFirm['promo'] {
   return runsAt(p.endsAt, BUILD_TS) ? p : null;
 }
 
+// Propr's leverage by market on every account but Max (www.propr.xyz/rules, « 12 Leverage », 02/12/2026).
+const PROPR_LEVERAGE = 'BTC, ETH, SOL, S&P 500, Nasdaq 10x · gold, silver, oil 8x · other indices, other commodities 5x · stocks 4x · other crypto 2x';
+
 // Split and leverage per program, by firm, from the firm's checkout and docs; the payout rules
 // live in FUNDED below.
 const DETAILS: Record<string, Record<string, { split?: string; leverage: string; leverageTitle?: string }>> = {
@@ -177,6 +180,21 @@ const DETAILS: Record<string, Record<string, { split?: string; leverage: string;
     '1-Step': { leverage: 'Up to 100x' },
     Instant: { leverage: 'Up to 100x' },
   },
+  // Propr, read 02/12/2026. Classic, Turbo, Pro and Classic 2-Step: the www.propr.xyz pricing table
+  // (« 140+ markets · Up to 10x leverage » on each of them) and www.propr.xyz/rules, « 12 Leverage »
+  // (« BTC Perpetual 10x », « ETH Perpetual 10x », « SOL Perpetual 10x », « Other Crypto Perpetuals 2x »,
+  // « Equities Perpetuals 4x », « SP500 Index 10x », « XYZ100 (Nasdaq) Index 10x », « Other Indices
+  // Perpetuals 5x », « Gold, Silver, CL, Brent Oil 8x », « Other Commodities Perpetuals 5x »; its « FX
+  // Perpetuals 25x » has no market: www.propr.xyz/universe lists « FX (0) »). Max: www.propr.xyz/max
+  // (« 40x on Nasdaq and S&P 500, 20x on gold, 10x on oil »), its 5 markets only. Splits, sizes, targets
+  // and drawdowns come from their site every day (scripts/lib/firms/perps-propr.mjs), so no split here.
+  propr: {
+    Max: { leverage: 'Up to 40x', leverageTitle: 'S&P 500, Nasdaq 40x · gold 20x · oil 10x' },
+    Turbo: { leverage: 'Up to 10x', leverageTitle: PROPR_LEVERAGE },
+    Classic: { leverage: 'Up to 10x', leverageTitle: PROPR_LEVERAGE },
+    Pro: { leverage: 'Up to 10x', leverageTitle: PROPR_LEVERAGE },
+    'Classic 2-Step': { leverage: 'Up to 10x', leverageTitle: PROPR_LEVERAGE },
+  },
 };
 
 // Payout pace of a firm with no funded rules written below. Vest, docs.vestmarkets.com/vest-capital,
@@ -187,6 +205,10 @@ const DETAILS: Record<string, Record<string, { split?: string; leverage: string;
 // own (Angelo, 21/10/2026: « funded c presque pareil que eval partout »).
 const PAYOUTS: Record<string, string> = {
   'vest-markets': 'Any time, no cap',
+  // Propr, the same on every account (www.propr.xyz/rules, read 02/12/2026: « On-demand, at any time,
+  // with no minimum waiting period », « Profit cap None »); each program says it in FUNDED below, this
+  // line only serves an account Propr adds before it gets its own FUNDED entry.
+  propr: 'On demand, no cap',
 };
 
 // No « Winning days: None » on a funded account whose payout pace is written (once a day, any
@@ -223,7 +245,40 @@ const BREAKOUT_FUNDED: Funded = {
   ],
   rows: [],
 };
+// Propr funded rules, read 02/12/2026 on www.propr.xyz/rules: « 11 Payouts » (« On-demand, at any time,
+// with no minimum waiting period », « Minimum payout amount: $20 », « All positions must be closed before
+// requesting a payout »), « 14 What Is NOT Restricted » (« Consistency rule None », « Profit cap None.
+// There is no maximum on how much you can earn »), « 01 Overview » (on 1-Step accounts the drawdown « is a
+// fixed percentage below your starting balance and never moves »; on 2-Step accounts it « returns to its
+// starting level after a payout »). Max on www.propr.xyz/max: « On demand from $20, as often as you like »,
+// « Close your positions and cancel open orders first », « There's no payout cap », « a floor that never
+// moves », « Once you're funded, you can't open or close positions in the 2 minutes before and after a
+// high-impact news event », « Not on Max: Consistency rules ».
+const PROPR_PAYOUTS = [
+  { label: 'Consistency', value: 'None' },
+  { label: 'Payout request', value: 'On demand, with no open position' },
+  { label: 'Minimum payout', value: '$20' },
+  { label: 'Payout cap', value: 'None' },
+];
+const PROPR_FUNDED: Funded = { pills: [...PROPR_PAYOUTS, { label: 'Drawdown after a payout', value: 'Never moves' }], rows: [] };
 const FUNDED: Record<string, Record<string, Funded>> = {
+  propr: {
+    Max: {
+      pills: [
+        { label: 'Consistency', value: 'None' },
+        { label: 'Payout request', value: 'On demand, with no open position or order' },
+        { label: 'Minimum payout', value: '$20' },
+        { label: 'Payout cap', value: 'None' },
+        { label: 'Drawdown after a payout', value: 'Never moves' },
+        { label: 'News', value: 'No opening or closing 2 min before and after high-impact news' },
+      ],
+      rows: [],
+    },
+    Turbo: PROPR_FUNDED,
+    Classic: PROPR_FUNDED,
+    Pro: PROPR_FUNDED,
+    'Classic 2-Step': { pills: [...PROPR_PAYOUTS, { label: 'Drawdown after a payout', value: 'Back to its starting level' }], rows: [] },
+  },
   // E8 Perpetual, read 01/11/2026 on e8markets.com/?market=perpetual (every size, drawdown and payout
   // of the configurator) and help.e8markets.com: « What is Payout On Demand? » (E8 One: « you can
   // request a payout at any time », « 40% Best Day rule », « net profit (payout) must be greater
@@ -294,6 +349,9 @@ const SUMMARY: Record<string, string> = {
   'vest-markets': '70–95% split',
   // help.e8markets.com product overview, 01/11/2026: E8 One « 80%, 90%, 100% », E8 Pro « 80%, 100% ».
   'e8-perps': '80–100% split',
+  // www.propr.xyz, 02/12/2026: « Keep 80% of all of your rewards. The same split applies across all
+  // account sizes and all challenge types. »
+  propr: '80% split',
 };
 
 const STEPS = (s: string) => (/^instant/i.test(s) ? 'Instant' : /^2/.test(s) ? '2 Steps' : /^1/.test(s) ? '1 Step' : s);
