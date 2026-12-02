@@ -47,6 +47,9 @@ import { phrasePresente } from '../guet-firmes.mjs';
  * 19/11/2026 ; des « drops » limites en quantite et en duree) devient
  * un programme « Drop » des qu'un drop y est en vente ; sans drop, il
  * n'ajoute rien. Un drop illisible est signale au journal sans arreter la firme.
+ * Deux drops en vente en meme temps (« Drop #4 » et « Drop #3: Rapid », tous deux en 25K,
+ * page du 02/12/2026) : un programme par drop, nomme comme le titre de sa section
+ * (`dropsOnSale`).
  *
  * Depuis le 05/11/2026, #pricing a aussi un choix de plateforme (logos Volumetrica /
  * Hyperprop), des boutons `aria-pressed` comme les onglets ; le logo choisi porte le
@@ -178,6 +181,38 @@ function contractLimit(raw) {
   if (raw == null) return null;
   const value = String(raw).split(/(?<=[a-z0-9%)])(?=[A-Z][a-z])/)[0].trim();
   return /\b(minis?|micros?)\b/i.test(value) ? value : null;
+}
+
+/** « Drop #4 · $25K » / « TL Drop #2 25K, » -> « Drop #4 » / « TL Drop #2 » : le nom que porte la carte d'un drop. */
+function dropTitle(card) {
+  return lines(card?.text)[0]?.replace(/\s*(?:·\s*)?\$?[\d.]+\s*K\b,?\s*$/i, '') ?? '';
+}
+
+/**
+ * Les drops en vente dans leur onglet. Chaque carte porte le titre de sa section sur la page
+ * (`section`, releve par readTradersLaunchPage). Une seule section, ou aucune : un seul drop,
+ * le programme « Drop » (Angelo, 26/10/2026 : « c des Drop »). Plusieurs : un programme par
+ * drop, nomme comme sa section (« Drop #4 », « Drop #3: Rapid »). Le 02/12/2026, les mettre
+ * ensemble (deux cartes 25K) les a tous retires du site.
+ *
+ * @returns {Array<{name: string, title: string, splits: Array<{split: number|null, cards: object[]}>}>}
+ *          `title` : le nom que portent les cartes (« Drop #4 », « Rapid »)
+ */
+export function dropsOnSale(view) {
+  const splits = view?.splits ?? [];
+  const sectionOf = (c) => c.section ?? null;
+  const sections = [...new Set(splits.flatMap((s) => (s.cards ?? []).map(sectionOf)))];
+  const one = sections.length <= 1;
+  return (one ? [null] : sections).map((section) => {
+    const own = one
+      ? splits
+      : splits
+          .map((s) => ({ s, cards: (s.cards ?? []).filter((c) => sectionOf(c) === section) }))
+          // Un split que seul un autre drop vend ne compte pas ; un split sans aucune carte reste signale.
+          .filter(({ s, cards }) => cards.length || !s.cards?.length)
+          .map(({ s, cards }) => ({ ...s, cards }));
+    return { name: section ?? DROP_PROGRAM, title: dropTitle(own.flatMap((s) => s.cards ?? [])[0]), splits: own };
+  });
 }
 
 /**
@@ -428,23 +463,26 @@ export function programsFromSnapshot(snap, { log = () => {} } = {}) {
   for (const v of views) {
     if (isDropsTab(v.account)) {
       if (!v.splits?.some((s) => s.cards?.length)) continue; // aucun drop en vente
-      try {
-        const ea = programFrom(DROP_PROGRAM, v.splits, v.faq, true);
-        // « TL Drop #2 25K, » -> « TL Drop #2 · Hyperprop only. Ends Mon, Nov 2, 6:53 AM ET. »
-        const card = v.splits.flatMap((s) => s.cards ?? [])[0];
-        const title = lines(card?.text)[0]?.replace(/\s*[\d.]+\s*K\b,?\s*$/i, '');
-        const ends = lines(v.text).find((l) => /^Ends /.test(l));
-        const intro = [
-          title ? `${title}${v.platform ? ` · ${v.platform} only` : ''}.` : null,
-          ends ? `${ends}.` : null,
-        ]
-          .filter(Boolean)
-          .join(' ');
-        if (intro) for (const p of ea.plans) p.note = `${intro} ${p.note}`;
-        programmes.push(ea);
-      } catch (err) {
-        // Un drop au gabarit inconnu ne doit pas geler Premium / Static / Legacy.
-        log(`${v.account} : drop en vente mais illisible, NON publie (${err.message})`);
+      const drops = dropsOnSale(v);
+      for (const drop of drops) {
+        try {
+          const ea = programFrom(drop.name, drop.splits, v.faq, true);
+          // « TL Drop #2 25K, » -> « TL Drop #2 · Hyperprop only. Ends Mon, Nov 2, 6:53 AM ET. »
+          // Une date de fin ne se rattache a un drop que s'il est seul en vente.
+          const ends = drops.length === 1 ? lines(v.text).find((l) => /^Ends /.test(l)) : null;
+          const intro = [
+            drop.title ? `${drop.title}${v.platform ? ` · ${v.platform} only` : ''}.` : null,
+            ends ? `${ends}.` : null,
+          ]
+            .filter(Boolean)
+            .join(' ');
+          if (intro) for (const p of ea.plans) p.note = `${intro} ${p.note}`;
+          programmes.push(ea);
+        } catch (err) {
+          // Un drop au gabarit inconnu ne doit pas geler les autres programmes.
+          const qui = drops.length === 1 ? '' : ` « ${drop.name} »`;
+          log(`${v.account} : drop${qui} en vente mais illisible, NON publie (${err.message})`);
+        }
       }
       continue;
     }
@@ -464,7 +502,10 @@ export function earlyAccessStatus(snap) {
   if (!v) return null;
   const n = (v.splits ?? []).reduce((k, s) => k + (s.cards?.length ?? 0), 0);
   const sur = v.platform ? ` sur ${v.platform}` : '';
-  if (n) return `${v.account} : ${n} carte(s) en vente${sur}, publiees comme programme « ${DROP_PROGRAM} »`;
+  if (n) {
+    const noms = dropsOnSale(v).map((d) => `« ${d.name} »`);
+    return `${v.account} : ${n} carte(s) en vente${sur}, publiees comme programme${noms.length > 1 ? 's' : ''} ${noms.join(', ')}`;
+  }
   return `${v.account} : aucun drop en vente`;
 }
 
@@ -631,7 +672,18 @@ export async function readTradersLaunchPage({ chromium, url = TRADERSLAUNCH_URL,
           while (n.parentElement && n.parentElement.querySelectorAll('a[href*="purchasing-signup?"]').length === 1) {
             n = n.parentElement;
           }
-          return { href: a.href, text: n.innerText };
+          // Le titre de la section d'un drop (« Drop #4 », « Drop #3: Rapid ») : il separe deux
+          // drops en vente. textContent garde leur casse (le CSS l'affiche en majuscules).
+          const own = a.closest('section');
+          const head =
+            own && own !== sec
+              ? [...own.querySelectorAll('*')].find(
+                  (e) => !e.children.length && /^(TL )?Drop #\d+(: .+)?$/i.test(e.textContent.trim()),
+                )
+              : null;
+          const card = { href: a.href, text: n.innerText };
+          if (head) card.section = head.textContent.trim();
+          return card;
         });
       },
       // La FAQ affichee sous l'onglet (« Static Accounts FAQ ») : questions ouvertes,
@@ -808,11 +860,14 @@ const publishedSplitOf = (plan) => {
 
 const usd = (n) => `$${Number(n).toLocaleString('en-US')}`;
 
+/** Le drop publie sous ce nom de programme dans le releve, ou undefined. */
+const dropNamed = (snap, name) =>
+  (snap?.views ?? []).filter((v) => isDropsTab(v.account)).flatMap(dropsOnSale).find((d) => d.name === name);
+
 function planCard(snap, programName, size, split) {
+  const drop = dropNamed(snap, programName);
   const groups =
-    programName === 'Legacy NYC'
-      ? [snap?.legacy]
-      : (snap?.views ?? []).filter((v) => (programName === 'Drop' ? isDropsTab(v.account) : v.account === programName));
+    programName === 'Legacy NYC' ? [snap?.legacy] : drop ? [drop] : (snap?.views ?? []).filter((v) => v.account === programName);
   const cards = groups.flatMap((g) => (g?.splits ?? []).flatMap((s) => s.cards ?? []));
   return cards.find((c) => {
     const href = String(c?.href ?? '');
@@ -909,18 +964,39 @@ function staticPayoutRules(plan, cardText, staticFaq, { faq }) {
 }
 
 /**
- * Le drop en vente sur /early-access. Les trois chiffres doivent se recouper
- * (seuil + minimum = solde du 1er payout) et la carte doit dire les memes montants.
+ * La FAQ d'un drop sur /early-access, « What is Drop #4? » … « Is the funded stage a live
+ * brokerage account? » (page du 02/12/2026, une FAQ par drop en vente), ou null.
  */
-function dropPayoutRules(plan, cardText, { earlyAccess }) {
+function dropFaq(early, title) {
+  const at = title ? early.indexOf(`What is ${title}?`) : -1;
+  if (at === -1) return null;
+  const rest = early.slice(at);
+  const end = rest.search(/Is the funded stage a live brokerage account\?|Past Drops|Drop History/i);
+  return end === -1 ? rest : rest.slice(0, end);
+}
+
+/**
+ * Un drop en vente, lu sur /early-access dans SA FAQ ; sans FAQ a son nom, la page entiere
+ * seulement quand le drop est seul. Les trois chiffres doivent se recouper (seuil + minimum =
+ * solde du 1er payout) et la carte doit dire les memes montants.
+ * « Withdraw eligible profit above … » / « eligible balance » (Rapid), « Withdraw everything
+ * above … » / « your balance » (Drop #4, 02/12/2026).
+ */
+function dropPayoutRules(plan, cardText, { earlyAccess }, drop) {
   const early = normText(earlyAccess);
-  const at = early.search(/How do payouts work\?/i);
-  const end = early.search(/Past Drops|Drop History/i);
-  if (!earlyAccess || at === -1) return null;
-  const block = early.slice(at, end === -1 || end < at ? undefined : end);
-  const above = /Withdraw eligible profit above \$([\d,]+), \$([\d,]+) minimum, before your split/.exec(block);
-  const opens = /first payout opens once your eligible balance reaches \$([\d,]+)/.exec(block);
-  const starts = [...early.matchAll(/\$([\d,]+) starting capital/g)].map((m) => money(m[1]));
+  const own = dropFaq(early, drop?.title);
+  const faq = own ?? (!drop || drop.name === DROP_PROGRAM ? early : null);
+  if (!earlyAccess || faq == null) return null;
+  const at = faq.search(/How do payouts work\?/i);
+  const end = faq.search(/Past Drops|Drop History/i);
+  if (at === -1) return null;
+  const block = faq.slice(at, end === -1 || end < at ? undefined : end);
+  const above = /Withdraw (?:eligible profit|everything) above \$([\d,]+), \$([\d,]+) minimum, before your split/.exec(block);
+  const opens = /first payout opens once your (?:eligible )?balance reaches \$([\d,]+)/.exec(block);
+  // La taille du compte decrit : « Drop #4 is a $25K account » dans sa FAQ, sinon le capital des cartes de la page.
+  const starts = own
+    ? [...own.matchAll(/is a \$(\d+)K account/g)].map((m) => Number(m[1]) * 1000)
+    : [...early.matchAll(/\$([\d,]+) starting capital/g)].map((m) => money(m[1]));
   const split = publishedSplitOf(plan);
   const floor = above ? money(above[1]) : null;
   const min = above ? money(above[2]) : null;
@@ -934,7 +1010,7 @@ function dropPayoutRules(plan, cardText, { earlyAccess }) {
     floor <= plan.size ||
     new Set(starts).size !== 1 ||
     starts[0] !== plan.size ||
-    !/No consistency rule and no minimum trading days, in the evaluation or once sim funded/.test(early) ||
+    !/No consistency rule and no minimum trading days, in the evaluation or once sim funded/.test(faq) ||
     cardText == null ||
     !cardT.includes(`Withdraw Above ${usd(floor)}`) ||
     !cardT.includes(`${usd(min)} minimum`) ||
@@ -976,8 +1052,8 @@ export function payoutRulesForPrograms(programs, sources = {}) {
         rules = premiumPayoutRules(plan, card?.text, sources, program.name);
       } else if (program.name === 'Static') {
         rules = staticPayoutRules(plan, card?.text, staticFaq, sources);
-      } else if (program.name === 'Drop') {
-        rules = dropPayoutRules(plan, card?.text, sources);
+      } else if (program.name === DROP_PROGRAM || dropNamed(snap, program.name)) {
+        rules = dropPayoutRules(plan, card?.text, sources, dropNamed(snap, program.name));
       } else {
         warnings.push(`${tag} : programme sans regle de payout lue, cle non posee`);
         continue;

@@ -1481,7 +1481,8 @@
         },
         {
           "programmes": [
-            "Drop"
+            "Drop #3: Rapid",
+            "Drop #4"
           ],
           "libelle": "Consistency",
           "texte": "None",
@@ -1490,7 +1491,8 @@
         },
         {
           "programmes": [
-            "Drop"
+            "Drop #3: Rapid",
+            "Drop #4"
           ],
           "libelle": "No minimum trading days",
           "texte": "No minimum trading days",
@@ -1499,7 +1501,7 @@
         },
         {
           "programmes": [
-            "Drop"
+            "Drop #3: Rapid"
           ],
           "libelle": "Withdraw",
           "texte": "Everything above $25,600, $250 minimum before your split",
@@ -1508,7 +1510,7 @@
         },
         {
           "programmes": [
-            "Drop"
+            "Drop #3: Rapid"
           ],
           "libelle": "Payout request",
           "texte": "One every 24 hours, across all your accounts",
@@ -1517,7 +1519,7 @@
         },
         {
           "programmes": [
-            "Drop"
+            "Drop #3: Rapid"
           ],
           "libelle": "Daily trading stop",
           "texte": "Positions closed above $1,000 profit in the day",
@@ -1526,12 +1528,54 @@
         },
         {
           "programmes": [
-            "Drop"
+            "Drop #3: Rapid"
           ],
           "libelle": "Drawdown",
           "texte": "$500 end-of-day trailing, stops at $25,100; a withdrawal locks it there",
           "url": "https://traderslaunch.com/early-access",
           "phrase": "Once sim funded: $500 end-of-day trailing drawdown that stops trailing at $25,100",
+          "autres": [
+            {
+              "url": "https://traderslaunch.com/early-access",
+              "phrase": "a withdrawal locks your max drawdown at $25,100"
+            }
+          ]
+        },
+        {
+          "programmes": [
+            "Drop #4"
+          ],
+          "libelle": "Withdraw",
+          "texte": "Everything above $26,000, $500 minimum before your split",
+          "url": "https://traderslaunch.com/early-access",
+          "phrase": "Withdraw everything above $26,000, $500 minimum, before your split"
+        },
+        {
+          "programmes": [
+            "Drop #4"
+          ],
+          "libelle": "Payout request",
+          "texte": "One every 24 hours per trader",
+          "url": "https://traderslaunch.com/early-access",
+          "phrase": "Withdraw everything above $26,000, $500 minimum, before your split, one payout request every 24 hours per trader"
+        },
+        {
+          "programmes": [
+            "Drop #4"
+          ],
+          "libelle": "Daily trading stop",
+          "texte": "Positions closed above $2,000 profit in the day",
+          "url": "https://traderslaunch.com/early-access",
+          "phrase": "when daily profit including open positions goes above $2,000, positions are closed and trading stops for the day"
+        },
+        {
+          "programmes": [
+            "Drop #4"
+          ],
+          "libelle": "Drawdown",
+          "texte": "$1,000 end-of-day trailing, stops at $25,100; a withdrawal locks it there",
+          "url": "https://traderslaunch.com/early-access",
+          "phrase": "Once sim funded: $1,000 end-of-day trailing drawdown that stops trailing at $25,100",
           "autres": [
             {
               "url": "https://traderslaunch.com/early-access",

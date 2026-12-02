@@ -731,3 +731,61 @@ test('phrases « navigateur » de l onglet Static : présentes dans le relevé d
   assert.equal(abs.length, 1);
   assert.match(abs[0].phrase, /\$25K \$1,000 per day/);
 });
+
+/**
+ * La page relevee le 02/12/2026 : l'onglet TL Drops vend DEUX drops 25K en meme temps, chacun dans
+ * sa section (« Drop #4 », « Drop #3: Rapid »). La synchro du soir les a retires tous les deux
+ * (« deux cartes pour la meme taille »).
+ */
+const SNAP_1202 = JSON.parse(
+  fs.readFileSync(path.join(HERE, 'lib/firms/fixtures', 'traderslaunch-pricing-2026-12-02.json'), 'utf8'),
+);
+const HELP_1202 = { ...HELP_1128, earlyAccess: pageText('traderslaunch-early-2026-12-02.txt') };
+const drops = (progs) => progs.filter((p) => p.name.startsWith('Drop'));
+
+test('deux drops en vente (02/12/2026) : un programme par drop, nomme comme sa section', () => {
+  const progs = programsFromSnapshot(SNAP_1202);
+  assert.deepEqual(progs.map((p) => p.name), ['Premium', 'Static', 'Drop #4', 'Drop #3: Rapid']);
+  assert.deepEqual(
+    drops(progs).map((p) => p.plans.map((x) => [x.size, x.price, x.originalPrice, x.splitPrices, x.profitTarget, x.maxDrawdown, x.note])),
+    [
+      [[25000, 193.6, 242, { 60: 148, 90: 228 }, 2000, 1000, 'Drop #4. Price shown for the 80% split.']],
+      [[25000, 89, 111.25, { 60: 59, 90: 109 }, 1250, 500, 'Rapid. Price shown for the 80% split.']],
+    ],
+  );
+  assert.equal(
+    earlyAccessStatus(SNAP_1202),
+    'TL Drops : 6 carte(s) en vente, publiees comme programmes « Drop #4 », « Drop #3: Rapid »',
+  );
+});
+
+test('deux drops : chacun lit ses regles de payout dans sa propre FAQ', () => {
+  const progs = programsFromSnapshot(SNAP_1202);
+  const warnings = payoutRulesForPrograms(progs, { ...HELP_1202, snap: SNAP_1202 });
+  assert.deepEqual(warnings.filter((w) => /Drop/.test(w)), []);
+  const rest = { minDays: 0, consistency: null, split: 80 };
+  assert.deepEqual(drops(progs).map((p) => p.plans[0].payoutRules), [
+    { profitBeforePayout: 1500, buffer: 1000, minPayout: 500, ...rest },
+    { profitBeforePayout: 850, buffer: 600, minPayout: 250, ...rest },
+  ]);
+});
+
+test('deux drops : un drop illisible est signale sans retirer l autre', () => {
+  const s = structuredClone(SNAP_1202);
+  const card = view(s, 'TL Drops').splits[0].cards.find((c) => c.section === 'Drop #4');
+  card.text = card.text.replace('Profit Target', 'Goal');
+  const logs = [];
+  const progs = programsFromSnapshot(s, { log: (l) => logs.push(l) });
+  assert.deepEqual(drops(progs).map((p) => p.name), ['Drop #3: Rapid']);
+  assert.match(logs.join(' | '), /drop « Drop #4 » en vente mais illisible, NON publie/);
+});
+
+test('un seul des deux drops reste en vente : le programme redevient « Drop », avec ses regles', () => {
+  const s = structuredClone(SNAP_1202);
+  const split = view(s, 'TL Drops').splits[0];
+  split.cards = split.cards.filter((c) => c.section === 'Drop #4');
+  const progs = programsFromSnapshot(s);
+  assert.deepEqual(drops(progs).map((p) => p.name), ['Drop']);
+  payoutRulesForPrograms(progs, { ...HELP_1202, snap: s });
+  assert.equal(drops(progs)[0].plans[0].payoutRules.minPayout, 500);
+});

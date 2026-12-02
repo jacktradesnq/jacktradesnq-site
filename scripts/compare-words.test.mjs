@@ -16,6 +16,12 @@ test('max contracts: one format, « X minis or Y micros », « 1 mini »', () =>
   assert.equal(text(contractsWords('1 mini (10 micros)')), '1 mini or 10 micros');
   assert.equal(text(contractsWords('7 minis (70 micros)')), '7 minis or 70 micros');
   assert.equal(contractsWords('2 minis / 20 micros').title, undefined);
+  // Traders Launch Drop #4, 02/12/2026: « total » goes to the hover.
+  assert.deepEqual(contractsWords('2 minis or 20 micros total'), {
+    text: '2 minis or 20 micros',
+    title: '2 minis or 20 micros total',
+  });
+  assert.equal(text(contractsWords('10 micros total; no minis')), '10 micros total; no minis');
 });
 
 test('a sentence listing every size: the row shows its own size', () => {

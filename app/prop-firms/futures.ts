@@ -211,16 +211,16 @@ const TL_STATIC_PILLS: Pill[] = [
   { label: 'Daily earnings cap', value: 'Positions flattened at the cap on 60% and 80%, none on 90%' },
   ...TL_ACCOUNT_PILLS,
 ];
-// The drop on sale, « Rapid », its FAQ on traderslaunch.com/early-access read 28/11/2026: « No consistency
+// Drop « Rapid » (« Drop #3: Rapid »), its FAQ on traderslaunch.com/early-access read 28/11/2026: « No consistency
 // rule and no minimum trading days, in the evaluation or once sim funded », « Withdraw eligible profit above
 // $25,600, $250 minimum, before your split », « You can request one payout every 24 hours across all your
 // accounts », « On 60%, 80% or 90% sim funded accounts, when daily profit including open positions goes above
 // $1,000, positions are closed and trading stops for the day », « Once sim funded: $500 end-of-day trailing
 // drawdown that stops trailing at $25,100 », « a withdrawal locks your max drawdown at $25,100 ». Replaces the
 // TL Drop #2 terms (read 26/10/2026), that drop having ended (« Oct 26 – Oct 30, 2026 Ended »).
-// Only shown while the published drop is this one (DROP_TERMS_FOR); the guet des firmes checks these
+// Only shown on the drop they were read on (DROP_TERMS_FOR); the guet des firmes checks these
 // sentences every day (content/prop-firms/funded-sources.json).
-const TL_DROP_PILLS: Pill[] = [
+const TL_RAPID_PILLS: Pill[] = [
   { label: 'Consistency', value: 'None' },
   { label: 'No minimum trading days' },
   { label: 'Withdraw', value: 'Everything above $25,600, $250 minimum before your split' },
@@ -228,7 +228,23 @@ const TL_DROP_PILLS: Pill[] = [
   { label: 'Daily trading stop', value: 'Positions closed above $1,000 profit in the day' },
   { label: 'Drawdown', value: '$500 end-of-day trailing, stops at $25,100; a withdrawal locks it there' },
 ];
-const DROP_TERMS_FOR = 'Rapid.';
+// « Drop #4 », its FAQ on traderslaunch.com/early-access read 02/12/2026: « No consistency rule and no
+// minimum trading days, in the evaluation or once sim funded », « Withdraw everything above $26,000, $500
+// minimum, before your split, one payout request every 24 hours per trader », « when daily profit including
+// open positions goes above $2,000, positions are closed and trading stops for the day », « Once sim funded:
+// $1,000 end-of-day trailing drawdown that stops trailing at $25,100 », « a withdrawal locks your max
+// drawdown at $25,100 ».
+const TL_DROP4_PILLS: Pill[] = [
+  { label: 'Consistency', value: 'None' },
+  { label: 'No minimum trading days' },
+  { label: 'Withdraw', value: 'Everything above $26,000, $500 minimum before your split' },
+  { label: 'Payout request', value: 'One every 24 hours per trader' },
+  { label: 'Daily trading stop', value: 'Positions closed above $2,000 profit in the day' },
+  { label: 'Drawdown', value: '$1,000 end-of-day trailing, stops at $25,100; a withdrawal locks it there' },
+];
+// The drop each set of terms was read on: the name its cards carry, first words of its plan notes. The
+// program is « Drop » when that drop is sold alone, its section title when two are on sale.
+const DROP_TERMS_FOR: Record<string, string> = { 'Drop #3: Rapid': 'Rapid.', 'Drop #4': 'Drop #4.' };
 // BluSky, help.blusky.pro read 27/10/2026. Launch and Propel (« Launch plans phases, rules
 // and costs », « Propel plans… », « Sim Funded Accounts Rules »): after the evaluation a Buffer
 // phase with its own target and 34% consistency (21% on Propel 300K), then Sim Funded;
@@ -380,7 +396,8 @@ const FUNDED: Record<string, Record<string, Funded>> = {
       pills: TL_PILLS,
       rows: [{ label: 'Buffer before 1st payout', bySize: { 100000: '$1,000', 200000: '$1,000', 300000: '$2,000' } }],
     },
-    Drop: { pills: TL_DROP_PILLS, rows: [] },
+    'Drop #3: Rapid': { pills: TL_RAPID_PILLS, rows: [] },
+    'Drop #4': { pills: TL_DROP4_PILLS, rows: [] },
   },
   blusky: {
     Launch: {
@@ -434,7 +451,10 @@ function fundedFor(firm: Firm, pr: Program): Funded | null {
   const by = FUNDED[firm.id];
   if (!by) return null;
   // A later drop has its own terms: the written ones only cover the drop they were read on.
-  if (pr.name === 'Drop' && !pr.plans.every((pl) => pl.note?.startsWith(DROP_TERMS_FOR))) return null;
+  if (/^Drop\b/.test(pr.name)) {
+    const read = Object.keys(DROP_TERMS_FOR).find((k) => pr.plans.every((pl) => pl.note?.startsWith(DROP_TERMS_FOR[k])));
+    return read ? (by[read] ?? null) : null;
+  }
   return by[pr.name] ?? null;
 }
 
