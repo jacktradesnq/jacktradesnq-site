@@ -8,7 +8,7 @@
 // page flips to normal prices once endsAt passes (usePromoLive).
 
 import { dailyLossChoices } from '@/lib/daily-loss-choices.mjs';
-import { discountWords } from '@/lib/discount-words.mjs';
+import { perpsOfferWords } from '@/lib/perps-offer.mjs';
 import rawData from '@/public/data/perps-firms.json';
 import { runsAt } from '@/lib/promo-ends.mjs';
 import { BUILD_TS, usePromoClock } from './promo-clock';
@@ -52,6 +52,9 @@ type PerpsProgram = {
   maxDrawdown: string | null;
   ddType: string | null;
   dailyLoss: string | null;
+  // Markets of this account when they are not the firm's whole list (Propr Max: « All four come with
+  // every Max », www.propr.xyz/max, 02/12/2026); the Pairs cell shows it in place of the firm's `pairs`.
+  pairs?: { count: number; title: string };
   note: string;
   priceLabel?: string; // name of the main price row when the plans carry `more` rows
   // The rules the buyer picks (Vest 1-Step: target, drawdown, split; E8 One: drawdown, split), each
@@ -72,7 +75,8 @@ type PerpsFirm = {
   url: string;
   lastChecked: string;
   markets: string[];
-  // Symbols the firm lists (E8: e8x.e8markets.com/trading-symbols, Perpetual Markets, 01/11/2026).
+  // Symbols the firm lists (E8: e8x.e8markets.com/trading-symbols, Perpetual Markets, 01/11/2026;
+  // Propr: www.propr.xyz/universe, « 141 assets available to trade on Propr », 02/12/2026).
   pairs?: { count: number; title: string };
   // endsAt null: no announced end, no countdown. firstPurchase: the rate applies to a first order.
   // thenPct: the rate on every later order (MFP, 12/10/2026: « 35% off your first purchase — 30%
@@ -406,6 +410,7 @@ function rowsOf(firm: PerpsFirm, promoLive: boolean): CompareRow[] {
     p.plans.map((plan, i): CompareRow => {
       const steps = STEPS(p.steps);
       const dollars = plan.lines?.find((l) => l.label === 'Max drawdown')?.value;
+      const pairs = p.pairs ?? firm.pairs;
       return {
         key: `${firm.id}|${p.name}|${plan.size}|${i}`,
         family: 'perps',
@@ -434,7 +439,7 @@ function rowsOf(firm: PerpsFirm, promoLive: boolean): CompareRow[] {
         cells: {
           size: { text: sizeLabel(plan.size), sort: plan.size },
           steps: { text: steps, sort: steps },
-          pairs: firm.pairs ? { text: String(firm.pairs.count), sort: firm.pairs.count, title: firm.pairs.title } : undefined,
+          pairs: pairs ? { text: String(pairs.count), sort: pairs.count, title: pairs.title } : undefined,
           leverage: withTitle(figure(d(p)?.leverage), d(p)?.leverageTitle),
           // No target on instant funding is not said (Angelo, 22/10/2026).
           target: figure(p.profitTarget),
@@ -477,13 +482,8 @@ export const perpsFirms = (promoLive: boolean): FirmView[] =>
     summary: SUMMARY[firm.id] ?? '',
     code: codeOf(firm.id),
     // The firm's published rate; MFP: 35% on a first order, then 30%, so « Up to 35% off »; Vest:
-    // 10% on evaluations, 5% on Instant, « Up to 10% off ».
-    offer: discountWords([
-      promoOf(firm, promoLive)?.discountPct,
-      promoOf(firm, promoLive)?.thenPct,
-      promoOf(firm, promoLive)?.instantPct,
-      ...(promoOf(firm, promoLive)?.otherPcts ?? []),
-    ]),
+    // 10% on evaluations, 5% on Instant, « Up to 10% off »; Propr: 30% on Max only, « Up to 30% off ».
+    offer: perpsOfferWords(promoOf(firm, promoLive), firm.programs),
     // A firm whose site the daily sync could not read keeps its last prices: say from when, like the
     // futures firms read by their own scraper (futures.ts, firmView).
     stale: firm.stale

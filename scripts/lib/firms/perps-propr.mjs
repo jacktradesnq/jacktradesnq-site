@@ -32,6 +32,16 @@
  *    de la page). Le 02/12/2026 : « Propr Christmas: we're giving away 10% of our December revenue to
  *    users. », sans code ni remise, donc rien à montrer.
  *
+ * 5. Les marchés (`pairs`, case « Pairs count » du comparateur ; une ligne ne montre que la valeur de son
+ *    compte). Firme : la page https://www.propr.xyz/universe, « 141 assets available to trade on Propr »,
+ *    « Crypto (81) Stocks (53) Indices (2) Commodities (5) FX (0) » le 02/12/2026. Ce nombre est compté
+ *    dans le navigateur par le script de la page (module de app/universe/page-<hash>.js) : les actifs
+ *    « whitelisted » de https://www.propr.xyz/api/universe/config présents chez Hyperliquid
+ *    (POST https://api.hyperliquid.xyz/info, metaAndAssetCtxs, dex principal et dex « xyz ») avec un prix et
+ *    de l'open interest ; ce lecteur refait le même compte avec les listes de catégories lues dans ce même
+ *    script. Max : la section « MARKETS » de /max, « All four come with every Max » (S&P 500, Nasdaq, Gold,
+ *    Oil) le 02/12/2026 ; nombre écrit et liste doivent dire la même chose.
+ *
  * Règles d'Angelo appliquées ici :
  *  - tout ce que la firme publie va sur le site (21/10/2026) : un compte ajouté ou retiré par Propr
  *    apparaît / disparaît seul ; nom affiché = celui de la colonne (« Classic », « Turbo », « Pro »,
@@ -44,8 +54,9 @@
  *  - `note` : la page n'en porte pas ; celle du JSON précédent (option `previous`) est gardée.
  *
  * Lève « Propr illisible : … » (firme stale, job rouge) quand une page manque, qu'un compte annoncé
- * n'est pas dans la grille, que deux pages de Propr se contredisent, qu'un prix est aberrant, ou que le
- * site montre une chose que ce lecteur ne sait pas montrer (un bandeau avec code ou « % off », une offre
+ * n'est pas dans la grille, que deux pages de Propr se contredisent, qu'un prix est aberrant, que /universe
+ * ou /max ne donnent plus de nombre de marchés lisible, ou que le site montre une chose que ce lecteur ne
+ * sait pas montrer (un bandeau avec code ou « % off », une offre
  * Max qui ne dit pas sur quoi elle porte, une remise dans la grille de l'accueil).
  */
 import { fetchPageText } from '../cf-fetch.mjs';
@@ -55,8 +66,11 @@ export const PROPR_HOME = `${PROPR_SITE}/`;
 export const PROPR_RULES = `${PROPR_SITE}/rules`;
 export const PROPR_MAX = `${PROPR_SITE}/max`;
 export const PROPR_FLAGS = `${PROPR_SITE}/ingest/flags/?v=2`;
+export const PROPR_UNIVERSE = `${PROPR_SITE}/universe`;
+export const PROPR_UNIVERSE_CONFIG = `${PROPR_SITE}/api/universe/config`;
+export const HYPERLIQUID_INFO = 'https://api.hyperliquid.xyz/info';
 export const PROPR_CODE = 'JTNQ';
-export const PROPR_PERPS_SOURCE = `${PROPR_RULES}, ${PROPR_HOME}#pricing, ${PROPR_MAX}`;
+export const PROPR_PERPS_SOURCE = `${PROPR_RULES}, ${PROPR_HOME}#pricing, ${PROPR_MAX}, ${PROPR_UNIVERSE}`;
 
 const fail = (why) => {
   throw new Error(`Propr illisible : ${why}`);
@@ -382,8 +396,9 @@ export function rulesOf(html) {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * /max : { rules: { target, floor, split, dailyLoss }, sizes, offer: { pct, first } | null, struck, from }.
+ * /max : { rules: { target, floor, split, dailyLoss }, sizes, offer: { pct, first } | null, struck, from, markets }.
  * L'offre = le bouton « Copy code … » (code lu pour rien) et sa phrase (« 30% off your first Max »).
+ * markets = la section « MARKETS » de « Build Your Max » : { names, sentence } (null si la page n'en a plus).
  */
 export function maxPageOf(html) {
   if (typeof html !== 'string' || html.length < 1000) fail(`${PROPR_MAX} absente ou vide`);
@@ -414,7 +429,24 @@ export function maxPageOf(html) {
     now: Number(m[2].replace(/,/g, '')),
   }));
   const from = [...all.matchAll(/From \$([\d,]+(?:\.\d+)?)/g)].map((m) => Number(m[1].replace(/,/g, '')));
-  return { rules, sizes, offer: offers[0] ?? null, struck, from };
+  return { rules, sizes, offer: offers[0] ?? null, struck, from, markets: maxMarketsOf(html) };
+}
+
+/**
+ * La section « MARKETS » de /max : une ligne par marché (« S&P 500 », « 40x », « On ») puis la phrase
+ * « All four come with every Max. … ». -> { count, title } ; null sans section ; lève si la phrase ne dit
+ * plus combien, ou un autre nombre que la liste.
+ */
+function maxMarketsOf(html) {
+  const sec = html.match(/<h3\b[^>]*>(?:\s*<span\b[^>]*>\s*<\/span>)?\s*MARKETS\s*<\/h3>\s*<ul\b[^>]*>([\s\S]*?)<\/ul>\s*(?:<p\b[^>]*>([\s\S]*?)<\/p>)?/i);
+  if (!sec) return null;
+  const names = [...sec[1].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/g)].map((li) => text(li[1].match(/<span\b[^>]*>([\s\S]*?)<\/span>/)?.[1] ?? ''));
+  if (!names.length || names.some((n) => !n)) fail(`${PROPR_MAX} : marchés de Max illisibles`);
+  const sentence = text(sec[2] ?? '').match(/^All (\w+) come with every Max\b/i);
+  const n = sentence ? count(sentence[1]) : null;
+  if (!n) fail(`${PROPR_MAX} : plus de nombre de marchés lisible (« All four come with every Max »)`);
+  if (n !== names.length) fail(`${PROPR_MAX} : « ${sentence[0]} » mais ${names.length} marchés listés (${names.join(', ')})`);
+  return { count: n, title: `${sentence[0]}: ${names.join(' · ')}` };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -435,13 +467,118 @@ export function bannerOf(banner, at) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// 5. L'univers (/universe)
+// ---------------------------------------------------------------------------------------------
+
+const esc = (s) => s.replace(/[$]/g, '\\$');
+
+/** La liste de chaînes `name=[…]` du script de /universe (une seule définition, sinon lève). */
+function stringList(code, name) {
+  const found = [...code.matchAll(new RegExp(`(?:\\blet |,)${esc(name)}=\\[`, 'g'))]
+    .map((m) => jsLiteral(code, m.index + m[0].length - 1).value)
+    .filter((v) => Array.isArray(v) && v.length && v.every((x) => typeof x === 'string'));
+  if (new Set(found.map((v) => JSON.stringify(v))).size !== 1) fail(`${PROPR_UNIVERSE} : liste « ${name} » du script introuvable ou en double`);
+  return found[0];
+}
+
+/**
+ * Comment le script de /universe range un actif (repris de son code minifié, noms de variables lus) :
+ * { dexes: ['', 'xyz'], main: { exact, fx }, xyz: { exact, index, commodity, commodityExact, fx }, order }.
+ * order = les catégories de ses boutons de filtre, dans leur ordre, avec la clé de leur libellé.
+ */
+export function universeRules(code) {
+  if (typeof code !== 'string' || !code.includes('"/api/universe/config"') || !/"whitelisted"===/.test(code))
+    fail(`${PROPR_UNIVERSE} : script qui compte les actifs introuvable (/api/universe/config, « whitelisted »)`);
+  const dexes = [...code.matchAll(/JSON\.stringify\(\{type:"metaAndAssetCtxs"(?:,dex:"([\w-]+)")?\}\)/g)].map((m) => m[1] ?? '');
+  if (JSON.stringify(dexes) !== '["","xyz"]') fail(`${PROPR_UNIVERSE} : le script lit d'autres marchés Hyperliquid (${JSON.stringify(dexes)}) : à relire`);
+  const id = '[\\w$]+';
+  const main = code.match(new RegExp(`"([A-Z]+)"===\\((${id})=${id}\\.toUpperCase\\(\\)\\)\\?"equity":(${id})\\.some\\((${id})=>\\2\\.includes\\(\\4\\)\\)\\?"fx":"crypto"`));
+  const xyz = code.match(
+    new RegExp(
+      `"([A-Z]+)"===\\((${id})=${id}\\.toUpperCase\\(\\)\\)\\?"equity":(${id})\\.some\\((${id})=>\\2\\.includes\\(\\4\\)\\)\\?"index":(${id})\\.some\\((${id})=>\\2\\.includes\\(\\6\\)\\)\\|\\|(${id})\\.includes\\(\\2\\)\\?"commodity":(${id})\\.some\\((${id})=>\\2\\.includes\\(\\9\\)\\)\\?"fx":"equity"`,
+    ),
+  );
+  if (!main || !xyz) fail(`${PROPR_UNIVERSE} : rangement des actifs par catégorie illisible dans le script`);
+  const order = [...code.matchAll(/\["(\w+)",[\w$]+\("filters\.(\w+)"\),[\w$]+\("\1"\)\]/g)].map((m) => ({ key: m[1], label: m[2] }));
+  if (!order.length) fail(`${PROPR_UNIVERSE} : boutons de catégorie (« Crypto (81) ») illisibles dans le script`);
+  return {
+    dexes,
+    main: { exact: main[1], fx: stringList(code, main[3]) },
+    xyz: { exact: xyz[1], index: stringList(code, xyz[3]), commodity: stringList(code, xyz[5]), commodityExact: stringList(code, xyz[7]), fx: stringList(code, xyz[8]) },
+    order,
+  };
+}
+
+/**
+ * Les marchés de la firme : { count, title }, le compte que /universe affiche (« 141 assets available to
+ * trade on Propr ») et, au survol, cette phrase et le compte par catégorie de ses boutons (sauf les vides).
+ */
+export function universeOf(u) {
+  if (!u || u.error) fail(`${PROPR_UNIVERSE} illisible : ${u?.error ?? 'absent du relevé'}`);
+  const words = u.messages;
+  const sentence = words?.assetsAvailable;
+  if (typeof sentence !== 'string' || !sentence.includes('{count}')) fail(`${PROPR_UNIVERSE} : phrase « {count} assets available to trade on Propr » introuvable`);
+  const rules = universeRules(u.code?.text);
+  const list = u.config?.assets;
+  if (!Array.isArray(list) || !list.length) fail(`${PROPR_UNIVERSE_CONFIG} vide`);
+  // Comme le script : un actif « whitelisted » se cherche sous son nom et sans « xyz: » / « para: ».
+  const allowed = new Set();
+  for (const a of list)
+    if (a?.status === 'whitelisted') {
+      allowed.add(a.asset);
+      allowed.add(a.asset.replace('xyz:', '').replace('para:', ''));
+    }
+  const has = (any, s) => any.some((x) => s.includes(x));
+  const cats = [];
+  for (const dex of rules.dexes) {
+    const rows = u.hyperliquid?.[dex || 'main'];
+    if (!Array.isArray(rows) || !rows.length) fail(`${HYPERLIQUID_INFO} : marchés${dex ? ` du dex « ${dex} »` : ''} absents du relevé`);
+    for (const [rawName, markPx, openInterest] of rows) {
+      if (dex && rawName.includes('@')) continue;
+      const name = dex ? rawName.replace(`${dex}:`, '') : rawName;
+      if (!allowed.has(name)) continue;
+      const px = parseFloat(markPx || '0');
+      if (!(px > 0) || !(parseFloat(openInterest || '0') * px > 0)) continue; // le script ne montre pas un actif sans prix ni open interest
+      const U = name.toUpperCase();
+      const r = dex ? rules.xyz : rules.main;
+      cats.push(
+        U === r.exact
+          ? 'equity'
+          : dex
+            ? has(r.index, U)
+              ? 'index'
+              : has(r.commodity, U) || r.commodityExact.includes(U)
+                ? 'commodity'
+                : has(r.fx, U)
+                  ? 'fx'
+                  : 'equity'
+            : has(r.fx, U)
+              ? 'fx'
+              : 'crypto',
+      );
+    }
+  }
+  if (!cats.length) fail(`${PROPR_UNIVERSE} : aucun actif compté`);
+  const parts = rules.order
+    .filter(({ key }) => key !== 'all' && key !== 'new')
+    .map(({ key, label }) => {
+      const name = words.filters?.[label];
+      if (typeof name !== 'string' || !name) fail(`${PROPR_UNIVERSE} : libellé « filters.${label} » introuvable`);
+      return { name, n: cats.filter((c) => c === key).length };
+    });
+  if (parts.reduce((a, p) => a + p.n, 0) !== cats.length) fail(`${PROPR_UNIVERSE} : des actifs hors de toute catégorie`);
+  const title = `${sentence.replace('{count}', String(cats.length))}: ${parts.filter((p) => p.n > 0).map((p) => `${p.name} ${p.n}`).join(' · ')}`;
+  return { count: cats.length, title };
+}
+
+// ---------------------------------------------------------------------------------------------
 // Le tout
 // ---------------------------------------------------------------------------------------------
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * Snapshot -> { programs, promo } dans la forme exacte de public/data/perps-firms.json.
+ * Snapshot -> { programs, promo, pairs } dans la forme exacte de public/data/perps-firms.json.
  * checkedOn : date du relevé (« 2026-12-02 ») ; previous : l'entrée propr du JSON actuel (ses `note`).
  */
 export function proprPerpsFromSnapshot(snap, { checkedOn, previous } = {}) {
@@ -453,6 +590,7 @@ export function proprPerpsFromSnapshot(snap, { checkedOn, previous } = {}) {
   const rules = rulesOf(snap.rules?.html);
   const maxPage = maxPageOf(snap.max?.html);
   bannerOf(snap.banner, at);
+  const pairs = universeOf(snap.universe);
 
   // Chaque tableau du règlement a sa colonne dans la grille, et dit la même chose qu'elle.
   for (const t of rules.tables) {
@@ -486,6 +624,7 @@ export function proprPerpsFromSnapshot(snap, { checkedOn, previous } = {}) {
     }
     const cheapest = Math.min(...g.plans.map((p) => (offer ? discounted(p.price, offer.pct) : p.price)));
     for (const f of maxPage.from) if (Math.abs(f - cheapest) > 0.005) fail(`Max : « From $${f} » sur ${PROPR_MAX}, $${cheapest} lu`);
+    if (!maxPage.markets) fail(`${PROPR_MAX} : section « MARKETS » (marchés de Max) introuvable`);
   }
   if (offer && !grid.programs.some((g) => g.variant === 'max')) fail(`offre Max sur ${PROPR_MAX} mais aucun compte Max sur l'accueil`);
 
@@ -495,6 +634,7 @@ export function proprPerpsFromSnapshot(snap, { checkedOn, previous } = {}) {
     const label = t ? t.heading.split(/\s+/)[0] : cap(g.variant);
     const name = g.stepsN === 1 ? label : `${label} ${g.stepsN}-Step`;
     const onOffer = offer && g.variant === 'max';
+    const isMax = !t && g.variant === 'max';
     return {
       name,
       // DETAILS / FUNDED de app/prop-firms/perps.ts : le 1er mot du nom, sauf un 2-Step (« Classic 2-Step »).
@@ -505,6 +645,8 @@ export function proprPerpsFromSnapshot(snap, { checkedOn, previous } = {}) {
       maxDrawdown: `${g.maxDrawdown}%`,
       ddType: g.ddType,
       dailyLoss: `${g.dailyLoss}%`,
+      // Max n'a que les marchés de /max ; les autres comptes, ceux de /universe (pairs de la firme).
+      ...(isMax ? { pairs: maxPage.markets } : {}),
       note: notes.get(name) ?? '',
       plans: g.plans.map(({ size, price }) => ({ size, price, promoPrice: onOffer ? discounted(price, offer.pct) : null })),
     };
@@ -515,7 +657,7 @@ export function proprPerpsFromSnapshot(snap, { checkedOn, previous } = {}) {
   const promo = offer
     ? { code: PROPR_CODE, discountPct: offer.pct, endsAt: null, ...(offer.first ? { firstPurchase: true } : {}), lastChecked: day }
     : null;
-  return { programs, promo };
+  return { programs, promo, pairs };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -539,8 +681,43 @@ async function postJsonDefault(url, body) {
 }
 
 /**
+ * /universe : les textes de la page (« {count} assets available to trade on Propr », libellés des filtres),
+ * le module de son script qui compte les actifs, la liste de /api/universe/config et les marchés Hyperliquid
+ * que ce script lit (nom, prix, open interest). Une erreur réseau -> { url, error } (la lecture lèvera).
+ */
+async function readUniverse(fetchText, postJson) {
+  try {
+    const html = await fetchText(PROPR_UNIVERSE);
+    const flat = String(html).replace(/\\"/g, '"');
+    const at = flat.indexOf('"universePage":{');
+    const messages = at === -1 ? null : jsLiteral(flat, at + '"universePage":'.length).value;
+    const urls = chunkUrls(html).sort((a, b) => Number(!a.includes('/app/universe/')) - Number(!b.includes('/app/universe/')));
+    let code = null;
+    for (const url of urls) {
+      const js = await fetchText(url).catch(() => '');
+      const i = js.indexOf('"/api/universe/config"');
+      if (i !== -1) {
+        code = { url, ...moduleAround(js, i) };
+        break;
+      }
+    }
+    const config = JSON.parse(await fetchText(PROPR_UNIVERSE_CONFIG));
+    const assets = (config?.data ?? []).map((a) => ({ asset: a.asset, status: a.status }));
+    const hyperliquid = { url: HYPERLIQUID_INFO };
+    const dexes = code ? [...code.text.matchAll(/JSON\.stringify\(\{type:"metaAndAssetCtxs"(?:,dex:"([\w-]+)")?\}\)/g)].map((m) => m[1] ?? '') : [];
+    for (const dex of dexes) {
+      const [meta, ctxs] = await postJson(HYPERLIQUID_INFO, dex ? { type: 'metaAndAssetCtxs', dex } : { type: 'metaAndAssetCtxs' });
+      hyperliquid[dex || 'main'] = (meta?.universe ?? []).map((m, k) => [m.name, ctxs?.[k]?.markPx ?? null, ctxs?.[k]?.openInterest ?? null]);
+    }
+    return { url: PROPR_UNIVERSE, messages, code, config: { url: PROPR_UNIVERSE_CONFIG, assets }, hyperliquid };
+  } catch (e) {
+    return { url: PROPR_UNIVERSE, error: e.message };
+  }
+}
+
+/**
  * Lit le site : /rules, /max, l'accueil et ses scripts (jusqu'au module « Pricing », au module Max, à la
- * clé publique PostHog et au nom du drapeau du bandeau), puis le bandeau. Rend le snapshot que
+ * clé publique PostHog et au nom du drapeau du bandeau), le bandeau, puis /universe. Rend le snapshot que
  * proprPerpsFromSnapshot lit (la fixture garde cette forme). fetchText(url) lève si la page ne répond pas.
  */
 export async function readProprPerps({ fetchText = (url) => fetchPageText(url), postJson = postJsonDefault, now = () => new Date() } = {}) {
@@ -590,5 +767,6 @@ export async function readProprPerps({ fetchText = (url) => fetchPageText(url), 
     pricing,
     maxModule,
     banner,
+    universe: await readUniverse(fetchText, postJson),
   };
 }

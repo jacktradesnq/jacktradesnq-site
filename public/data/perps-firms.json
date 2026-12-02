@@ -4445,6 +4445,10 @@
         "Indices",
         "Commodities"
       ],
+      "pairs": {
+        "count": 141,
+        "title": "141 assets available to trade on Propr: Crypto 81 · Stocks 53 · Indices 2 · Commodities 5"
+      },
       "promo": {
         "code": "JTNQ",
         "discountPct": 30,
@@ -4461,6 +4465,10 @@
           "maxDrawdown": "5%",
           "ddType": "Static",
           "dailyLoss": "3%",
+          "pairs": {
+            "count": 4,
+            "title": "All four come with every Max: S&P 500 · Nasdaq · Gold · Oil"
+          },
           "note": "",
           "plans": [
             {

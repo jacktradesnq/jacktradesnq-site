@@ -55,7 +55,7 @@ export const READERS = {
   },
 };
 
-const RULES = ['steps', 'split', 'profitTarget', 'maxDrawdown', 'ddType', 'dailyLoss', 'note', 'sliders'];
+const RULES = ['steps', 'split', 'profitTarget', 'maxDrawdown', 'ddType', 'dailyLoss', 'pairs', 'note', 'sliders'];
 const sizeWord = (n) => (n >= 1000 ? `${n / 1000}K` : `$${n}`);
 const prices = (plan) => [plan.price, ...(plan.altPrice != null ? [plan.altPrice] : []), ...(plan.altPrices ?? []).map((a) => a.price)];
 const promoPrices = (plan) => [plan.promoPrice, ...(plan.altPromoPrice != null ? [plan.altPromoPrice] : []), ...(plan.altPrices ?? []).map((a) => a.promoPrice)];

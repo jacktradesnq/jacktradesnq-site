@@ -2,9 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-import { proprPerpsFromSnapshot, readProprPerps, jsLiteral, chunkUrls, PROPR_RULES, PROPR_MAX, PROPR_HOME, PROPR_FLAGS } from './lib/firms/perps-propr.mjs';
+import {
+  proprPerpsFromSnapshot,
+  readProprPerps,
+  jsLiteral,
+  chunkUrls,
+  PROPR_RULES,
+  PROPR_MAX,
+  PROPR_HOME,
+  PROPR_FLAGS,
+  PROPR_UNIVERSE,
+  PROPR_UNIVERSE_CONFIG,
+  HYPERLIQUID_INFO,
+} from './lib/firms/perps-propr.mjs';
 
-// Lu sur www.propr.xyz (/rules, /max, la grille de l'accueil et son bandeau) le 02/12/2026 par
+// Lu sur www.propr.xyz (/rules, /max, la grille de l'accueil, son bandeau et /universe avec les marchés
+// Hyperliquid qu'elle compte) le 02/12/2026 par
 // `node scripts/scrape-perps.mjs --only=propr --dry --dump=<dossier>`. Copie figée : ce test ne lit
 // jamais public/data/perps-firms.json.
 const SNAP = JSON.parse(fs.readFileSync(new URL('./lib/firms/fixtures/perps-propr-2026-12-02.json', import.meta.url), 'utf8'));
@@ -14,6 +27,8 @@ const withRules = (fn) => ({ ...SNAP, rules: { ...SNAP.rules, html: fn(SNAP.rule
 const withMax = (fn) => ({ ...SNAP, max: { ...SNAP.max, html: fn(SNAP.max.html) } });
 const withPricing = (fn) => ({ ...SNAP, pricing: { ...SNAP.pricing, text: fn(SNAP.pricing.text) } });
 const withBanner = (payload, rest = {}) => ({ ...SNAP, banner: { ...SNAP.banner, enabled: true, ...rest, payload } });
+const withUniverse = (patch) => ({ ...SNAP, universe: { ...SNAP.universe, ...patch } });
+const MAX_PAIRS = { count: 4, title: 'All four come with every Max: S&P 500 · Nasdaq · Gold · Oil' };
 const table = (r) => r.programs.map((p) => [p.name, p.plans.map((x) => [x.size, x.price, x.promoPrice])]);
 
 test('les 5 comptes du 02/12/2026, dans l\'ordre de leur grille, avec leurs règles', () => {
@@ -22,7 +37,7 @@ test('les 5 comptes du 02/12/2026, dans l\'ordre de leur grille, avec leurs règ
   assert.deepEqual(
     programs.map(({ plans, ...rules }) => rules),
     [
-      { name: 'Max', steps: '1 step', ...R, profitTarget: '10%', maxDrawdown: '5%', ddType: 'Static', dailyLoss: '3%' },
+      { name: 'Max', steps: '1 step', ...R, profitTarget: '10%', maxDrawdown: '5%', ddType: 'Static', dailyLoss: '3%', pairs: MAX_PAIRS },
       { name: 'Turbo', steps: '1 step', ...R, profitTarget: '9%', maxDrawdown: '3%', ddType: 'Static', dailyLoss: '3%' },
       { name: 'Classic', steps: '1 step', ...R, profitTarget: '10%', maxDrawdown: '6%', ddType: 'Static', dailyLoss: '3%' },
       { name: 'Pro', steps: '1 step', ...R, profitTarget: '12%', maxDrawdown: '5%', ddType: 'Static', dailyLoss: '3%' },
@@ -32,6 +47,7 @@ test('les 5 comptes du 02/12/2026, dans l\'ordre de leur grille, avec leurs règ
   );
   // Ordre des clés = celui de public/data/perps-firms.json.
   assert.deepEqual(Object.keys(programs[1]), ['name', 'steps', 'split', 'profitTarget', 'maxDrawdown', 'ddType', 'dailyLoss', 'note', 'plans']);
+  assert.deepEqual(Object.keys(programs[0]), ['name', 'steps', 'split', 'profitTarget', 'maxDrawdown', 'ddType', 'dailyLoss', 'pairs', 'note', 'plans']);
   assert.deepEqual(Object.keys(programs[1].plans[0]), ['size', 'price', 'promoPrice']);
 });
 
@@ -113,6 +129,44 @@ test('/max contredit la grille (règles, tailles, prix barré) : firme illisible
   assert.throws(() => run(withMax((h) => h.replace('>$50K</button>', '>$100K</button>'))), /Max : tailles de/);
 });
 
+test('marchés de la firme : le compte de /universe (« 141 assets available to trade on Propr »), par catégorie au survol', () => {
+  assert.deepEqual(run().pairs, { count: 141, title: '141 assets available to trade on Propr: Crypto 81 · Stocks 53 · Indices 2 · Commodities 5' });
+});
+
+test('/universe compte comme son script : un actif retiré de la liste ou sans open interest ne compte plus', () => {
+  const assets = SNAP.universe.config.assets.map((a) => (a.asset === 'xyz:GOLD' ? { ...a, status: 'blacklisted' } : a));
+  assert.deepEqual(run(withUniverse({ config: { ...SNAP.universe.config, assets } })).pairs, {
+    count: 140,
+    title: '140 assets available to trade on Propr: Crypto 81 · Stocks 53 · Indices 2 · Commodities 4',
+  });
+  const main = SNAP.universe.hyperliquid.main.map((r) => (r[0] === 'BTC' ? [r[0], r[1], '0.0'] : r));
+  assert.equal(run(withUniverse({ hyperliquid: { ...SNAP.universe.hyperliquid, main } })).pairs.count, 140);
+});
+
+test('/universe ne donne plus de nombre lisible : firme illisible', () => {
+  assert.throws(() => run(withUniverse({ error: 'HTTP 500 sur x' })), /Propr illisible : https:\/\/www\.propr\.xyz\/universe illisible : HTTP 500/);
+  assert.throws(() => run(withUniverse({ config: { ...SNAP.universe.config, assets: [] } })), /api\/universe\/config vide/);
+  assert.throws(() => run(withUniverse({ hyperliquid: { url: HYPERLIQUID_INFO, main: SNAP.universe.hyperliquid.main } })), /dex « xyz » absents/);
+  const { assetsAvailable: _a, ...noSentence } = SNAP.universe.messages;
+  assert.throws(() => run(withUniverse({ messages: noSentence })), /phrase « \{count\} assets available/);
+  const code = (fn) => withUniverse({ code: { ...SNAP.universe.code, text: fn(SNAP.universe.code.text) } });
+  assert.throws(() => run(code((t) => t.replace('?"fx":"crypto"', '?"fx":"coin"'))), /rangement des actifs par catégorie illisible/);
+  assert.throws(() => run(code((t) => t.replace('dex:"xyz"', 'dex:"para"'))), /d'autres marchés Hyperliquid/);
+  assert.throws(() => run(code((t) => t.replace('"/api/universe/config"', '"/api/assets"'))), /script qui compte les actifs introuvable/);
+});
+
+test('marchés de Max : ceux de /max (« All four come with every Max »), et rien de plus sur les autres comptes', () => {
+  const { programs } = run();
+  assert.deepEqual(programs.find((p) => p.name === 'Max').pairs, MAX_PAIRS);
+  assert.ok(programs.filter((p) => p.name !== 'Max').every((p) => !('pairs' in p)));
+});
+
+test('/max ne donne plus de nombre de marchés lisible, ou un autre que sa liste : firme illisible', () => {
+  assert.throws(() => run(withMax((h) => h.replace('All four come with every Max.', 'Every market comes with every Max.'))), /plus de nombre de marchés lisible/);
+  assert.throws(() => run(withMax((h) => h.replace('All four come with every Max.', 'All five come with every Max.'))), /« All five come with every Max » mais 4 marchés listés/);
+  assert.throws(() => run(withMax((h) => h.replace(/MARKETS<\/h3>/, 'INSTRUMENTS</h3>'))), /section « MARKETS » \(marchés de Max\) introuvable/);
+});
+
 test('jsLiteral : le sous-ensemble du script minifié (sans eval)', () => {
   const src = 'x={a:1,"b":[.5,5e3,!0,!1,"s"],c:h(5e3),d:u.tI.targetPercent,e:void 0,f:null};';
   assert.deepEqual(jsLiteral(src, 2).value, {
@@ -142,6 +196,10 @@ test('readProprPerps rejoue le relevé depuis la fixture (sans réseau) et rend 
     [PROPR_MAX]: SNAP.max.html,
     'https://www.propr.xyz/_next/static/chunks/app/page-1.js': `(self.webpackChunk_N_E=[]).push([[1],{${SNAP.pricing.text}}]);`,
     'https://www.propr.xyz/_next/static/chunks/92817-2.js': `(self.webpackChunk_N_E=[]).push([[2],{${SNAP.maxModule.text},36296:(e,t,n)=>{let r="phc_${'a'.repeat(24)}",s="promo-banner_prod"}}]);`,
+    // /universe : ses textes dans le flux RSC (guillemets échappés), son script, la liste de Propr.
+    [PROPR_UNIVERSE]: `<script>self.__next_f.push([1,${JSON.stringify(JSON.stringify({ universePage: SNAP.universe.messages }))}])</script>"static/chunks/app/universe/page-3.js"`,
+    'https://www.propr.xyz/_next/static/chunks/app/universe/page-3.js': `(self.webpackChunk_N_E=[]).push([[3],{${SNAP.universe.code.text}}]);`,
+    [PROPR_UNIVERSE_CONFIG]: JSON.stringify({ data: SNAP.universe.config.assets }),
   };
   const posted = [];
   const snap = await readProprPerps({
@@ -150,13 +208,19 @@ test('readProprPerps rejoue le relevé depuis la fixture (sans réseau) et rend 
       return pages[url];
     },
     postJson: async (url, body) => {
-      posted.push([url, body.token]);
+      posted.push([url, body.token ?? body.dex ?? '']);
+      if (url === HYPERLIQUID_INFO) {
+        const rows = SNAP.universe.hyperliquid[body.dex || 'main'];
+        return [{ universe: rows.map(([name]) => ({ name })) }, rows.map(([, markPx, openInterest]) => ({ markPx, openInterest }))];
+      }
       return { flags: { 'promo-banner_prod': { enabled: true, metadata: { payload: JSON.stringify(SNAP.banner.payload) } } } };
     },
     now: () => new Date(SNAP.fetchedAt),
   });
-  assert.deepEqual(posted, [[PROPR_FLAGS, `phc_${'a'.repeat(24)}`]]);
+  assert.deepEqual(posted, [[PROPR_FLAGS, `phc_${'a'.repeat(24)}`], [HYPERLIQUID_INFO, ''], [HYPERLIQUID_INFO, 'xyz']]);
   assert.equal(snap.pricing.id, '73517');
   assert.equal(snap.maxModule.id, '8797');
+  assert.equal(snap.universe.code.id, '9791');
+  assert.deepEqual(snap.universe.messages, SNAP.universe.messages);
   assert.deepEqual(run(snap), run());
 });
