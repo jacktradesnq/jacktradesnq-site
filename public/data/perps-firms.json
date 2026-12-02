@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30",
+  "generatedAt": "2026-12-02",
   "firms": [
     {
       "id": "myfundedperps",
@@ -133,7 +133,7 @@
       "name": "Breakout",
       "logo": "/logos/breakout.svg",
       "url": "https://breakoutprop.com",
-      "lastChecked": "2026-11-30",
+      "lastChecked": "2026-12-02",
       "markets": [
         "Crypto",
         "Indices",
@@ -141,9 +141,10 @@
       ],
       "promo": {
         "code": "JTNQ",
-        "discountPct": 25,
-        "endsAt": "2026-11-30T23:59:00Z",
-        "lastChecked": "2026-11-30"
+        "discountPct": 5,
+        "endsAt": null,
+        "firstPurchase": true,
+        "lastChecked": "2026-12-02"
       },
       "programs": [
         {
@@ -159,37 +160,37 @@
             {
               "size": 5000,
               "price": 45,
-              "promoPrice": 33.75,
+              "promoPrice": 42.75,
               "altPrice": 54,
-              "altPromoPrice": 40.5
+              "altPromoPrice": 51.3
             },
             {
               "size": 10000,
               "price": 85,
-              "promoPrice": 63.75,
+              "promoPrice": 80.75,
               "altPrice": 102,
-              "altPromoPrice": 76.5
+              "altPromoPrice": 96.9
             },
             {
               "size": 25000,
               "price": 215,
-              "promoPrice": 161.25,
+              "promoPrice": 204.25,
               "altPrice": 258,
-              "altPromoPrice": 193.5
+              "altPromoPrice": 245.1
             },
             {
               "size": 50000,
               "price": 400,
-              "promoPrice": 300,
+              "promoPrice": 380,
               "altPrice": 480,
-              "altPromoPrice": 360
+              "altPromoPrice": 456
             },
             {
               "size": 100000,
               "price": 800,
-              "promoPrice": 600,
+              "promoPrice": 760,
               "altPrice": 960,
-              "altPromoPrice": 720
+              "altPromoPrice": 912
             }
           ]
         },
@@ -206,44 +207,44 @@
             {
               "size": 5000,
               "price": 33,
-              "promoPrice": 24.75,
+              "promoPrice": 31.35,
               "altPrice": 39.6,
-              "altPromoPrice": 29.7
+              "altPromoPrice": 37.62
             },
             {
               "size": 10000,
               "price": 65,
-              "promoPrice": 48.75,
+              "promoPrice": 61.75,
               "altPrice": 78,
-              "altPromoPrice": 58.5
+              "altPromoPrice": 74.1
             },
             {
               "size": 25000,
               "price": 150,
-              "promoPrice": 112.5,
+              "promoPrice": 142.5,
               "altPrice": 180,
-              "altPromoPrice": 135
+              "altPromoPrice": 171
             },
             {
               "size": 50000,
               "price": 280,
-              "promoPrice": 210,
+              "promoPrice": 266,
               "altPrice": 336,
-              "altPromoPrice": 252
+              "altPromoPrice": 319.2
             },
             {
               "size": 100000,
               "price": 545,
-              "promoPrice": 408.75,
+              "promoPrice": 517.75,
               "altPrice": 654,
-              "altPromoPrice": 490.5
+              "altPromoPrice": 621.3
             },
             {
               "size": 200000,
               "price": 1090,
-              "promoPrice": 817.5,
+              "promoPrice": 1035.5,
               "altPrice": 1308,
-              "altPromoPrice": 981
+              "altPromoPrice": 1242.6
             }
           ]
         },
@@ -260,44 +261,44 @@
             {
               "size": 5000,
               "price": 20,
-              "promoPrice": 15,
+              "promoPrice": 19,
               "altPrice": 24,
-              "altPromoPrice": 18
+              "altPromoPrice": 22.8
             },
             {
               "size": 10000,
               "price": 40,
-              "promoPrice": 30,
+              "promoPrice": 38,
               "altPrice": 48,
-              "altPromoPrice": 36
+              "altPromoPrice": 45.6
             },
             {
               "size": 25000,
               "price": 95,
-              "promoPrice": 71.25,
+              "promoPrice": 90.25,
               "altPrice": 114,
-              "altPromoPrice": 85.5
+              "altPromoPrice": 108.3
             },
             {
               "size": 50000,
               "price": 180,
-              "promoPrice": 135,
+              "promoPrice": 171,
               "altPrice": 216,
-              "altPromoPrice": 162
+              "altPromoPrice": 205.2
             },
             {
               "size": 100000,
               "price": 330,
-              "promoPrice": 247.5,
+              "promoPrice": 313.5,
               "altPrice": 396,
-              "altPromoPrice": 297
+              "altPromoPrice": 376.2
             },
             {
               "size": 200000,
               "price": 660,
-              "promoPrice": 495,
+              "promoPrice": 627,
               "altPrice": 792,
-              "altPromoPrice": 594
+              "altPromoPrice": 752.4
             }
           ]
         }
@@ -309,7 +310,7 @@
       "name": "Vest Markets",
       "logo": "/logos/vest-markets.svg",
       "url": "https://next.vestmarkets.com/r/jtnq",
-      "lastChecked": "2026-11-30",
+      "lastChecked": "2026-12-02",
       "markets": [
         "Crypto",
         "Indices",
@@ -321,7 +322,7 @@
         "code": "JTNQ",
         "discountPct": 10,
         "endsAt": null,
-        "lastChecked": "2026-11-30",
+        "lastChecked": "2026-12-02",
         "instantPct": 5
       },
       "programs": [
@@ -2922,7 +2923,7 @@
       "name": "E8 Markets",
       "logo": "/logos/e8-markets.svg",
       "url": "https://e8markets.com/d/B1770991?market=perpetual",
-      "lastChecked": "2026-11-30",
+      "lastChecked": "2026-12-02",
       "markets": [
         "Crypto",
         "Stocks",
@@ -2941,7 +2942,7 @@
         "otherPcts": [
           10
         ],
-        "lastChecked": "2026-11-30"
+        "lastChecked": "2026-12-02"
       },
       "programs": [
         {

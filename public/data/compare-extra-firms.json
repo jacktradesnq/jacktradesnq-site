@@ -13,7 +13,7 @@
       },
       "code": "VAULT",
       "url": "https://lucidtrading.com/#plans",
-      "lastChecked": "2026-11-30",
+      "lastChecked": "2026-12-02",
       "stale": false,
       "programs": [
         {
@@ -384,13 +384,12 @@
       "split": "90%",
       "payout": "Daily",
       "promo": {
-        "label": "30-45% off with code JackTNQ",
-        "code": "JackTNQ",
-        "ends": "2026-11-30T23:59:00-05:00"
+        "label": "30% off with code JackTNQ",
+        "code": "JackTNQ"
       },
       "code": "JackTNQ",
       "url": "https://tradeify.co/#pricing",
-      "lastChecked": "2026-11-30",
+      "lastChecked": "2026-12-02",
       "stale": false,
       "programs": [
         {
@@ -407,7 +406,7 @@
           "plans": [
             {
               "size": 25000,
-              "price": 54,
+              "price": 69,
               "originalPrice": 99,
               "profitTarget": 1500,
               "maxDrawdown": 1000,
@@ -525,7 +524,7 @@
           "plans": [
             {
               "size": 25000,
-              "price": 60,
+              "price": 76,
               "originalPrice": 109,
               "profitTarget": 1500,
               "maxDrawdown": 1000,
@@ -540,7 +539,7 @@
                 "consistency": null,
                 "split": 90
               },
-              "note": "30% consistency option: $54 (list $99, reset $69). 50% consistency add-on: $74 (list $135, reset $90). Reset fee $75. Funded path chosen after passing: Daily (daily loss $500, max drawdown $1,000, buffer $1,100) or Flex (no daily loss limit, max drawdown $1,000)."
+              "note": "30% consistency option: $69 (list $99, reset $69). 50% consistency add-on: $95 (list $135, reset $90). Reset fee $75. Funded path chosen after passing: Daily (daily loss $500, max drawdown $1,000, buffer $1,100) or Flex (no daily loss limit, max drawdown $1,000)."
             },
             {
               "size": 50000,
@@ -631,7 +630,7 @@
           "plans": [
             {
               "size": 25000,
-              "price": 190,
+              "price": 242,
               "originalPrice": 345,
               "profitTarget": null,
               "maxDrawdown": 1000,
