@@ -14,6 +14,8 @@ import { runsAt } from '@/lib/promo-ends.mjs';
 import { BUILD_TS, usePromoClock } from './promo-clock';
 import { goHref } from '@/lib/go-links';
 import { firstNumber } from '@/lib/compare-order.mjs';
+import codesMd from '@/content/prop-firms/codes.md';
+import { parseCodes } from '@/lib/firm-codes.mjs';
 import { sizeLabel } from './shared';
 import { cellVal, cheapest, humanDate, pillValue, textVal, type ComparePrice, type CompareRow, type DailyLoss, type FirmView, type Funded, type Slider, type Val } from './firm-view';
 
@@ -91,6 +93,12 @@ type PerpsFirm = {
   stale?: boolean;
   programs: PerpsProgram[];
 };
+
+// The code each card and row prints: content/prop-firms/codes.md, the same file futures.ts and the
+// promo feed read. JTNQ unless the firm gave Angelo another one: Tradeify Perps prints JackTNQ
+// (Angelo, 02/12/2026 : « Propr c code JTNQ et tradeify perps c code JackTNQ »).
+const CODES: Record<string, string> = parseCodes(codesMd);
+const codeOf = (firmId: string) => ({ code: CODES[firmId] ?? 'JTNQ', title: 'My affiliate code' });
 
 const DATA = rawData as unknown as { generatedAt: string; firms: PerpsFirm[] };
 
@@ -395,7 +403,7 @@ function rowsOf(firm: PerpsFirm, promoLive: boolean): CompareRow[] {
         })),
         href: goHref('prop-firms', firm.id),
         affiliate: true,
-        code: { code: 'JTNQ', title: 'My affiliate code' },
+        code: codeOf(firm.id),
       };
     }),
   );
@@ -409,7 +417,7 @@ export const perpsFirms = (promoLive: boolean): FirmView[] =>
     name: firm.name,
     logo: firm.logo,
     summary: SUMMARY[firm.id] ?? '',
-    code: { code: 'JTNQ', title: 'My affiliate code' },
+    code: codeOf(firm.id),
     // The firm's published rate; MFP: 35% on a first order, then 30%, so « Up to 35% off »; Vest:
     // 10% on evaluations, 5% on Instant, « Up to 10% off ».
     offer: discountWords([

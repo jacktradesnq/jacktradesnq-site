@@ -46,6 +46,17 @@ tracking donne). A la fin d'une promo, JackTNQ reste imprime, seuls les prix
 remises tombent. Le feed des promos ne lit que prop-firms.json, il ne voit pas
 Tradeify.
 
+## Propr et Tradeify Perps (perps)
+
+Ajoutees le 02/12/2026 (Angelo : « faut ajouter Tradeify perps et Proprxyz Propr
+c code JTNQ et tradeify perps c code JackTNQ »). Les deux vivent dans
+public/data/perps-firms.json ; app/prop-firms/perps.ts imprime la ligne de ce
+fichier (JTNQ par defaut). Propr : lien d'affilie https://app.propr.xyz/r/JTNQ
+(mail Propr « Every sale you drive is a ticket this December », 02/12/2026,
+« Your link »). Tradeify Perps : affilie approuve le 01/12/2026 (goaffpro,
+tradeifyperps.goaffpro.com) ; comme Tradeify futures, leur code public n'est
+jamais imprime ni ecrit dans le JSON, seule sa remise est attribuee a JackTNQ.
+
 ---
 
 ## codes
@@ -53,6 +64,8 @@ traders-launch = JTNQ
 e8-markets = JTNQ
 blusky = JTNQ
 tradeify = JackTNQ
+propr = JTNQ
+tradeify-perps = JackTNQ
 top-one-futures = JTNQ
 
 ---
