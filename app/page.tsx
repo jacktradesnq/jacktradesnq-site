@@ -24,7 +24,7 @@ const SITE = {
     { name: 'TikTok', url: 'https://www.tiktok.com/@jack.tradesnq', handle: '@jack.tradesnq' },
     { name: 'Instagram', url: 'https://www.instagram.com/jack.tradesnq', handle: '@jack.tradesnq' },
     { name: 'X', url: 'https://x.com/jacktradesnq', handle: '@jacktradesnq' },
-    { name: 'Discord', url: 'https://discord.gg/wpddBCAAU2', handle: 'Join the server' },
+    { name: 'Discord', url: 'https://discord.gg/z6hUrDGwKy', handle: 'Join the server' },
   ],
   nefarious: { name: 'Nefarious', url: '/nefarious/', tagline: 'Official partner · free Discord community' },
   propFirms: { name: 'Trading Partnerships', url: '/prop-firms/', tagline: 'Futures & perps partners · trade copier · code JTNQ' },
