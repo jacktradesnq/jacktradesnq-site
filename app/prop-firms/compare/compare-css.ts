@@ -367,7 +367,8 @@ export const COMPARE_CSS = `
   .jtnq-cmp .cmp-field:has(.cmp-multi) .cmp-field-k{ align-self: start; padding-top: 12px; }
 
 }
-.jtnq-cmp .cmp-opts{ display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.jtnq-cmp .cmp-opts{ display: inline-flex; gap: 4px; flex-wrap: wrap; align-items: flex-start; }
+.jtnq-cmp .cmp-opt-col{ display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
 .jtnq-cmp .cmp-opt{
   font-family: var(--f-sans); font-size: 14px; color: var(--c-text-soft); background: transparent;
   border: 1px solid var(--c-line); border-radius: 999px; padding: 3px 9px; cursor: pointer; white-space: nowrap;

@@ -74,7 +74,7 @@ export type CompareRow = {
   note?: string;
   // The versions of the plan sold with different daily loss limits, one button each in the Daily
   // loss cell; the button picked gives the price shown. No key: the plan is sold one way.
-  options?: { label: string; price: ComparePrice }[];
+  options?: { label: string; sub?: string; price: ComparePrice }[];
   // A plan sold in many combinations, picked with sliders like the firm's own configurator (Vest
   // 1-Step and E8 One since 28/11/2026; Angelo, 28/11/2026: « tu clique tu drag gauche droite, quand y
   // a bcp de choix possible pour pas prendre trop trop de place »): one slider per rule, drawn in the

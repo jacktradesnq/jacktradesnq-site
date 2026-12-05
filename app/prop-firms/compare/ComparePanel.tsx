@@ -150,15 +150,17 @@ function ValCell({ row, col, options }: { row: CompareRow; col: string; options:
     return (
       <span className="cmp-opts" role="group" aria-label={`Daily loss limit, ${row.firmName} ${row.program} ${sizeLabel(row.size)}`}>
         {row.options.map((o, i) => (
-          <button
-            key={o.label}
-            type="button"
-            className="cmp-opt"
-            aria-pressed={i === options.chosen(row)}
-            onClick={() => options.choose(row, i)}
-          >
-            {o.label}
-          </button>
+          <span key={o.label} className="cmp-opt-col">
+            <button
+              type="button"
+              className="cmp-opt"
+              aria-pressed={i === options.chosen(row)}
+              onClick={() => options.choose(row, i)}
+            >
+              {o.label}
+            </button>
+            {o.sub && <span className="cmp-sub">{o.sub}</span>}
+          </span>
         ))}
       </span>
     );

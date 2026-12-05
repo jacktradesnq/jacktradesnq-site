@@ -7,7 +7,7 @@
 // placeholder clock of the same width as the real one (PromoClock in FirmTable.tsx), and the
 // page flips to normal prices once endsAt passes (usePromoLive).
 
-import { dailyLossChoices } from '@/lib/daily-loss-choices.mjs';
+import { dailyLossChoices, dailyLossDollars } from '@/lib/daily-loss-choices.mjs';
 import { perpsOfferWords } from '@/lib/perps-offer.mjs';
 import rawData from '@/public/data/perps-firms.json';
 import { runsAt } from '@/lib/promo-ends.mjs';
@@ -425,6 +425,8 @@ function dailyLossOf(text: string | null): DailyLoss {
 
 const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
 
+const withDailyLossDollars = (v: Val | undefined, size: number): Val | undefined => v && { ...v, sub: dailyLossDollars(v.text, size) };
+
 // The sliders of a plan and its price for each combination (see CompareRow.sliders). A combination the
 // grid does not hold is left out: the row then keeps its default price.
 function slidersOf(p: PerpsProgram, plan: PerpsPlan, priceOf: (list: number, discounted: number | null) => ComparePrice) {
@@ -439,7 +441,7 @@ function slidersOf(p: PerpsProgram, plan: PerpsPlan, priceOf: (list: number, dis
     links: s.with
       ? (Object.entries(s.with) as [LinkField, number[]][]).map(([f, list]) => ({
           col: SLIDER_COL[f],
-          values: list.map((v) => (f === 'dailyLoss' ? cellVal('dailyLoss', `${v}%`) : figure(`${v}%`)) ?? textVal(`${v}%`, v)),
+          values: list.map((v) => (f === 'dailyLoss' ? withDailyLossDollars(cellVal('dailyLoss', `${v}%`), plan.size) : figure(`${v}%`)) ?? textVal(`${v}%`, v)),
         }))
       : undefined,
     start: Math.max(0, s.values.indexOf(s.default)),
@@ -495,7 +497,7 @@ function rowsOf(firm: PerpsFirm, promoLive: boolean): CompareRow[] {
           leverage: withTitle(figure(d(p)?.leverage), d(p)?.leverageTitle),
           // No target on instant funding is not said (Angelo, 22/10/2026).
           target: figure(p.profitTarget),
-          dailyLoss: cellVal('dailyLoss', p.dailyLoss),
+          dailyLoss: withDailyLossDollars(cellVal('dailyLoss', p.dailyLoss), plan.size),
           maxLoss: p.maxDrawdown ? { text: p.maxDrawdown, sort: firstNumber(p.maxDrawdown), sub: dollars } : undefined,
           lossType: p.ddType ? { text: '', sort: p.ddType, tag: { label: p.ddType, title: '', accent: false } } : undefined,
           split: cellVal('split', d(p)?.split ?? p.split),
@@ -507,6 +509,7 @@ function rowsOf(firm: PerpsFirm, promoLive: boolean): CompareRow[] {
         ...slidersOf(p, plan, (list, discounted) => ({ kind: 'price', list, discounted: promo ? discounted : null, alts: [], per: null, from: false })),
         options: dailyLossChoices(p, plan)?.map((c) => ({
           label: c.label,
+          sub: dailyLossDollars(c.label, plan.size),
           price: {
             kind: 'price',
             list: c.price,

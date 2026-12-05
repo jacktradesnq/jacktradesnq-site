@@ -1,7 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { dailyLossChoices } from '../lib/daily-loss-choices.mjs';
+import { dailyLossChoices, dailyLossDollars } from '../lib/daily-loss-choices.mjs';
+
+test('a daily loss percentage in dollars of the account size; nothing for None or a range', () => {
+  assert.equal(dailyLossDollars('3%', 5000), '$150');
+  assert.equal(dailyLossDollars('2.5%', 2500), '$62.5');
+  assert.equal(dailyLossDollars('5.3%', 50000), '$2,650');
+  assert.equal(dailyLossDollars('None', 5000), undefined);
+  assert.equal(dailyLossDollars('3–9.2%', 5000), undefined);
+});
 
 // Copies figées (CLAUDE.md : un test ne lit pas les données que la synchro réécrit chaque jour ;
 // perps-firms.json est relu chaque jour par scripts/scrape-perps.mjs depuis le 28/11/2026).
