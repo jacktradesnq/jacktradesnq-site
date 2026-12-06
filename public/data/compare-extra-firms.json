@@ -13,8 +13,8 @@
       },
       "code": "VAULT",
       "url": "https://lucidtrading.com/#plans",
-      "lastChecked": "2026-12-04",
-      "stale": true,
+      "lastChecked": "2026-12-06",
+      "stale": false,
       "programs": [
         {
           "name": "LucidPro",
@@ -389,7 +389,7 @@
       },
       "code": "JackTNQ",
       "url": "https://tradeify.co/#pricing",
-      "lastChecked": "2026-12-05",
+      "lastChecked": "2026-12-06",
       "stale": false,
       "programs": [
         {

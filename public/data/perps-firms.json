@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-05",
+  "generatedAt": "2026-12-06",
   "firms": [
     {
       "id": "myfundedperps",
       "name": "MyFundedPerps",
       "logo": "/logos/myfundedperps.png",
       "url": "https://myfundedperpetuals.com/@JTNQ",
-      "lastChecked": "2026-12-05",
+      "lastChecked": "2026-12-06",
       "markets": [
         "Crypto",
         "Indices",
@@ -18,7 +18,7 @@
         "code": "JTNQ",
         "discountPct": 25,
         "endsAt": null,
-        "lastChecked": "2026-12-05",
+        "lastChecked": "2026-12-06",
         "instantPct": 5
       },
       "programs": [
@@ -133,7 +133,7 @@
       "name": "Breakout",
       "logo": "/logos/breakout.svg",
       "url": "https://breakoutprop.com",
-      "lastChecked": "2026-12-05",
+      "lastChecked": "2026-12-06",
       "markets": [
         "Crypto",
         "Indices",
@@ -144,7 +144,7 @@
         "discountPct": 5,
         "endsAt": null,
         "firstPurchase": true,
-        "lastChecked": "2026-12-05"
+        "lastChecked": "2026-12-06"
       },
       "programs": [
         {
@@ -310,7 +310,7 @@
       "name": "Vest Markets",
       "logo": "/logos/vest-markets.svg",
       "url": "https://next.vestmarkets.com/r/jtnq",
-      "lastChecked": "2026-12-05",
+      "lastChecked": "2026-12-06",
       "markets": [
         "Crypto",
         "Indices",
@@ -322,7 +322,7 @@
         "code": "JTNQ",
         "discountPct": 10,
         "endsAt": null,
-        "lastChecked": "2026-12-05",
+        "lastChecked": "2026-12-06",
         "instantPct": 5
       },
       "programs": [
@@ -2923,7 +2923,7 @@
       "name": "E8 Markets",
       "logo": "/logos/e8-markets.svg",
       "url": "https://e8markets.com/d/B1770991?market=perpetual",
-      "lastChecked": "2026-12-05",
+      "lastChecked": "2026-12-06",
       "markets": [
         "Crypto",
         "Stocks",
@@ -2942,7 +2942,7 @@
         "otherPcts": [
           15
         ],
-        "lastChecked": "2026-12-05"
+        "lastChecked": "2026-12-06"
       },
       "programs": [
         {
@@ -4438,7 +4438,7 @@
       "name": "Tradeify Perps",
       "logo": "/logos/tradeify-perps.png",
       "url": "https://www.tradeifyperps.co",
-      "lastChecked": "2026-12-05",
+      "lastChecked": "2026-12-06",
       "markets": [
         "Crypto",
         "Indices",
@@ -4453,7 +4453,7 @@
         "code": "JackTNQ",
         "discountPct": 35,
         "endsAt": null,
-        "lastChecked": "2026-12-05"
+        "lastChecked": "2026-12-06"
       },
       "stale": false,
       "programs": [
