@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06",
+  "generatedAt": "2026-12-08",
   "firms": [
     {
       "id": "myfundedperps",
@@ -126,14 +126,14 @@
           ]
         }
       ],
-      "stale": false
+      "stale": true
     },
     {
       "id": "breakout",
       "name": "Breakout",
       "logo": "/logos/breakout.svg",
       "url": "https://breakoutprop.com",
-      "lastChecked": "2026-12-06",
+      "lastChecked": "2026-12-08",
       "markets": [
         "Crypto",
         "Indices",
@@ -144,7 +144,7 @@
         "discountPct": 5,
         "endsAt": null,
         "firstPurchase": true,
-        "lastChecked": "2026-12-06"
+        "lastChecked": "2026-12-08"
       },
       "programs": [
         {
@@ -310,7 +310,7 @@
       "name": "Vest Markets",
       "logo": "/logos/vest-markets.svg",
       "url": "https://next.vestmarkets.com/r/jtnq",
-      "lastChecked": "2026-12-06",
+      "lastChecked": "2026-12-08",
       "markets": [
         "Crypto",
         "Indices",
@@ -322,7 +322,7 @@
         "code": "JTNQ",
         "discountPct": 10,
         "endsAt": null,
-        "lastChecked": "2026-12-06",
+        "lastChecked": "2026-12-08",
         "instantPct": 5
       },
       "programs": [
@@ -2923,7 +2923,7 @@
       "name": "E8 Markets",
       "logo": "/logos/e8-markets.svg",
       "url": "https://e8markets.com/d/B1770991?market=perpetual",
-      "lastChecked": "2026-12-06",
+      "lastChecked": "2026-12-08",
       "markets": [
         "Crypto",
         "Stocks",
@@ -2942,7 +2942,7 @@
         "otherPcts": [
           15
         ],
-        "lastChecked": "2026-12-06"
+        "lastChecked": "2026-12-08"
       },
       "programs": [
         {
@@ -4455,7 +4455,7 @@
         "endsAt": null,
         "lastChecked": "2026-12-06"
       },
-      "stale": false,
+      "stale": true,
       "programs": [
         {
           "name": "Limitless",
