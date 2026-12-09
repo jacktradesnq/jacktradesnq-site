@@ -40,13 +40,13 @@ export const COMPARE_CSS = `
 .jtnq-cmp .cmp-field-k{
   font-family: var(--f-sans); font-size: 14px; color: var(--c-text-mute);
 }
-.jtnq-cmp .cmp-select, .jtnq-cmp .cmp-money{
+.jtnq-cmp .cmp-select, .jtnq-cmp .cmp-range{
   position: relative; display: inline-flex; align-items: center;
   height: 40px; border: 1px solid var(--c-line); border-radius: 4px; background: var(--c-bg-deep);
   transition: border-color .2s ease;
 }
-.jtnq-cmp .cmp-select:focus-within, .jtnq-cmp .cmp-money:focus-within{ border-color: var(--c-accent); }
-.jtnq-cmp .cmp-select select, .jtnq-cmp .cmp-money input{
+.jtnq-cmp .cmp-select:focus-within, .jtnq-cmp .cmp-range:focus-within{ border-color: var(--c-accent); }
+.jtnq-cmp .cmp-select select{
   appearance: none; -webkit-appearance: none; border: none; background: transparent; outline: none;
   font-family: var(--f-sans); font-size: 14px; color: var(--c-text); height: 100%;
 }
@@ -57,10 +57,11 @@ export const COMPARE_CSS = `
   border-right: 1.5px solid var(--c-text-mute); border-bottom: 1.5px solid var(--c-text-mute);
   transform: rotate(45deg); pointer-events: none;
 }
-.jtnq-cmp .cmp-money{ padding-left: 12px; font-family: var(--f-sans); font-size: 14px; color: var(--c-text-mute); }
-.jtnq-cmp .cmp-money input{ width: 96px; padding: 0 12px 0 4px; -moz-appearance: textfield; }
-.jtnq-cmp .cmp-money input::placeholder{ color: var(--c-text-mute); }
-.jtnq-cmp .cmp-money input::-webkit-inner-spin-button, .jtnq-cmp .cmp-money input::-webkit-outer-spin-button{ -webkit-appearance: none; margin: 0; }
+/* Max price: a rail to drag, 1 to 500, drawn like the plan sliders (cmp-slide) in a box as tall as the selects;
+   the value sits on its right, "Any" at the end of the rail. */
+.jtnq-cmp .cmp-range{ gap: 12px; padding: 0 12px; }
+.jtnq-cmp .cmp-range .cmp-slide{ width: 192px; }
+.jtnq-cmp .cmp-range-val{ min-width: 48px; text-align: right; font-family: var(--f-sans); font-size: 14px; color: var(--c-text); font-variant-numeric: tabular-nums; }
 .jtnq-cmp .cmp-sort-m{ display: none; }
 /* Firm: several can be picked, so a list of boxes under a field drawn like the selects. */
 .jtnq-cmp .cmp-multi{ position: relative; }
@@ -356,9 +357,9 @@ export const COMPARE_CSS = `
   .jtnq-cmp .cmp-filters{ display: none; padding: 16px; gap: 16px; align-items: stretch; flex-direction: column; }
   .jtnq-cmp .cmp-filters.open{ display: flex; }
   .jtnq-cmp .cmp-field{ display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 12px; }
-  .jtnq-cmp .cmp-select, .jtnq-cmp .cmp-money{ width: 100%; }
+  .jtnq-cmp .cmp-select, .jtnq-cmp .cmp-range{ width: 100%; }
   .jtnq-cmp .cmp-select select{ width: 100%; min-width: 0; }
-  .jtnq-cmp .cmp-money input{ flex: 1; width: auto; }
+  .jtnq-cmp .cmp-range .cmp-slide{ flex: 1; width: auto; min-width: 0; }
   .jtnq-cmp .cmp-switch{ padding: 0; }
   .jtnq-cmp .cmp-custom-list{ position: static; margin-top: 8px; box-shadow: none; }
   .jtnq-cmp .cmp-multi-sum{ min-width: 0; width: 100%; }

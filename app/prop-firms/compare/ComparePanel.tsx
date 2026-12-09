@@ -17,8 +17,8 @@
 //   genre annuler »): a ticked plan joins the others at the top of the table, the list stays under.
 // Self-contained: it can move to a page of its own by rendering <ComparePanel> there.
 
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { defaultOrder, filterRows, firmMatches, pickedFirst, sortBy, togglePick } from '@/lib/compare-order.mjs';
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { PRICE_SLIDER, defaultOrder, filterRows, firmMatches, pickedFirst, sliderBudget, sortBy, togglePick } from '@/lib/compare-order.mjs';
 import { FirmSearch } from '../FirmSearch';
 import { FAMILIES, shownPrice, type ComparePrice, type CompareRow, type Family, type Slider } from '../firm-view';
 import { EXTRA_PROMO_ENDS, futuresRows } from '../futures';
@@ -257,7 +257,10 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
   const [query, setQuery] = useState('');
   const [size, setSize] = useState<number | null>(null);
   const [steps, setSteps] = useState<string | null>(null);
-  const [maxPrice, setMaxPrice] = useState('');
+  // The Max price slider (1 to 500, the end of the rail = no limit): the table follows a step behind the
+  // thumb, so dragging stays smooth.
+  const [maxPrice, setMaxPrice] = useState<number>(PRICE_SLIDER.max);
+  const budget = sliderBudget(useDeferredValue(maxPrice));
   const [lossType, setLossType] = useState<string | null>(null);
   const [dailyLoss, setDailyLoss] = useState<DailyLossFilter>(null);
   const [discount, setDiscount] = useState(true);
@@ -383,11 +386,10 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
   // this family has is not offered).
   const lossTypes = [...new Set(all.map((r) => r.lossType).filter((t): t is string => !!t))].sort((a, b) => a.localeCompare(b, 'en'));
 
-  const budget = maxPrice.trim() === '' ? null : Number(maxPrice);
   const priceOf = (r: CompareRow) => shownPrice(priceNow(r), discount)?.now ?? null;
   const filtered = filterRows(
     all,
-    { firmIds: firms, firmQuery: query, size, steps, lossType, dailyLoss, maxPrice: budget != null && Number.isFinite(budget) ? budget : null },
+    { firmIds: firms, firmQuery: query, size, steps, lossType, dailyLoss, maxPrice: budget },
     priceOf,
   );
   // A column with a slider, or that follows one, sorts by the value picked.
@@ -414,7 +416,7 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
     setQuery('');
     setSize(null);
     setSteps(null);
-    setMaxPrice('');
+    setMaxPrice(PRICE_SLIDER.max);
     setLossType(null);
     setDailyLoss(null);
     pickFirms([]);
@@ -540,17 +542,27 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
         </label>
         <label className="cmp-field">
           <span className="cmp-field-k">Max price</span>
-          <span className="cmp-money">
-            <span aria-hidden="true">$</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step="any"
-              placeholder="Any"
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(e.target.value)}
-            />
+          <span className="cmp-range">
+            <span
+              className="cmp-slide"
+              style={{ '--pos': `${((maxPrice - PRICE_SLIDER.min) / (PRICE_SLIDER.max - PRICE_SLIDER.min)) * 100}%` } as CSSProperties}
+            >
+              <span className="cmp-slide-track">
+                <span className="cmp-slide-rail" aria-hidden="true" />
+                <input
+                  type="range"
+                  min={PRICE_SLIDER.min}
+                  max={PRICE_SLIDER.max}
+                  step={1}
+                  value={maxPrice}
+                  aria-valuetext={maxPrice >= PRICE_SLIDER.max ? 'Any price' : `$${maxPrice} or less`}
+                  onChange={(e) => setMaxPrice(Number(e.target.value))}
+                />
+              </span>
+            </span>
+            <span className="cmp-range-val ft-fig" aria-hidden="true">
+              {maxPrice >= PRICE_SLIDER.max ? 'Any' : `$${maxPrice}`}
+            </span>
           </span>
         </label>
         <label className="cmp-field">
