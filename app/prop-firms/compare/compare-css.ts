@@ -210,6 +210,10 @@ export const COMPARE_CSS = `
 .jtnq-cmp .cmp-td .ft-price{ flex-wrap: wrap; justify-content: center; gap: 0 8px; max-width: 120px; }
 .jtnq-cmp .cmp-td .ft-now{ font-size: 15px; }
 .jtnq-cmp .cmp-price-go{ display: inline-flex; flex-direction: column; align-items: center; gap: 8px; }
+/* Activation fee under the price when its column is not shown: the fee in gold, none in grey. */
+.jtnq-cmp .cmp-act{ font-family: var(--f-sans); font-size: 14px; line-height: 1.2; text-align: center; color: var(--c-text-mute); }
+.jtnq-cmp .cmp-act-fee{ color: var(--c-accent); }
+.jtnq-cmp .cmp-card-price .cmp-act{ display: block; margin-top: 4px; text-align: left; }
 
 .jtnq-cmp .cmp-cards{ display: none; }
 

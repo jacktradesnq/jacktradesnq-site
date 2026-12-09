@@ -57,6 +57,18 @@ function PriceCell({ price, discount }: { price: ComparePrice; discount: boolean
   return <PriceView price={{ ...p, per: price.per, from: price.from }} />;
 }
 
+// Under the price, when the view leaves the Activation fee column out (Compact, a narrow window): the fee
+// in gold, « No activation fee » in grey, nothing when the firm does not publish it (Angelo, 09/12/2026:
+// « je veux trouver un moyens que les gens en compact savent tout de même que y a un activation fee ou
+// pas, pour eviter de mauvaise suprises »).
+function ActivationNote({ row }: { row: CompareRow }) {
+  const a = row.cells.activation;
+  if (!a) return null;
+  if (a.sort === 0) return <span className="cmp-act">No activation fee</span>;
+  if (typeof a.sort === 'number' && a.sort > 0) return <span className="cmp-act cmp-act-fee">+ {a.text} activation fee</span>;
+  return null;
+}
+
 // Options: the row's Daily loss buttons, when the plan is sold with several limits; and the stop of
 // each of its sliders, when the plan is picked with sliders (CompareRow.sliders).
 type Options = {
@@ -375,6 +387,7 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
   const autoHidden = (id: string) => offByDefault(id) && !forced[family].includes(id);
   const cols = available.filter((c) => !hidden[family].includes(c.id) && !autoHidden(c.id));
   const colIds = cols.map((c) => c.id);
+  const actNote = !colIds.includes('activation');
   const toggleColumn = (id: string, on: boolean) => {
     const auto = offByDefault(id);
     setHidden((h) => ({ ...h, [family]: on ? h[family].filter((x) => x !== id) : auto ? h[family] : [...new Set([...h[family], id])] }));
@@ -688,6 +701,7 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
                           {c.id === 'price' ? (
                             <span className="cmp-price-go">
                               <PriceCell price={priceNow(r)} discount={discount} />
+                              {actNote && <ActivationNote row={r} />}
                               <OffViewSliders row={r} shown={colIds} options={options} />
                               <Go row={r} />
                             </span>
@@ -716,6 +730,7 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
                 </div>
                 <div className="cmp-card-price">
                   <PriceCell price={priceNow(r)} discount={discount} />
+                  {actNote && <ActivationNote row={r} />}
                   <OffViewSliders row={r} shown={detailCols.map((c) => c.id)} options={options} />
                 </div>
                 <dl className="cmp-card-dl">
