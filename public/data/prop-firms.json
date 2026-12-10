@@ -601,7 +601,8 @@
               },
               "note": null
             }
-          ]
+          ],
+          "fundedConsistency": "34%"
         },
         {
           "name": "Propel",
@@ -738,9 +739,11 @@
                 "split": 90
               },
               "note": null,
-              "dailyLoss": null
+              "dailyLoss": null,
+              "fundedConsistency": "21%"
             }
-          ]
+          ],
+          "fundedConsistency": "34%"
         },
         {
           "name": "Orbit",

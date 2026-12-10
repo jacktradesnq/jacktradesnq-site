@@ -44,6 +44,7 @@ type Plan = {
   alsoWithoutDailyLoss?: boolean;
   // A rule no source publishes has no key: inventing a value would be worse than saying so.
   consistency?: string;
+  fundedConsistency?: string; // only where one size differs from its program (BluSky Propel 300K)
   // « Days to Pass: 3 minimum » where the firm's card prints it (Traders Launch).
   minDays?: number;
   contracts: string;
@@ -494,7 +495,7 @@ function consistency(pr: Program, plan: Plan, funded: Funded | null): Record<'ev
   // differencier consistency eval et funded »).
   const instant = stepsOf(pr) === 'Instant';
   const ev = instant ? undefined : (pr.evalConsistency ?? plan.consistency);
-  const fu = pr.fundedConsistency ?? pillValue(funded, 'Consistency') ?? (instant ? plan.consistency : undefined);
+  const fu = plan.fundedConsistency ?? pr.fundedConsistency ?? pillValue(funded, 'Consistency') ?? (instant ? plan.consistency : undefined);
   return {
     evalConsistency: cellVal('consistency', ev, { sort: firstNumber(ev) }),
     fundedConsistency: cellVal('consistency', fu, { sort: firstNumber(fu) }),
