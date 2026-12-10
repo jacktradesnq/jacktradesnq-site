@@ -490,10 +490,13 @@ function maxPayout(pr: Program, funded: Funded | null, size: number): Val | unde
 }
 
 function consistency(pr: Program, plan: Plan, funded: Funded | null): Val | undefined {
-  const ev = pr.evalConsistency ?? plan.consistency;
-  const fu = pr.fundedConsistency ?? pillValue(funded, 'Consistency');
+  // An instant account has no evaluation: its rule is a funded one (Angelo, 10/12/2026: « on veut
+  // differencier consistency eval et funded »).
+  const instant = stepsOf(pr) === 'Instant';
+  const ev = instant ? undefined : (pr.evalConsistency ?? plan.consistency);
+  const fu = pr.fundedConsistency ?? pillValue(funded, 'Consistency') ?? (instant ? plan.consistency : undefined);
   if (ev == null && fu == null) return undefined;
-  return cellVal('consistency', `${ev ?? '—'} / ${fu ?? '—'}`, { sort: firstNumber(ev) });
+  return cellVal('consistency', `${ev ?? '—'} / ${fu ?? '—'}`, { sort: firstNumber(instant ? fu : ev) });
 }
 
 // The firm's payout pace, « On demand » included (Angelo, 01/11/2026: « garde on demand payout,

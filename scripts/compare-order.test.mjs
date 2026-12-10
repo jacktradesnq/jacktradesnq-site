@@ -66,14 +66,16 @@ test('filters: activation fee, from its column (a fee not published passes neith
   assert.deepEqual(keys(filterRows(fees, { activation: null }, price)), ['none', 'fee', 'unknown']);
 });
 
-test('filters: consistency, over both phases of its column', () => {
+test('filters: eval and funded consistency, each from its side of the column', () => {
   const price = (r) => r.price;
-  const plans = ['55% / —', 'None / 40%', '— / 40%', 'None / None', 'None / —', '— / —'].map((text) => ({
+  const plans = ['55% / —', 'None / 40%', '— / 40%', 'None / None', '40% (50% with add-on) / None'].map((text) => ({
     ...rows[1], key: text, cells: { consistency: { text } },
   }));
-  assert.deepEqual(keys(filterRows(plans, { consistency: 'with' }, price)), ['55% / —', 'None / 40%', '— / 40%']);
-  assert.deepEqual(keys(filterRows(plans, { consistency: 'without' }, price)), ['None / None', 'None / —']);
-  assert.equal(filterRows(plans, { consistency: null }, price).length, plans.length);
+  assert.deepEqual(keys(filterRows(plans, { evalConsistency: 'with' }, price)), ['55% / —', '40% (50% with add-on) / None']);
+  assert.deepEqual(keys(filterRows(plans, { evalConsistency: 'without' }, price)), ['None / 40%', 'None / None']);
+  assert.deepEqual(keys(filterRows(plans, { fundedConsistency: 'with' }, price)), ['None / 40%', '— / 40%']);
+  assert.deepEqual(keys(filterRows(plans, { fundedConsistency: 'without' }, price)), ['None / None', '40% (50% with add-on) / None']);
+  assert.deepEqual(keys(filterRows(plans, { evalConsistency: 'without', fundedConsistency: 'without' }, price)), ['None / None']);
 });
 
 test('firstNumber reads the figure a word cell starts with', () => {
