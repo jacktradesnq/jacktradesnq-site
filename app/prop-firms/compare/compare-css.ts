@@ -96,16 +96,20 @@ export const COMPARE_CSS = `
 .jtnq-cmp .cmp-switch[aria-checked="true"] .cmp-switch-track{ background: var(--c-accent); border-color: var(--c-accent); }
 .jtnq-cmp .cmp-switch[aria-checked="true"] .cmp-switch-knob{ transform: translateX(16px); background: var(--c-bg); }
 
-.jtnq-cmp .cmp-custom{ position: relative; }
-.jtnq-cmp .cmp-custom summary{
-  list-style: none; display: inline-flex; align-items: center; height: 40px; padding: 0 16px; cursor: pointer;
-  border: 1px solid var(--c-line); border-radius: 999px;
+.jtnq-cmp .cmp-custom-btn{
+  display: inline-flex; align-items: center; height: 40px; padding: 0 16px; cursor: pointer;
+  background: transparent; border: 1px solid var(--c-line); border-radius: 999px;
   font-family: var(--f-sans); font-size: 14px; font-weight: 500; color: var(--c-text-soft);
   transition: color .2s ease, border-color .2s ease;
 }
-.jtnq-cmp .cmp-custom summary::-webkit-details-marker{ display: none; }
-.jtnq-cmp .cmp-custom summary:hover, .jtnq-cmp .cmp-custom[open] summary{ color: var(--c-accent); border-color: var(--c-accent); }
-.jtnq-cmp .cmp-custom summary:focus-visible{ outline: 2px solid var(--c-accent); outline-offset: 3px; }
+.jtnq-cmp .cmp-custom-btn:hover, .jtnq-cmp .cmp-custom-btn[aria-expanded="true"]{ color: var(--c-accent); border-color: var(--c-accent); }
+.jtnq-cmp .cmp-custom-btn:focus-visible{ outline: 2px solid var(--c-accent); outline-offset: 3px; }
+/* The panel Customize opens: a row of the bar, everything in sight (no list running off the screen). */
+.jtnq-cmp .cmp-panel{
+  flex-basis: 100%; display: grid; gap: 16px; padding-top: 16px; border-top: 1px solid var(--c-line-soft);
+}
+.jtnq-cmp .cmp-panel[hidden]{ display: none; }
+.jtnq-cmp .cmp-cols{ display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 16px; }
 .jtnq-cmp .cmp-custom-list{
   position: absolute; z-index: 20; right: 0; top: calc(100% + 8px); margin: 0; min-width: 240px;
   display: grid; gap: 4px; padding: 12px; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-bg-raise);
@@ -381,8 +385,8 @@ export const COMPARE_CSS = `
 }
 .jtnq-cmp .cmp-opt:hover{ color: var(--c-accent); }
 .jtnq-cmp .cmp-opt[aria-pressed="true"]{ color: var(--c-accent); border-color: var(--c-accent); }
-/* The one-click filters: a row of their own in the bar. */
-.jtnq-cmp .cmp-toggles{ display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; flex-basis: 100%; }
+/* The one-click filters. */
+.jtnq-cmp .cmp-toggles{ display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 .jtnq-cmp .cmp-toggles .cmp-opt{ padding: 8px 16px; }
 
 /* Slider of a plan sold in many combinations (Vest 1-Step): the value picked, a rail with one stop per
