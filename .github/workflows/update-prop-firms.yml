@@ -156,6 +156,27 @@ jobs:
             *) echo "::error::alerte Discord non livrée (HTTP $code)"; exit 1 ;;
           esac
 
+      # Un plan dont la case d'un filtre est vide sort de ce filtre sans rien dire (LucidPro absent de
+      # « No eval consistency », 10/12/2026, Angelo : « je veux savoir a la source ») : la liste part sur Discord.
+      - name: Check plans missing from a filter
+        if: always()
+        env:
+          FILTER_GAPS: ${{ runner.temp }}/filter-gaps.txt
+        run: node scripts/check-filter-gaps.mjs
+
+      - name: Discord alert — plans missing from a filter
+        if: always()
+        run: |
+          F="${{ runner.temp }}/filter-gaps.txt"
+          if [ -s "$F" ]; then
+            BODY=$(python3 -c "import json,sys; print(json.dumps({'content': '⚠️ **prop-firms sync** — plans absents d’un filtre du comparateur (valeur vide) :' + chr(10) + open(sys.argv[1]).read()[:1800]}))" "$F")
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Content-Type: application/json" -d "$BODY" "${{ secrets.DISCORD_WEBHOOK }}") || true
+            case "$code" in
+              2??) ;;
+              *) echo "::error::alerte Discord non livrée (HTTP $code)"; exit 1 ;;
+            esac
+          fi
+
       - name: Tradeify unreadable — fail the job
         if: always() && steps.tradeify.outcome == 'failure'
         run: |
