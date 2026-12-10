@@ -87,7 +87,8 @@
               "activationFee": 0,
               "note": "Price with the Daily Loss Limit ON (card default, gives On Demand Payouts). Daily Loss Limit OFF: $300.30 (end-of-day payouts). Reset fee $255. Funded payout profit goal $1,000 per cycle, buffer = max loss + $100. Moved live after 5 payouts."
             }
-          ]
+          ],
+          "evalConsistency": "None"
         },
         {
           "name": "LucidFlex",
