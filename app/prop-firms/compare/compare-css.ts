@@ -381,6 +381,9 @@ export const COMPARE_CSS = `
 }
 .jtnq-cmp .cmp-opt:hover{ color: var(--c-accent); }
 .jtnq-cmp .cmp-opt[aria-pressed="true"]{ color: var(--c-accent); border-color: var(--c-accent); }
+/* The one-click filters: a row of their own in the bar. */
+.jtnq-cmp .cmp-toggles{ display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; flex-basis: 100%; }
+.jtnq-cmp .cmp-toggles .cmp-opt{ padding: 8px 16px; }
 
 /* Slider of a plan sold in many combinations (Vest 1-Step): the value picked, a rail with one stop per
    value, the lowest and highest under its ends. The thumb's centre runs from 8px to width - 8px, so the

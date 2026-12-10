@@ -6,9 +6,8 @@
 //   forward, the same columns for all; the visitor may sort a column himself;
 // - PropFirmMatch's columns and filters (Size, Steps, Price, Apply discount, Customize),
 //   futures and perps in two tables; plus Firm (one or more), Max loss type and Daily loss limit
-//   in the same bar (Angelo, 01/11/2026); and Activation fee (Angelo, 10/12/2026: « je veux voir tout
-//   les plans sans activation fee en eval »); and Eval consistency and
-//   Funded consistency (Angelo, 10/12/2026: « on veut differencier consistency eval et funded »);
+//   in the same bar (Angelo, 01/11/2026); Daily loss limit, Activation fee, Eval and Funded consistency
+//   are one-click buttons (Angelo, 10/12/2026, TOGGLES below);
 // - no « Last checked » column (Angelo, 01/11/2026: « pas besoin de ça »);
 // - only the site's own data; « — » when nothing is published, « None » when the firm says none;
 // - on a phone, one card per plan and the filters fold away;
@@ -50,7 +49,16 @@ export const COMPARE_NOTE =
 const LONG = 48;
 
 type Dir = 'asc' | 'desc';
-type WithFilter = 'with' | 'without' | null;
+// The one-click filters (Angelo, 10/12/2026: « juste un boutton [...] tu clique = tu le secltionner et si
+// c gris c que c pas selectionner »): pressed = only the plans without it.
+const TOGGLES = [
+  { id: 'dailyLoss', label: 'No daily loss limit', has: (r: CompareRow) => r.dailyLoss != null },
+  { id: 'activation', label: 'No activation fee', has: (r: CompareRow) => r.cells.activation != null },
+  { id: 'evalConsistency', label: 'No eval consistency', has: (r: CompareRow) => r.cells.consistency != null },
+  { id: 'fundedConsistency', label: 'No funded consistency', has: (r: CompareRow) => r.cells.consistency != null },
+] as const;
+type Toggle = (typeof TOGGLES)[number]['id'];
+const NONE_PRESSED: Record<Toggle, boolean> = { dailyLoss: false, activation: false, evalConsistency: false, fundedConsistency: false };
 type Sort = { col: string; dir: Dir } | null;
 
 function PriceCell({ price, discount }: { price: ComparePrice; discount: boolean }) {
@@ -276,10 +284,7 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
   const [maxPrice, setMaxPrice] = useState<number>(PRICE_SLIDER.max);
   const budget = sliderBudget(useDeferredValue(maxPrice));
   const [lossType, setLossType] = useState<string | null>(null);
-  const [dailyLoss, setDailyLoss] = useState<WithFilter>(null);
-  const [activationFee, setActivationFee] = useState<WithFilter>(null);
-  const [evalConsistency, setEvalConsistency] = useState<WithFilter>(null);
-  const [fundedConsistency, setFundedConsistency] = useState<WithFilter>(null);
+  const [without, setWithout] = useState(NONE_PRESSED);
   const [discount, setDiscount] = useState(true);
   const [hidden, setHidden] = useState<Record<Family, string[]>>({ futures: [], perps: [] });
   // Window under NARROW_PX: the columns of AUTO_HIDE leave the table (it fits one screen); ticking one
@@ -337,10 +342,7 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
       setSize(null);
       setSteps(null);
       setLossType(null);
-      setDailyLoss(null);
-      setActivationFee(null);
-      setEvalConsistency(null);
-      setFundedConsistency(null);
+      setWithout(NONE_PRESSED);
     } else setFirms((prev) => (prev.length === 1 ? [] : prev));
   }, [firmId, firmFamily]);
 
@@ -359,9 +361,7 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
     setSize(null);
     setSteps(null);
     setLossType(null);
-    setActivationFee(null);
-    setEvalConsistency(null);
-    setFundedConsistency(null);
+    setWithout((w) => ({ ...NONE_PRESSED, dailyLoss: w.dailyLoss }));
     setSort(null);
     setPickedKeys([]);
     if (firms.length) pickFirms([]);
@@ -413,7 +413,18 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
   const priceOf = (r: CompareRow) => shownPrice(priceNow(r), discount)?.now ?? null;
   const filtered = filterRows(
     all,
-    { firmIds: firms, firmQuery: query, size, steps, lossType, dailyLoss, activation: activationFee, evalConsistency, fundedConsistency, maxPrice: budget },
+    {
+      firmIds: firms,
+      firmQuery: query,
+      size,
+      steps,
+      lossType,
+      dailyLoss: without.dailyLoss ? 'without' : null,
+      activation: without.activation ? 'without' : null,
+      evalConsistency: without.evalConsistency ? 'without' : null,
+      fundedConsistency: without.fundedConsistency ? 'without' : null,
+      maxPrice: budget,
+    },
     priceOf,
   );
   // A column with a slider, or that follows one, sorts by the value picked.
@@ -442,10 +453,7 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
     setSteps(null);
     setMaxPrice(PRICE_SLIDER.max);
     setLossType(null);
-    setDailyLoss(null);
-    setActivationFee(null);
-    setEvalConsistency(null);
-    setFundedConsistency(null);
+    setWithout(NONE_PRESSED);
     pickFirms([]);
   }
 
@@ -605,46 +613,19 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
             </select>
           </span>
         </label>
-        <label className="cmp-field">
-          <span className="cmp-field-k">Daily loss limit</span>
-          <span className="cmp-select">
-            <select value={dailyLoss ?? ''} onChange={(e) => setDailyLoss((e.target.value || null) as WithFilter)}>
-              <option value="">Any</option>
-              <option value="with">With</option>
-              <option value="without">Without</option>
-            </select>
-          </span>
-        </label>
-        {all.some((r) => r.cells.activation != null) && (
-          <label className="cmp-field">
-            <span className="cmp-field-k">Activation fee</span>
-            <span className="cmp-select">
-              <select value={activationFee ?? ''} onChange={(e) => setActivationFee((e.target.value || null) as WithFilter)}>
-                <option value="">Any</option>
-                <option value="with">With</option>
-                <option value="without">Without</option>
-              </select>
-            </span>
-          </label>
-        )}
-        {all.some((r) => r.cells.consistency != null) &&
-          (
-            [
-              ['Eval consistency', evalConsistency, setEvalConsistency],
-              ['Funded consistency', fundedConsistency, setFundedConsistency],
-            ] as const
-          ).map(([label, value, set]) => (
-            <label key={label} className="cmp-field">
-              <span className="cmp-field-k">{label}</span>
-              <span className="cmp-select">
-                <select value={value ?? ''} onChange={(e) => set((e.target.value || null) as WithFilter)}>
-                  <option value="">Any</option>
-                  <option value="with">With</option>
-                  <option value="without">Without</option>
-                </select>
-              </span>
-            </label>
+        <div className="cmp-toggles" role="group" aria-label="Only plans without">
+          {TOGGLES.filter((t) => all.some(t.has)).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className="cmp-opt"
+              aria-pressed={without[t.id]}
+              onClick={() => setWithout((w) => ({ ...w, [t.id]: !w[t.id] }))}
+            >
+              {t.label}
+            </button>
           ))}
+        </div>
         <label className="cmp-field cmp-sort-m">
           <span className="cmp-field-k">Sort by</span>
           <span className="cmp-select">
