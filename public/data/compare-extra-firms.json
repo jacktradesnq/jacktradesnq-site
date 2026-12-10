@@ -333,7 +333,8 @@
               "dailyLoss": null,
               "consistency": "20%",
               "contracts": "2 minis or 20 micros",
-              "note": "Straight to funded. Payout profit goal: $1,500 for payout 1, $1,250 for payout 2+. Max 5 accounts."
+              "note": "Straight to funded. Payout profit goal: $1,500 for payout 1, $1,250 for payout 2+. Max 5 accounts.",
+              "activationFee": 0
             },
             {
               "size": 50000,
@@ -346,7 +347,8 @@
               "dailyLossSoft": true,
               "consistency": "20%",
               "contracts": "4 minis or 40 micros",
-              "note": "Straight to funded. Payout profit goal: $3,000 for payout 1, $2,500 for payout 2+. Max 5 accounts."
+              "note": "Straight to funded. Payout profit goal: $3,000 for payout 1, $2,500 for payout 2+. Max 5 accounts.",
+              "activationFee": 0
             },
             {
               "size": 100000,
@@ -359,7 +361,8 @@
               "dailyLossSoft": true,
               "consistency": "20%",
               "contracts": "6 minis or 60 micros",
-              "note": "Straight to funded. Payout profit goal: $6,000 for payout 1, $3,500 for payout 2+. Max 5 accounts."
+              "note": "Straight to funded. Payout profit goal: $6,000 for payout 1, $3,500 for payout 2+. Max 5 accounts.",
+              "activationFee": 0
             },
             {
               "size": 150000,
@@ -372,7 +375,8 @@
               "dailyLossSoft": true,
               "consistency": "20%",
               "contracts": "10 minis or 100 micros",
-              "note": "Straight to funded. Payout profit goal: $9,000 for payout 1, $4,500 for payout 2+. Max 5 accounts."
+              "note": "Straight to funded. Payout profit goal: $9,000 for payout 1, $4,500 for payout 2+. Max 5 accounts.",
+              "activationFee": 0
             }
           ]
         }
@@ -790,7 +794,8 @@
               "note": "Limited Edition. Price with the soft Daily Loss Limit (card default). Without a Daily Loss Limit (DLL Type None): $628 list price. Funded: same static drawdown and soft daily loss limit, payouts anytime (multiple times a day), minimum gross payout $600, payout split 80% / 10% / 10% (80% profit split + 10% to Live Funds). Live account after $12,000 in payouts.",
               "activationFee": 0
             }
-          ]
+          ],
+          "fundedConsistency": "None"
         }
       ]
     }

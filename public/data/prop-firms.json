@@ -737,7 +737,8 @@
                 "minDays": 0,
                 "split": 90
               },
-              "note": null
+              "note": null,
+              "dailyLoss": null
             }
           ]
         },
