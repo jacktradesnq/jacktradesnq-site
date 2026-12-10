@@ -441,7 +441,8 @@ const FUNDED: Record<string, Record<string, Funded>> = {
 
 // Firms whose own pages say there is no activation fee. Traders Launch, traderslaunch.com/faq
 // read 12/10/2026: « None. You pay the evaluation fee once. No activation fee when you pass ».
-const NO_ACTIVATION_FEE = new Set(['traders-launch']);
+// E8, e8futures.com read 10/12/2026, on each account card: « Activation fee No Activation Fee ».
+const NO_ACTIVATION_FEE = new Set(['traders-launch', 'e8-markets']);
 
 // The other profit splits a firm sells each account at (scraped into plan.splitPrices:
 // Traders Launch Premium 60%, Static 60% and 90%, Legacy NYC 55%), lowest first.

@@ -804,6 +804,13 @@
           "texte": "$2,000",
           "url": "https://helpfutures.e8markets.com/en/articles/15935817-e8-zero-starter-and-max",
           "phrase": "E8 Zero Starter: $25,000 - $600 $50,000 - $1,000 $100,000 - $1,500 $150,000 - $2,000"
+        },
+        {
+          "programmes": [],
+          "libelle": "Activation fee",
+          "texte": "No activation fee",
+          "url": "https://e8futures.com",
+          "phrase": "Activation fee No Activation Fee"
         }
       ]
     },

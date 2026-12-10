@@ -6,7 +6,8 @@
 //   forward, the same columns for all; the visitor may sort a column himself;
 // - PropFirmMatch's columns and filters (Size, Steps, Price, Apply discount, Customize),
 //   futures and perps in two tables; plus Firm (one or more), Max loss type and Daily loss limit
-//   in the same bar (Angelo, 01/11/2026);
+//   in the same bar (Angelo, 01/11/2026); and Activation fee (Angelo, 10/12/2026: « je veux voir tout
+//   les plans sans activation fee en eval »);
 // - no « Last checked » column (Angelo, 01/11/2026: « pas besoin de ça »);
 // - only the site's own data; « — » when nothing is published, « None » when the firm says none;
 // - on a phone, one card per plan and the filters fold away;
@@ -48,7 +49,7 @@ export const COMPARE_NOTE =
 const LONG = 48;
 
 type Dir = 'asc' | 'desc';
-type DailyLossFilter = 'with' | 'without' | null;
+type WithFilter = 'with' | 'without' | null;
 type Sort = { col: string; dir: Dir } | null;
 
 function PriceCell({ price, discount }: { price: ComparePrice; discount: boolean }) {
@@ -274,7 +275,8 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
   const [maxPrice, setMaxPrice] = useState<number>(PRICE_SLIDER.max);
   const budget = sliderBudget(useDeferredValue(maxPrice));
   const [lossType, setLossType] = useState<string | null>(null);
-  const [dailyLoss, setDailyLoss] = useState<DailyLossFilter>(null);
+  const [dailyLoss, setDailyLoss] = useState<WithFilter>(null);
+  const [activationFee, setActivationFee] = useState<WithFilter>(null);
   const [discount, setDiscount] = useState(true);
   const [hidden, setHidden] = useState<Record<Family, string[]>>({ futures: [], perps: [] });
   // Window under NARROW_PX: the columns of AUTO_HIDE leave the table (it fits one screen); ticking one
@@ -333,6 +335,7 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
       setSteps(null);
       setLossType(null);
       setDailyLoss(null);
+      setActivationFee(null);
     } else setFirms((prev) => (prev.length === 1 ? [] : prev));
   }, [firmId, firmFamily]);
 
@@ -351,6 +354,7 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
     setSize(null);
     setSteps(null);
     setLossType(null);
+    setActivationFee(null);
     setSort(null);
     setPickedKeys([]);
     if (firms.length) pickFirms([]);
@@ -402,7 +406,7 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
   const priceOf = (r: CompareRow) => shownPrice(priceNow(r), discount)?.now ?? null;
   const filtered = filterRows(
     all,
-    { firmIds: firms, firmQuery: query, size, steps, lossType, dailyLoss, maxPrice: budget },
+    { firmIds: firms, firmQuery: query, size, steps, lossType, dailyLoss, activation: activationFee, maxPrice: budget },
     priceOf,
   );
   // A column with a slider, or that follows one, sorts by the value picked.
@@ -432,6 +436,7 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
     setMaxPrice(PRICE_SLIDER.max);
     setLossType(null);
     setDailyLoss(null);
+    setActivationFee(null);
     pickFirms([]);
   }
 
@@ -594,13 +599,25 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
         <label className="cmp-field">
           <span className="cmp-field-k">Daily loss limit</span>
           <span className="cmp-select">
-            <select value={dailyLoss ?? ''} onChange={(e) => setDailyLoss((e.target.value || null) as DailyLossFilter)}>
+            <select value={dailyLoss ?? ''} onChange={(e) => setDailyLoss((e.target.value || null) as WithFilter)}>
               <option value="">Any</option>
               <option value="with">With</option>
               <option value="without">Without</option>
             </select>
           </span>
         </label>
+        {all.some((r) => r.cells.activation != null) && (
+          <label className="cmp-field">
+            <span className="cmp-field-k">Activation fee</span>
+            <span className="cmp-select">
+              <select value={activationFee ?? ''} onChange={(e) => setActivationFee((e.target.value || null) as WithFilter)}>
+                <option value="">Any</option>
+                <option value="with">With</option>
+                <option value="without">Without</option>
+              </select>
+            </span>
+          </label>
+        )}
         <label className="cmp-field cmp-sort-m">
           <span className="cmp-field-k">Sort by</span>
           <span className="cmp-select">

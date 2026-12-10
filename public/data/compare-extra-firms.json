@@ -742,7 +742,8 @@
                 "minDays": 0,
                 "split": 80
               },
-              "note": "Limited Edition. Price with the soft Daily Loss Limit (card default). Without a Daily Loss Limit (DLL Type None): $191 list price. Funded: same static drawdown and soft daily loss limit, payouts anytime (multiple times a day), minimum gross payout $200, payout split 80% / 10% / 10% (80% profit split + 10% to Live Funds). Live account after $12,000 in payouts."
+              "note": "Limited Edition. Price with the soft Daily Loss Limit (card default). Without a Daily Loss Limit (DLL Type None): $191 list price. Funded: same static drawdown and soft daily loss limit, payouts anytime (multiple times a day), minimum gross payout $200, payout split 80% / 10% / 10% (80% profit split + 10% to Live Funds). Live account after $12,000 in payouts.",
+              "activationFee": 0
             },
             {
               "size": 25000,
@@ -763,7 +764,8 @@
                 "minDays": 0,
                 "split": 80
               },
-              "note": "Limited Edition. Price with the soft Daily Loss Limit (card default). Without a Daily Loss Limit (DLL Type None): $368 list price. Funded: same static drawdown and soft daily loss limit, payouts anytime (multiple times a day), minimum gross payout $400, payout split 80% / 10% / 10% (80% profit split + 10% to Live Funds). Live account after $12,000 in payouts."
+              "note": "Limited Edition. Price with the soft Daily Loss Limit (card default). Without a Daily Loss Limit (DLL Type None): $368 list price. Funded: same static drawdown and soft daily loss limit, payouts anytime (multiple times a day), minimum gross payout $400, payout split 80% / 10% / 10% (80% profit split + 10% to Live Funds). Live account after $12,000 in payouts.",
+              "activationFee": 0
             },
             {
               "size": 50000,
@@ -784,7 +786,8 @@
                 "minDays": 0,
                 "split": 80
               },
-              "note": "Limited Edition. Price with the soft Daily Loss Limit (card default). Without a Daily Loss Limit (DLL Type None): $628 list price. Funded: same static drawdown and soft daily loss limit, payouts anytime (multiple times a day), minimum gross payout $600, payout split 80% / 10% / 10% (80% profit split + 10% to Live Funds). Live account after $12,000 in payouts."
+              "note": "Limited Edition. Price with the soft Daily Loss Limit (card default). Without a Daily Loss Limit (DLL Type None): $628 list price. Funded: same static drawdown and soft daily loss limit, payouts anytime (multiple times a day), minimum gross payout $600, payout split 80% / 10% / 10% (80% profit split + 10% to Live Funds). Live account after $12,000 in payouts.",
+              "activationFee": 0
             }
           ]
         }

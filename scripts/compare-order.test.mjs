@@ -54,6 +54,18 @@ test('filters: max loss type, daily loss limit (a plan sold both ways passes eit
   assert.deepEqual(keys(filterRows(rows, { dailyLoss: null, lossType: null, firmIds: null }, price)), keys(rows));
 });
 
+test('filters: activation fee, from its column (a fee not published passes neither)', () => {
+  const price = (r) => r.price;
+  const fees = [
+    { ...rows[1], key: 'none', cells: { activation: { sort: 0 } } },
+    { ...rows[1], key: 'fee', cells: { activation: { sort: 99 } } },
+    { ...rows[1], key: 'unknown', cells: {} },
+  ];
+  assert.deepEqual(keys(filterRows(fees, { activation: 'without' }, price)), ['none']);
+  assert.deepEqual(keys(filterRows(fees, { activation: 'with' }, price)), ['fee']);
+  assert.deepEqual(keys(filterRows(fees, { activation: null }, price)), ['none', 'fee', 'unknown']);
+});
+
 test('firstNumber reads the figure a word cell starts with', () => {
   assert.equal(firstNumber('2 minis or 20 micros'), 2);
   assert.equal(firstNumber('$1,250 / 1,000'), 1250);
