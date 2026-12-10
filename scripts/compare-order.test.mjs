@@ -68,8 +68,10 @@ test('filters: activation fee, from its column (a fee not published passes neith
 
 test('filters: eval and funded consistency, each from its side of the column', () => {
   const price = (r) => r.price;
-  const plans = ['55% / —', 'None / 40%', '— / 40%', 'None / None', '40% (50% with add-on) / None'].map((text) => ({
-    ...rows[1], key: text, cells: { consistency: { text } },
+  const plans = [['55%'], ['None', '40%'], [null, '40%'], ['None', 'None'], ['40% (50% with add-on)', 'None']].map(([ev, fu]) => ({
+    ...rows[1],
+    key: `${ev ?? '—'} / ${fu ?? '—'}`,
+    cells: { evalConsistency: ev ? { text: ev } : undefined, fundedConsistency: fu ? { text: fu } : undefined },
   }));
   assert.deepEqual(keys(filterRows(plans, { evalConsistency: 'with' }, price)), ['55% / —', '40% (50% with add-on) / None']);
   assert.deepEqual(keys(filterRows(plans, { evalConsistency: 'without' }, price)), ['None / 40%', 'None / None']);

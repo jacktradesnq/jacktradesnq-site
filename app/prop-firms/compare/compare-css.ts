@@ -143,6 +143,9 @@ export const COMPARE_CSS = `
 .jtnq-cmp .cmp-table th, .jtnq-cmp .cmp-table td{
   padding: 12px 6px; border-bottom: 1px solid var(--c-line-soft); vertical-align: middle; text-align: center;
 }
+/* Detailed on the futures table has one column more since 10/12/2026 (eval and funded consistency apart). */
+.jtnq-cmp .cmp-view-detailed.cmp-fam-futures .cmp-table td:not(.cmp-firm-col){ padding-left: 4px; padding-right: 4px; }
+.jtnq-cmp .cmp-view-detailed.cmp-fam-futures .cmp-table th:not(.cmp-firm-col) .cmp-sort{ padding-left: 4px; padding-right: 4px; }
 .jtnq-cmp .cmp-table tbody tr:last-child > *{ border-bottom: none; }
 .jtnq-cmp .cmp-table tbody tr{ transition: background .15s ease; }
 .jtnq-cmp .cmp-table tbody tr:hover > *{ background: color-mix(in oklab, var(--c-bg-raise) 96%, var(--c-text) 4%); }
@@ -187,7 +190,7 @@ export const COMPARE_CSS = `
 /* Every short value reads in the data face, so a column never mixes two fonts (« None / 40% », « 21% / — »). */
 .jtnq-cmp .cmp-val .ft-word, .jtnq-cmp .cmp-val .none{ font-family: var(--f-sans); }
 /* Sentences (a split that changes after 30 days, a payout rule) wrap instead of widening the table. */
-.jtnq-cmp :is(.cmp-c-split, .cmp-c-minPayout, .cmp-c-maxPayout, .cmp-c-payoutFreq, .cmp-c-consistency, .cmp-c-contracts){
+.jtnq-cmp :is(.cmp-c-split, .cmp-c-minPayout, .cmp-c-maxPayout, .cmp-c-payoutFreq, .cmp-c-evalConsistency, .cmp-c-fundedConsistency, .cmp-c-contracts){
   white-space: normal; min-width: 84px; max-width: 140px;
 }
 .jtnq-cmp .cmp-val{ display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -385,8 +388,8 @@ export const COMPARE_CSS = `
 }
 .jtnq-cmp .cmp-opt:hover{ color: var(--c-accent); }
 .jtnq-cmp .cmp-opt[aria-pressed="true"]{ color: var(--c-accent); border-color: var(--c-accent); }
-/* The one-click filters. */
-.jtnq-cmp .cmp-toggles{ display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+/* The one-click filters: a row of their own in the bar. */
+.jtnq-cmp .cmp-toggles{ display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; flex-basis: 100%; }
 .jtnq-cmp .cmp-toggles .cmp-opt{ padding: 8px 16px; }
 
 /* Slider of a plan sold in many combinations (Vest 1-Step): the value picked, a rail with one stop per

@@ -7,8 +7,9 @@
 // - PropFirmMatch's columns and filters (Size, Steps, Price, Apply discount, Customize),
 //   futures and perps in two tables; plus Firm (one or more), Max loss type and Daily loss limit
 //   in the same bar (Angelo, 01/11/2026); Daily loss limit, Activation fee, Eval and Funded consistency
-//   are one-click buttons (Angelo, 10/12/2026, TOGGLES below), in the panel Customize opens, with the
-//   columns (Angelo, 10/12/2026: « quand on clique sur customize un pannel s'ouvre »);
+//   are one-click buttons in sight in the bar (Angelo,
+//   10/12/2026, TOGGLES below: « un trader qui vient sur le site il veut avoir son info vite »); Customize
+//   opens a panel with the columns (« quand on clique sur customize un pannel s'ouvre »);
 // - no « Last checked » column (Angelo, 01/11/2026: « pas besoin de ça »);
 // - only the site's own data; « — » when nothing is published, « None » when the firm says none;
 // - on a phone, one card per plan and the filters fold away;
@@ -32,8 +33,8 @@ import { COLUMNS, type Column } from './columns';
 
 // A window narrower than this drops these columns (Angelo, 22/11/2026: « fit on one screen and adjust
 // based on window sizing », a visitor on Discord); Customize lists them, ticking one brings it back.
-const NARROW_PX = 1420; // measured 22/11/2026: 14 columns need 1287 px, the table zone is the window minus 130 px
-const AUTO_HIDE = ['activation', 'steps'];
+const NARROW_PX = 1456; // measured 10/12/2026: 15 columns need 1324 px, the table zone is the window minus 130 px
+const AUTO_HIDE = ['activation', 'steps', 'fundedConsistency']; // funded: the second consistency column (10/12/2026) would not fit
 // Compact view, the default (Angelo, 22/11/2026: « largeur et quantité de chiffre »; a visitor: « it can get
 // overwhelming with so much information all at once, if people want a detailed view you can give them that
 // option as well »). Detailed shows every column; Customize still ticks any column in either view.
@@ -55,8 +56,8 @@ type Dir = 'asc' | 'desc';
 const TOGGLES = [
   { id: 'dailyLoss', label: 'No daily loss limit', has: (r: CompareRow) => r.dailyLoss != null },
   { id: 'activation', label: 'No activation fee', has: (r: CompareRow) => r.cells.activation != null },
-  { id: 'evalConsistency', label: 'No eval consistency', has: (r: CompareRow) => r.cells.consistency != null },
-  { id: 'fundedConsistency', label: 'No funded consistency', has: (r: CompareRow) => r.cells.consistency != null },
+  { id: 'evalConsistency', label: 'No eval consistency', has: (r: CompareRow) => r.cells.evalConsistency != null },
+  { id: 'fundedConsistency', label: 'No funded consistency', has: (r: CompareRow) => r.cells.fundedConsistency != null },
 ] as const;
 type Toggle = (typeof TOGGLES)[number]['id'];
 const NONE_PRESSED: Record<Toggle, boolean> = { dailyLoss: false, activation: false, evalConsistency: false, fundedConsistency: false };
@@ -615,6 +616,19 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
             </select>
           </span>
         </label>
+        <div className="cmp-toggles" role="group" aria-label="Only plans without">
+          {TOGGLES.filter((t) => all.some(t.has)).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className="cmp-opt"
+              aria-pressed={without[t.id]}
+              onClick={() => setWithout((w) => ({ ...w, [t.id]: !w[t.id] }))}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
         <label className="cmp-field cmp-sort-m">
           <span className="cmp-field-k">Sort by</span>
           <span className="cmp-select">
@@ -658,20 +672,6 @@ export function ComparePanel({ firm, onFirmChange }: { firm: string | null; onFi
           Customize
         </button>
         <div className="cmp-panel" id={`${uid}-custom`} hidden={!customOpen}>
-          <div className="cmp-toggles" role="group" aria-label="Only plans without">
-            <span className="cmp-field-k">Filters</span>
-            {TOGGLES.filter((t) => all.some(t.has)).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className="cmp-opt"
-                aria-pressed={without[t.id]}
-                onClick={() => setWithout((w) => ({ ...w, [t.id]: !w[t.id] }))}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
           <div className="cmp-cols" role="group" aria-label="Columns shown">
             <span className="cmp-field-k">Columns</span>
             {available

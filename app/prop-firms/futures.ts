@@ -489,14 +489,16 @@ function maxPayout(pr: Program, funded: Funded | null, size: number): Val | unde
   return cellVal('maxPayout', pillValue(funded, 'Payout cap'), { size });
 }
 
-function consistency(pr: Program, plan: Plan, funded: Funded | null): Val | undefined {
+function consistency(pr: Program, plan: Plan, funded: Funded | null): Record<'evalConsistency' | 'fundedConsistency', Val | undefined> {
   // An instant account has no evaluation: its rule is a funded one (Angelo, 10/12/2026: « on veut
   // differencier consistency eval et funded »).
   const instant = stepsOf(pr) === 'Instant';
   const ev = instant ? undefined : (pr.evalConsistency ?? plan.consistency);
   const fu = pr.fundedConsistency ?? pillValue(funded, 'Consistency') ?? (instant ? plan.consistency : undefined);
-  if (ev == null && fu == null) return undefined;
-  return cellVal('consistency', `${ev ?? '—'} / ${fu ?? '—'}`, { sort: firstNumber(instant ? fu : ev) });
+  return {
+    evalConsistency: cellVal('consistency', ev, { sort: firstNumber(ev) }),
+    fundedConsistency: cellVal('consistency', fu, { sort: firstNumber(fu) }),
+  };
 }
 
 // The firm's payout pace, « On demand » included (Angelo, 01/11/2026: « garde on demand payout,
@@ -570,7 +572,7 @@ function rowsOf(firm: Firm, link: Link): CompareRow[] {
           split: splitVal(firm, pr, plan),
           maxPayout: maxPayout(pr, funded, plan.size),
           minPayout: cellVal('minPayout', pr.minPayout ?? pillValue(funded, 'Minimum payout'), { size: plan.size }),
-          consistency: consistency(pr, plan, funded),
+          ...consistency(pr, plan, funded),
           payoutFreq: cellVal('payoutFreq', pr.payoutFrequency ?? pillValue(funded, 'Payout request') ?? pace(firm)),
         },
         lossType: plan.ddType ? DD_LABEL[plan.ddType] : null,
