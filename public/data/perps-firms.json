@@ -4884,7 +4884,7 @@
           "profitTarget": "4%",
           "maxDrawdown": "4%",
           "ddType": "EOD Trailing",
-          "dailyLoss": null,
+          "dailyLoss": "None",
           "note": "",
           "plans": [
             {
@@ -4908,7 +4908,7 @@
           "profitTarget": "5%",
           "maxDrawdown": "5%",
           "ddType": "EOD Trailing",
-          "dailyLoss": null,
+          "dailyLoss": "None",
           "note": "",
           "plans": [
             {
@@ -4932,7 +4932,7 @@
           "profitTarget": "7.5%",
           "maxDrawdown": "7.5%",
           "ddType": "EOD Trailing",
-          "dailyLoss": null,
+          "dailyLoss": "None",
           "note": "",
           "plans": [
             {

@@ -48,9 +48,9 @@ test('un programme par couple objectif / drawdown en %, le drawdown en dollars e
   assert.deepEqual(
     r.programs.map((p) => [p.name, p.profitTarget, p.maxDrawdown, p.split, p.ddType, p.dailyLoss, p.plans.map((x) => [x.size, x.price, x.promoPrice, x.lines[0].value])]),
     [
-      ['Crypto · 4% Max', '4%', '4%', '80%', 'EOD Trailing', null, [[5000, 20, null, '$200']]],
-      ['Crypto · 5% Max', '5%', '5%', '80%', 'EOD Trailing', null, [[10000, 69, null, '$500']]],
-      ['Crypto · 7.5% Max', '7.5%', '7.5%', '80%', 'EOD Trailing', null, [[20000, 199, null, '$1,500']]],
+      ['Crypto · 4% Max', '4%', '4%', '80%', 'EOD Trailing', 'None', [[5000, 20, null, '$200']]],
+      ['Crypto · 5% Max', '5%', '5%', '80%', 'EOD Trailing', 'None', [[10000, 69, null, '$500']]],
+      ['Crypto · 7.5% Max', '7.5%', '7.5%', '80%', 'EOD Trailing', 'None', [[20000, 199, null, '$1,500']]],
     ],
   );
   // Leur page n'affiche aucune remise et aucun taux n'est donné : promo null, promoPrice null.
@@ -115,6 +115,14 @@ test('une page qui ne dit plus la même chose arrête la firme plutôt que de pu
     () => tradersLaunchPerpsFromSnapshot(edit('rules', 'One payout request every 24 hours per trader, across all accounts', 'One payout request every 7 days')),
     /une règle a changé/,
   );
+});
+
+test('une carte qui affiche une daily loss arrête la firme : jamais « None » devant une vraie limite', () => {
+  const snap = clone();
+  const at = snap.crypto.lines.findIndex((l) => l === 'Consistency Rule None');
+  assert.ok(at !== -1);
+  snap.crypto.lines.splice(at, 0, 'Daily Loss Limit $100');
+  assert.throws(() => tradersLaunchPerpsFromSnapshot(snap), /daily loss.*Daily Loss Limit \$100/);
 });
 
 test('un levier qui n est plus 5x arrête la firme : perps.ts l affiche en dur', () => {

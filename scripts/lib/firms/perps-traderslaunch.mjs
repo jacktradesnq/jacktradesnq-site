@@ -43,8 +43,10 @@
  *    (vault partnerships/traderslaunch.md, 21/10/2026 : « 20% off pour l'audience » ; futures.ts codeDiscountPct 20 ;
  *    Angelo, 11/12/2026 : « 20% off c des math logiques », il part du principe que son code vaut partout, 11/10/2026).
  *    promoPrice = prix × (1 − taux) au centime ; sans `promo`, promoPrice reste null ;
- *  - pas de daily loss : leurs cartes et leurs règles crypto n'en citent aucune, la ligne n'existe donc pas
- *    (`dailyLoss: null`, Angelo, 21/10/2026 : « pourquoi mettre un truc qui n'existe pas ? ») ;
+ *  - pas de daily loss : leur FAQ (/crypto, 11/12/2026) écrit « Daily loss limit. If your plan has one, it is on
+ *    your plan card », et aucune carte crypto n'en porte : `dailyLoss: 'None'` (la case vide sortait des deux choix du
+ *    filtre « Daily loss limit », contrôle de scripts/check-filter-gaps.mjs). Une carte qui en affiche une un jour
+ *    arrête la firme : ce lecteur ne la lit pas encore, jamais de « None » devant une vraie limite ;
  *  - objectif et drawdown sont en dollars sur leurs cartes et ne suivent pas la taille (4 %, 5 %, 7,5 %) : un
  *    programme par couple (objectif, drawdown) en %, nommé « Crypto · 4% Max » comme E8 (« E8 One · 4% Max »), les
  *    dollars de leur carte en ligne `Max drawdown` ; une taille qui partage ces pourcentages rejoint le programme ;
@@ -180,6 +182,8 @@ function cards(snapshot) {
     if (Number(lev[1]) !== TL_PERPS_LEVERAGE) {
       fail(`${tag} : levier ${lev[1]}x, perps.ts affiche « Up to ${TL_PERPS_LEVERAGE}x » (DETAILS) : à mettre à jour avant de publier`);
     }
+    const dailyLoss = ls.slice(h.at, to).find((l) => /^daily loss/i.test(l));
+    if (dailyLoss) fail(`${tag} : la carte porte une daily loss (« ${dailyLoss} »), le lecteur ne la lit pas encore : à relire avant de publier`);
     for (const [label, ok] of [['Consistency Rule', /^none$/i], ['Activation Fee', /^none$/i]]) {
       const v = get(label);
       if (v == null || !ok.test(v)) fail(`${tag} : « ${label} » vaut « ${v} », le site écrit « None » : à relire`);
@@ -312,7 +316,7 @@ export function tradersLaunchPerpsFromSnapshot(snapshot, { checkedOn = new Date(
       profitTarget: `${pct(first.target, first.size)}%`,
       maxDrawdown: `${dd}%`,
       ddType: first.ddType,
-      dailyLoss: null,
+      dailyLoss: 'None',
       note: '',
       plans: cs.map((c) => ({
         size: c.size,
