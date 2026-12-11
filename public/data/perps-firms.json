@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-10",
+  "generatedAt": "2026-12-11",
   "firms": [
     {
       "id": "myfundedperps",
       "name": "MyFundedPerps",
       "logo": "/logos/myfundedperps.png",
       "url": "https://myfundedperpetuals.com/@JTNQ",
-      "lastChecked": "2026-12-10",
+      "lastChecked": "2026-12-11",
       "markets": [
         "Crypto",
         "Indices",
@@ -18,7 +18,7 @@
         "code": "JTNQ",
         "discountPct": 25,
         "endsAt": null,
-        "lastChecked": "2026-12-10",
+        "lastChecked": "2026-12-11",
         "instantPct": 5
       },
       "programs": [
@@ -133,7 +133,7 @@
       "name": "Breakout",
       "logo": "/logos/breakout.svg",
       "url": "https://breakoutprop.com",
-      "lastChecked": "2026-12-10",
+      "lastChecked": "2026-12-11",
       "markets": [
         "Crypto",
         "Indices",
@@ -144,7 +144,7 @@
         "discountPct": 5,
         "endsAt": null,
         "firstPurchase": true,
-        "lastChecked": "2026-12-10"
+        "lastChecked": "2026-12-11"
       },
       "programs": [
         {
@@ -310,7 +310,7 @@
       "name": "Vest Markets",
       "logo": "/logos/vest-markets.svg",
       "url": "https://next.vestmarkets.com/r/jtnq",
-      "lastChecked": "2026-12-10",
+      "lastChecked": "2026-12-11",
       "markets": [
         "Crypto",
         "Indices",
@@ -322,7 +322,7 @@
         "code": "JTNQ",
         "discountPct": 10,
         "endsAt": null,
-        "lastChecked": "2026-12-10",
+        "lastChecked": "2026-12-11",
         "instantPct": 5
       },
       "programs": [
@@ -2923,7 +2923,7 @@
       "name": "E8 Markets",
       "logo": "/logos/e8-markets.svg",
       "url": "https://e8markets.com/d/B1770991?market=perpetual",
-      "lastChecked": "2026-12-10",
+      "lastChecked": "2026-12-11",
       "markets": [
         "Crypto",
         "Stocks",
@@ -2937,12 +2937,12 @@
       },
       "promo": {
         "code": "JTNQ",
-        "discountPct": 53,
+        "discountPct": 50,
         "endsAt": null,
         "otherPcts": [
           15
         ],
-        "lastChecked": "2026-12-10"
+        "lastChecked": "2026-12-11"
       },
       "programs": [
         {
@@ -2999,7 +2999,7 @@
             {
               "size": 5000,
               "price": 48,
-              "promoPrice": 23,
+              "promoPrice": 24,
               "lines": [
                 {
                   "label": "Max drawdown",
@@ -3011,91 +3011,91 @@
                   "maxDrawdown": 4,
                   "split": 80,
                   "price": 40,
-                  "promoPrice": 19
+                  "promoPrice": 20
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 90,
                   "price": 44,
-                  "promoPrice": 21
+                  "promoPrice": 22
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 100,
                   "price": 49,
-                  "promoPrice": 24
+                  "promoPrice": 25
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 80,
                   "price": 48,
-                  "promoPrice": 23
+                  "promoPrice": 24
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 90,
                   "price": 54,
-                  "promoPrice": 26
+                  "promoPrice": 27
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 100,
                   "price": 60,
-                  "promoPrice": 29
+                  "promoPrice": 30
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 80,
                   "price": 58,
-                  "promoPrice": 28
+                  "promoPrice": 29
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 90,
                   "price": 65,
-                  "promoPrice": 31
+                  "promoPrice": 33
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 100,
                   "price": 72,
-                  "promoPrice": 34
+                  "promoPrice": 36
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 80,
                   "price": 68,
-                  "promoPrice": 32
+                  "promoPrice": 34
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 90,
                   "price": 76,
-                  "promoPrice": 36
+                  "promoPrice": 38
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 100,
                   "price": 84,
-                  "promoPrice": 40
+                  "promoPrice": 42
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 80,
                   "price": 87,
-                  "promoPrice": 41
+                  "promoPrice": 44
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 90,
                   "price": 97,
-                  "promoPrice": 46
+                  "promoPrice": 49
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 100,
                   "price": 108,
-                  "promoPrice": 51
+                  "promoPrice": 54
                 }
               ],
               "note": "40% best-day rule and no news trading on the funded account. First payout in as little as 3 days, above 50% of the daily drawdown. No payout caps. No activation fee. The drawdown moves up with closed profits and stops at the starting balance."
@@ -3103,7 +3103,7 @@
             {
               "size": 10000,
               "price": 88,
-              "promoPrice": 42,
+              "promoPrice": 44,
               "lines": [
                 {
                   "label": "Max drawdown",
@@ -3115,91 +3115,91 @@
                   "maxDrawdown": 4,
                   "split": 80,
                   "price": 72,
-                  "promoPrice": 34
+                  "promoPrice": 36
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 90,
                   "price": 81,
-                  "promoPrice": 39
+                  "promoPrice": 41
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 100,
                   "price": 89,
-                  "promoPrice": 42
+                  "promoPrice": 45
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 80,
                   "price": 88,
-                  "promoPrice": 42
+                  "promoPrice": 44
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 90,
                   "price": 99,
-                  "promoPrice": 47
+                  "promoPrice": 50
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 100,
                   "price": 110,
-                  "promoPrice": 52
+                  "promoPrice": 55
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 80,
                   "price": 106,
-                  "promoPrice": 50
+                  "promoPrice": 53
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 90,
                   "price": 119,
-                  "promoPrice": 56
+                  "promoPrice": 60
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 100,
                   "price": 131,
-                  "promoPrice": 62
+                  "promoPrice": 66
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 80,
                   "price": 124,
-                  "promoPrice": 59
+                  "promoPrice": 62
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 90,
                   "price": 138,
-                  "promoPrice": 65
+                  "promoPrice": 69
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 100,
                   "price": 153,
-                  "promoPrice": 72
+                  "promoPrice": 77
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 80,
                   "price": 159,
-                  "promoPrice": 75
+                  "promoPrice": 80
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 90,
                   "price": 178,
-                  "promoPrice": 84
+                  "promoPrice": 89
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 100,
                   "price": 197,
-                  "promoPrice": 93
+                  "promoPrice": 99
                 }
               ],
               "note": "40% best-day rule and no news trading on the funded account. First payout in as little as 3 days, above 50% of the daily drawdown. No payout caps. No activation fee. The drawdown moves up with closed profits and stops at the starting balance."
@@ -3207,7 +3207,7 @@
             {
               "size": 25000,
               "price": 188,
-              "promoPrice": 89,
+              "promoPrice": 94,
               "lines": [
                 {
                   "label": "Max drawdown",
@@ -3219,91 +3219,91 @@
                   "maxDrawdown": 4,
                   "split": 80,
                   "price": 154,
-                  "promoPrice": 73
+                  "promoPrice": 77
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 90,
                   "price": 172,
-                  "promoPrice": 81
+                  "promoPrice": 86
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 100,
                   "price": 190,
-                  "promoPrice": 90
+                  "promoPrice": 95
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 80,
                   "price": 188,
-                  "promoPrice": 89
+                  "promoPrice": 94
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 90,
                   "price": 211,
-                  "promoPrice": 100
+                  "promoPrice": 106
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 100,
                   "price": 234,
-                  "promoPrice": 110
+                  "promoPrice": 117
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 80,
                   "price": 226,
-                  "promoPrice": 107
+                  "promoPrice": 113
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 90,
                   "price": 253,
-                  "promoPrice": 119
+                  "promoPrice": 127
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 100,
                   "price": 280,
-                  "promoPrice": 132
+                  "promoPrice": 140
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 80,
                   "price": 264,
-                  "promoPrice": 125
+                  "promoPrice": 132
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 90,
                   "price": 295,
-                  "promoPrice": 139
+                  "promoPrice": 148
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 100,
                   "price": 327,
-                  "promoPrice": 154
+                  "promoPrice": 164
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 80,
                   "price": 339,
-                  "promoPrice": 160
+                  "promoPrice": 170
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 90,
                   "price": 380,
-                  "promoPrice": 179
+                  "promoPrice": 190
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 100,
                   "price": 420,
-                  "promoPrice": 198
+                  "promoPrice": 210
                 }
               ],
               "note": "40% best-day rule and no news trading on the funded account. First payout in as little as 3 days, above 50% of the daily drawdown. No payout caps. No activation fee. The drawdown moves up with closed profits and stops at the starting balance."
@@ -3311,7 +3311,7 @@
             {
               "size": 50000,
               "price": 288,
-              "promoPrice": 136,
+              "promoPrice": 144,
               "lines": [
                 {
                   "label": "Max drawdown",
@@ -3323,91 +3323,91 @@
                   "maxDrawdown": 4,
                   "split": 80,
                   "price": 235,
-                  "promoPrice": 111
+                  "promoPrice": 118
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 90,
                   "price": 263,
-                  "promoPrice": 124
+                  "promoPrice": 132
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 100,
                   "price": 291,
-                  "promoPrice": 137
+                  "promoPrice": 146
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 80,
                   "price": 288,
-                  "promoPrice": 136
+                  "promoPrice": 144
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 90,
                   "price": 323,
-                  "promoPrice": 152
+                  "promoPrice": 162
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 100,
                   "price": 358,
-                  "promoPrice": 169
+                  "promoPrice": 179
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 80,
                   "price": 346,
-                  "promoPrice": 163
+                  "promoPrice": 173
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 90,
                   "price": 388,
-                  "promoPrice": 183
+                  "promoPrice": 194
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 100,
                   "price": 429,
-                  "promoPrice": 202
+                  "promoPrice": 215
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 80,
                   "price": 404,
-                  "promoPrice": 190
+                  "promoPrice": 202
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 90,
                   "price": 452,
-                  "promoPrice": 213
+                  "promoPrice": 226
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 100,
                   "price": 500,
-                  "promoPrice": 235
+                  "promoPrice": 250
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 80,
                   "price": 519,
-                  "promoPrice": 244
+                  "promoPrice": 260
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 90,
                   "price": 581,
-                  "promoPrice": 274
+                  "promoPrice": 291
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 100,
                   "price": 643,
-                  "promoPrice": 303
+                  "promoPrice": 322
                 }
               ],
               "note": "40% best-day rule and no news trading on the funded account. First payout in as little as 3 days, above 50% of the daily drawdown. No payout caps. No activation fee. The drawdown moves up with closed profits and stops at the starting balance."
@@ -3415,7 +3415,7 @@
             {
               "size": 100000,
               "price": 488,
-              "promoPrice": 230,
+              "promoPrice": 244,
               "lines": [
                 {
                   "label": "Max drawdown",
@@ -3427,91 +3427,91 @@
                   "maxDrawdown": 4,
                   "split": 80,
                   "price": 398,
-                  "promoPrice": 188
+                  "promoPrice": 199
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 90,
                   "price": 445,
-                  "promoPrice": 210
+                  "promoPrice": 223
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 100,
                   "price": 493,
-                  "promoPrice": 232
+                  "promoPrice": 247
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 80,
                   "price": 488,
-                  "promoPrice": 230
+                  "promoPrice": 244
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 90,
                   "price": 547,
-                  "promoPrice": 258
+                  "promoPrice": 274
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 100,
                   "price": 606,
-                  "promoPrice": 285
+                  "promoPrice": 303
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 80,
                   "price": 586,
-                  "promoPrice": 276
+                  "promoPrice": 293
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 90,
                   "price": 656,
-                  "promoPrice": 309
+                  "promoPrice": 328
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 100,
                   "price": 727,
-                  "promoPrice": 342
+                  "promoPrice": 364
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 80,
                   "price": 684,
-                  "promoPrice": 322
+                  "promoPrice": 342
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 90,
                   "price": 766,
-                  "promoPrice": 361
+                  "promoPrice": 383
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 100,
                   "price": 848,
-                  "promoPrice": 399
+                  "promoPrice": 424
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 80,
                   "price": 879,
-                  "promoPrice": 414
+                  "promoPrice": 440
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 90,
                   "price": 984,
-                  "promoPrice": 463
+                  "promoPrice": 492
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 100,
                   "price": 1090,
-                  "promoPrice": 513
+                  "promoPrice": 545
                 }
               ],
               "note": "40% best-day rule and no news trading on the funded account. First payout in as little as 3 days, above 50% of the daily drawdown. No payout caps. No activation fee. The drawdown moves up with closed profits and stops at the starting balance."
@@ -3519,7 +3519,7 @@
             {
               "size": 200000,
               "price": 798,
-              "promoPrice": 376,
+              "promoPrice": 399,
               "lines": [
                 {
                   "label": "Max drawdown",
@@ -3531,91 +3531,91 @@
                   "maxDrawdown": 4,
                   "split": 80,
                   "price": 650,
-                  "promoPrice": 306
+                  "promoPrice": 325
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 90,
                   "price": 728,
-                  "promoPrice": 343
+                  "promoPrice": 364
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 100,
                   "price": 806,
-                  "promoPrice": 379
+                  "promoPrice": 403
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 80,
                   "price": 798,
-                  "promoPrice": 376
+                  "promoPrice": 399
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 90,
                   "price": 894,
-                  "promoPrice": 421
+                  "promoPrice": 447
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 100,
                   "price": 990,
-                  "promoPrice": 466
+                  "promoPrice": 495
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 80,
                   "price": 958,
-                  "promoPrice": 451
+                  "promoPrice": 479
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 90,
                   "price": 1073,
-                  "promoPrice": 505
+                  "promoPrice": 537
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 100,
                   "price": 1188,
-                  "promoPrice": 559
+                  "promoPrice": 594
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 80,
                   "price": 1118,
-                  "promoPrice": 526
+                  "promoPrice": 559
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 90,
                   "price": 1252,
-                  "promoPrice": 589
+                  "promoPrice": 626
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 100,
                   "price": 1386,
-                  "promoPrice": 652
+                  "promoPrice": 693
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 80,
                   "price": 1437,
-                  "promoPrice": 676
+                  "promoPrice": 719
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 90,
                   "price": 1609,
-                  "promoPrice": 757
+                  "promoPrice": 805
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 100,
                   "price": 1782,
-                  "promoPrice": 838
+                  "promoPrice": 891
                 }
               ],
               "note": "40% best-day rule and no news trading on the funded account. First payout in as little as 3 days, above 50% of the daily drawdown. No payout caps. No activation fee. The drawdown moves up with closed profits and stops at the starting balance."
@@ -3623,7 +3623,7 @@
             {
               "size": 400000,
               "price": 1598,
-              "promoPrice": 752,
+              "promoPrice": 799,
               "lines": [
                 {
                   "label": "Max drawdown",
@@ -3635,91 +3635,91 @@
                   "maxDrawdown": 4,
                   "split": 80,
                   "price": 1301,
-                  "promoPrice": 612
+                  "promoPrice": 651
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 90,
                   "price": 1457,
-                  "promoPrice": 685
+                  "promoPrice": 729
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 100,
                   "price": 1613,
-                  "promoPrice": 759
+                  "promoPrice": 807
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 80,
                   "price": 1598,
-                  "promoPrice": 752
+                  "promoPrice": 799
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 90,
                   "price": 1790,
-                  "promoPrice": 842
+                  "promoPrice": 895
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 100,
                   "price": 1982,
-                  "promoPrice": 932
+                  "promoPrice": 991
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 80,
                   "price": 1918,
-                  "promoPrice": 902
+                  "promoPrice": 959
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 90,
                   "price": 2148,
-                  "promoPrice": 1010
+                  "promoPrice": 1074
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 100,
                   "price": 2378,
-                  "promoPrice": 1118
+                  "promoPrice": 1189
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 80,
                   "price": 2238,
-                  "promoPrice": 1052
+                  "promoPrice": 1119
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 90,
                   "price": 2506,
-                  "promoPrice": 1178
+                  "promoPrice": 1253
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 100,
                   "price": 2775,
-                  "promoPrice": 1305
+                  "promoPrice": 1388
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 80,
                   "price": 2877,
-                  "promoPrice": 1353
+                  "promoPrice": 1439
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 90,
                   "price": 3222,
-                  "promoPrice": 1515
+                  "promoPrice": 1611
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 100,
                   "price": 3567,
-                  "promoPrice": 1677
+                  "promoPrice": 1784
                 }
               ],
               "note": "40% best-day rule and no news trading on the funded account. First payout in as little as 3 days, above 50% of the daily drawdown. No payout caps. No activation fee. The drawdown moves up with closed profits and stops at the starting balance."
@@ -3727,7 +3727,7 @@
             {
               "size": 500000,
               "price": 1998,
-              "promoPrice": 940,
+              "promoPrice": 999,
               "lines": [
                 {
                   "label": "Max drawdown",
@@ -3739,91 +3739,91 @@
                   "maxDrawdown": 4,
                   "split": 80,
                   "price": 1627,
-                  "promoPrice": 765
+                  "promoPrice": 814
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 90,
                   "price": 1822,
-                  "promoPrice": 857
+                  "promoPrice": 911
                 },
                 {
                   "maxDrawdown": 4,
                   "split": 100,
                   "price": 2017,
-                  "promoPrice": 948
+                  "promoPrice": 1009
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 80,
                   "price": 1998,
-                  "promoPrice": 940
+                  "promoPrice": 999
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 90,
                   "price": 2238,
-                  "promoPrice": 1052
+                  "promoPrice": 1119
                 },
                 {
                   "maxDrawdown": 6,
                   "split": 100,
                   "price": 2478,
-                  "promoPrice": 1165
+                  "promoPrice": 1239
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 80,
                   "price": 2398,
-                  "promoPrice": 1128
+                  "promoPrice": 1199
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 90,
                   "price": 2686,
-                  "promoPrice": 1263
+                  "promoPrice": 1343
                 },
                 {
                   "maxDrawdown": 8,
                   "split": 100,
                   "price": 2974,
-                  "promoPrice": 1398
+                  "promoPrice": 1487
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 80,
                   "price": 2798,
-                  "promoPrice": 1316
+                  "promoPrice": 1399
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 90,
                   "price": 3133,
-                  "promoPrice": 1473
+                  "promoPrice": 1567
                 },
                 {
                   "maxDrawdown": 10,
                   "split": 100,
                   "price": 3469,
-                  "promoPrice": 1631
+                  "promoPrice": 1735
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 80,
                   "price": 3597,
-                  "promoPrice": 1691
+                  "promoPrice": 1799
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 90,
                   "price": 4028,
-                  "promoPrice": 1894
+                  "promoPrice": 2014
                 },
                 {
                   "maxDrawdown": 14,
                   "split": 100,
                   "price": 4460,
-                  "promoPrice": 2097
+                  "promoPrice": 2230
                 }
               ],
               "note": "40% best-day rule and no news trading on the funded account. First payout in as little as 3 days, above 50% of the daily drawdown. No payout caps. No activation fee. The drawdown moves up with closed profits and stops at the starting balance."
@@ -3848,7 +3848,7 @@
               "altPrices": [
                 {
                   "price": 34,
-                  "promoPrice": 16
+                  "promoPrice": 17
                 }
               ],
               "lines": [
@@ -3862,11 +3862,11 @@
             {
               "size": 10000,
               "price": 59,
-              "promoPrice": 28,
+              "promoPrice": 30,
               "altPrices": [
                 {
                   "price": 70,
-                  "promoPrice": 33
+                  "promoPrice": 35
                 }
               ],
               "lines": [
@@ -3880,11 +3880,11 @@
             {
               "size": 25000,
               "price": 138,
-              "promoPrice": 65,
+              "promoPrice": 69,
               "altPrices": [
                 {
                   "price": 166,
-                  "promoPrice": 79
+                  "promoPrice": 83
                 }
               ],
               "lines": [
@@ -3898,11 +3898,11 @@
             {
               "size": 50000,
               "price": 218,
-              "promoPrice": 103,
+              "promoPrice": 109,
               "altPrices": [
                 {
                   "price": 262,
-                  "promoPrice": 124
+                  "promoPrice": 131
                 }
               ],
               "lines": [
@@ -3916,11 +3916,11 @@
             {
               "size": 100000,
               "price": 468,
-              "promoPrice": 220,
+              "promoPrice": 234,
               "altPrices": [
                 {
                   "price": 562,
-                  "promoPrice": 265
+                  "promoPrice": 281
                 }
               ],
               "lines": [
@@ -3934,11 +3934,11 @@
             {
               "size": 200000,
               "price": 949,
-              "promoPrice": 447,
+              "promoPrice": 475,
               "altPrices": [
                 {
                   "price": 1138,
-                  "promoPrice": 535
+                  "promoPrice": 569
                 }
               ],
               "lines": [
@@ -3952,11 +3952,11 @@
             {
               "size": 400000,
               "price": 1999,
-              "promoPrice": 940,
+              "promoPrice": 1000,
               "altPrices": [
                 {
                   "price": 2398,
-                  "promoPrice": 1128
+                  "promoPrice": 1199
                 }
               ],
               "lines": [
@@ -3970,11 +3970,11 @@
             {
               "size": 500000,
               "price": 2469,
-              "promoPrice": 1161,
+              "promoPrice": 1235,
               "altPrices": [
                 {
                   "price": 2962,
-                  "promoPrice": 1393
+                  "promoPrice": 1481
                 }
               ],
               "lines": [
@@ -4005,7 +4005,7 @@
               "altPrices": [
                 {
                   "price": 39,
-                  "promoPrice": 19
+                  "promoPrice": 20
                 }
               ],
               "lines": [
@@ -4019,11 +4019,11 @@
             {
               "size": 10000,
               "price": 68,
-              "promoPrice": 32,
+              "promoPrice": 34,
               "altPrices": [
                 {
                   "price": 82,
-                  "promoPrice": 39
+                  "promoPrice": 41
                 }
               ],
               "lines": [
@@ -4037,11 +4037,11 @@
             {
               "size": 25000,
               "price": 148,
-              "promoPrice": 70,
+              "promoPrice": 74,
               "altPrices": [
                 {
                   "price": 178,
-                  "promoPrice": 84
+                  "promoPrice": 89
                 }
               ],
               "lines": [
@@ -4055,11 +4055,11 @@
             {
               "size": 50000,
               "price": 228,
-              "promoPrice": 108,
+              "promoPrice": 114,
               "altPrices": [
                 {
                   "price": 274,
-                  "promoPrice": 129
+                  "promoPrice": 137
                 }
               ],
               "lines": [
@@ -4073,11 +4073,11 @@
             {
               "size": 100000,
               "price": 488,
-              "promoPrice": 230,
+              "promoPrice": 244,
               "altPrices": [
                 {
                   "price": 586,
-                  "promoPrice": 276
+                  "promoPrice": 293
                 }
               ],
               "lines": [
@@ -4091,11 +4091,11 @@
             {
               "size": 200000,
               "price": 998,
-              "promoPrice": 470,
+              "promoPrice": 499,
               "altPrices": [
                 {
                   "price": 1198,
-                  "promoPrice": 564
+                  "promoPrice": 599
                 }
               ],
               "lines": [
@@ -4109,11 +4109,11 @@
             {
               "size": 400000,
               "price": 2098,
-              "promoPrice": 987,
+              "promoPrice": 1049,
               "altPrices": [
                 {
                   "price": 2518,
-                  "promoPrice": 1184
+                  "promoPrice": 1259
                 }
               ],
               "lines": [
@@ -4127,11 +4127,11 @@
             {
               "size": 500000,
               "price": 2598,
-              "promoPrice": 1222,
+              "promoPrice": 1299,
               "altPrices": [
                 {
                   "price": 3118,
-                  "promoPrice": 1466
+                  "promoPrice": 1559
                 }
               ],
               "lines": [
@@ -4158,11 +4158,11 @@
             {
               "size": 5000,
               "price": 48,
-              "promoPrice": 23,
+              "promoPrice": 24,
               "altPrices": [
                 {
                   "price": 58,
-                  "promoPrice": 28
+                  "promoPrice": 29
                 }
               ],
               "lines": [
@@ -4176,11 +4176,11 @@
             {
               "size": 10000,
               "price": 78,
-              "promoPrice": 37,
+              "promoPrice": 39,
               "altPrices": [
                 {
                   "price": 94,
-                  "promoPrice": 45
+                  "promoPrice": 47
                 }
               ],
               "lines": [
@@ -4194,11 +4194,11 @@
             {
               "size": 25000,
               "price": 159,
-              "promoPrice": 75,
+              "promoPrice": 80,
               "altPrices": [
                 {
                   "price": 190,
-                  "promoPrice": 90
+                  "promoPrice": 95
                 }
               ],
               "lines": [
@@ -4212,11 +4212,11 @@
             {
               "size": 50000,
               "price": 249,
-              "promoPrice": 118,
+              "promoPrice": 125,
               "altPrices": [
                 {
                   "price": 298,
-                  "promoPrice": 141
+                  "promoPrice": 149
                 }
               ],
               "lines": [
@@ -4230,11 +4230,11 @@
             {
               "size": 100000,
               "price": 539,
-              "promoPrice": 254,
+              "promoPrice": 270,
               "altPrices": [
                 {
                   "price": 646,
-                  "promoPrice": 304
+                  "promoPrice": 323
                 }
               ],
               "lines": [
@@ -4248,11 +4248,11 @@
             {
               "size": 200000,
               "price": 1098,
-              "promoPrice": 517,
+              "promoPrice": 549,
               "altPrices": [
                 {
                   "price": 1318,
-                  "promoPrice": 620
+                  "promoPrice": 659
                 }
               ],
               "lines": [
@@ -4266,11 +4266,11 @@
             {
               "size": 400000,
               "price": 2309,
-              "promoPrice": 1086,
+              "promoPrice": 1155,
               "altPrices": [
                 {
                   "price": 2770,
-                  "promoPrice": 1302
+                  "promoPrice": 1385
                 }
               ],
               "lines": [
@@ -4284,11 +4284,11 @@
             {
               "size": 500000,
               "price": 2858,
-              "promoPrice": 1344,
+              "promoPrice": 1429,
               "altPrices": [
                 {
                   "price": 3430,
-                  "promoPrice": 1613
+                  "promoPrice": 1715
                 }
               ],
               "lines": [
