@@ -44,6 +44,7 @@ type Plan = {
   alsoWithoutDailyLoss?: boolean;
   // A rule no source publishes has no key: inventing a value would be worse than saying so.
   consistency?: string;
+  fundedConsistency?: string; // only where one size differs from its program (BluSky Propel 300K)
   // « Days to Pass: 3 minimum » where the firm's card prints it (Traders Launch).
   minDays?: number;
   contracts: string;
@@ -441,7 +442,8 @@ const FUNDED: Record<string, Record<string, Funded>> = {
 
 // Firms whose own pages say there is no activation fee. Traders Launch, traderslaunch.com/faq
 // read 12/10/2026: « None. You pay the evaluation fee once. No activation fee when you pass ».
-const NO_ACTIVATION_FEE = new Set(['traders-launch']);
+// E8, e8futures.com read 10/12/2026, on each account card: « Activation fee No Activation Fee ».
+const NO_ACTIVATION_FEE = new Set(['traders-launch', 'e8-markets']);
 
 // The other profit splits a firm sells each account at (scraped into plan.splitPrices:
 // Traders Launch Premium 60%, Static 60% and 90%, Legacy NYC 55%), lowest first.
@@ -488,11 +490,16 @@ function maxPayout(pr: Program, funded: Funded | null, size: number): Val | unde
   return cellVal('maxPayout', pillValue(funded, 'Payout cap'), { size });
 }
 
-function consistency(pr: Program, plan: Plan, funded: Funded | null): Val | undefined {
-  const ev = pr.evalConsistency ?? plan.consistency;
-  const fu = pr.fundedConsistency ?? pillValue(funded, 'Consistency');
-  if (ev == null && fu == null) return undefined;
-  return cellVal('consistency', `${ev ?? '—'} / ${fu ?? '—'}`, { sort: firstNumber(ev) });
+function consistency(pr: Program, plan: Plan, funded: Funded | null): Record<'evalConsistency' | 'fundedConsistency', Val | undefined> {
+  // An instant account has no evaluation: its rule is a funded one (Angelo, 10/12/2026: « on veut
+  // differencier consistency eval et funded »).
+  const instant = stepsOf(pr) === 'Instant';
+  const ev = instant ? undefined : (pr.evalConsistency ?? plan.consistency);
+  const fu = plan.fundedConsistency ?? pr.fundedConsistency ?? pillValue(funded, 'Consistency') ?? (instant ? plan.consistency : undefined);
+  return {
+    evalConsistency: cellVal('consistency', ev, { sort: firstNumber(ev) }),
+    fundedConsistency: cellVal('consistency', fu, { sort: firstNumber(fu) }),
+  };
 }
 
 // The firm's payout pace, « On demand » included (Angelo, 01/11/2026: « garde on demand payout,
@@ -566,7 +573,7 @@ function rowsOf(firm: Firm, link: Link): CompareRow[] {
           split: splitVal(firm, pr, plan),
           maxPayout: maxPayout(pr, funded, plan.size),
           minPayout: cellVal('minPayout', pr.minPayout ?? pillValue(funded, 'Minimum payout'), { size: plan.size }),
-          consistency: consistency(pr, plan, funded),
+          ...consistency(pr, plan, funded),
           payoutFreq: cellVal('payoutFreq', pr.payoutFrequency ?? pillValue(funded, 'Payout request') ?? pace(firm)),
         },
         lossType: plan.ddType ? DD_LABEL[plan.ddType] : null,

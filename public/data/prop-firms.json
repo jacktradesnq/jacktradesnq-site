@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08",
+  "generatedAt": "2026-12-10",
   "firms": [
     {
       "id": "traders-launch",
@@ -238,7 +238,7 @@
       },
       "code": "JTNQ",
       "url": "https://e8markets.com/d/B1770991",
-      "lastChecked": "2026-12-08",
+      "lastChecked": "2026-12-10",
       "stale": false,
       "programs": [
         {
@@ -527,8 +527,8 @@
         "code": "JTNQ"
       },
       "url": "https://trader.blusky.pro/checkout?referral_id=09577e87582233340375",
-      "lastChecked": "2026-12-08",
-      "stale": false,
+      "lastChecked": "2026-12-09",
+      "stale": true,
       "programs": [
         {
           "name": "Launch",
@@ -601,7 +601,8 @@
               },
               "note": null
             }
-          ]
+          ],
+          "fundedConsistency": "34%"
         },
         {
           "name": "Propel",
@@ -737,9 +738,12 @@
                 "minDays": 0,
                 "split": 90
               },
-              "note": null
+              "note": null,
+              "dailyLoss": null,
+              "fundedConsistency": "21%"
             }
-          ]
+          ],
+          "fundedConsistency": "34%"
         },
         {
           "name": "Orbit",

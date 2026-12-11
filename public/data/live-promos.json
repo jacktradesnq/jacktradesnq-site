@@ -1,36 +1,7 @@
 {
-  "generatedAt": "2026-12-08",
-  "builtFor": "2026-12-08",
+  "generatedAt": "2026-12-10",
+  "builtFor": "2026-12-10",
   "promos": [
-    {
-      "firmId": "blusky",
-      "firmName": "BluSky",
-      "logo": "/logos/email/blusky.png",
-      "url": "https://trader.blusky.pro/checkout?referral_id=09577e87582233340375",
-      "code": "JTNQ",
-      "codeViaLink": false,
-      "program": "Propel",
-      "programType": "eval",
-      "priceType": "monthly",
-      "size": 50000,
-      "price": 112,
-      "originalPrice": 160,
-      "discountPct": 30,
-      "priceNote": null,
-      "note": null,
-      "endsAt": null,
-      "expiring": false,
-      "split": "90%",
-      "payout": "Daily",
-      "ddType": "EOD Trailing",
-      "profitTarget": 3000,
-      "maxDrawdown": 2000,
-      "dailyLoss": null,
-      "consistency": "55%",
-      "activationFee": 0,
-      "contracts": "5 minis or 50 micros",
-      "lastChecked": "2026-12-08"
-    },
     {
       "firmId": "e8-markets",
       "firmName": "E8 Markets",
@@ -58,7 +29,7 @@
       "consistency": "None",
       "activationFee": null,
       "contracts": "4 minis / 40 micros",
-      "lastChecked": "2026-12-08"
+      "lastChecked": "2026-12-10"
     }
   ]
 }

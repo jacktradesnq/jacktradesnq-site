@@ -37,7 +37,9 @@ export const COLUMNS: Record<Family, Column[]> = {
     { id: 'split', label: 'Profit split' },
     { id: 'maxPayout', label: 'Max payout' },
     { id: 'minPayout', label: 'Min payout' },
-    { id: 'consistency', label: 'Consistency (eval / funded)' },
+    // Two columns, each tickable on its own (Angelo, 10/12/2026: « on veut juste consistency en eval »).
+    { id: 'evalConsistency', label: 'Eval consistency' },
+    { id: 'fundedConsistency', label: 'Funded consistency' },
     { id: 'payoutFreq', label: 'Payout frequency' },
     PRICE,
   ],

@@ -96,16 +96,20 @@ export const COMPARE_CSS = `
 .jtnq-cmp .cmp-switch[aria-checked="true"] .cmp-switch-track{ background: var(--c-accent); border-color: var(--c-accent); }
 .jtnq-cmp .cmp-switch[aria-checked="true"] .cmp-switch-knob{ transform: translateX(16px); background: var(--c-bg); }
 
-.jtnq-cmp .cmp-custom{ position: relative; }
-.jtnq-cmp .cmp-custom summary{
-  list-style: none; display: inline-flex; align-items: center; height: 40px; padding: 0 16px; cursor: pointer;
-  border: 1px solid var(--c-line); border-radius: 999px;
+.jtnq-cmp .cmp-custom-btn{
+  display: inline-flex; align-items: center; height: 40px; padding: 0 16px; cursor: pointer;
+  background: transparent; border: 1px solid var(--c-line); border-radius: 999px;
   font-family: var(--f-sans); font-size: 14px; font-weight: 500; color: var(--c-text-soft);
   transition: color .2s ease, border-color .2s ease;
 }
-.jtnq-cmp .cmp-custom summary::-webkit-details-marker{ display: none; }
-.jtnq-cmp .cmp-custom summary:hover, .jtnq-cmp .cmp-custom[open] summary{ color: var(--c-accent); border-color: var(--c-accent); }
-.jtnq-cmp .cmp-custom summary:focus-visible{ outline: 2px solid var(--c-accent); outline-offset: 3px; }
+.jtnq-cmp .cmp-custom-btn:hover, .jtnq-cmp .cmp-custom-btn[aria-expanded="true"]{ color: var(--c-accent); border-color: var(--c-accent); }
+.jtnq-cmp .cmp-custom-btn:focus-visible{ outline: 2px solid var(--c-accent); outline-offset: 3px; }
+/* The panel Customize opens: a row of the bar, everything in sight (no list running off the screen). */
+.jtnq-cmp .cmp-panel{
+  flex-basis: 100%; display: grid; gap: 16px; padding-top: 16px; border-top: 1px solid var(--c-line-soft);
+}
+.jtnq-cmp .cmp-panel[hidden]{ display: none; }
+.jtnq-cmp .cmp-cols{ display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 16px; }
 .jtnq-cmp .cmp-custom-list{
   position: absolute; z-index: 20; right: 0; top: calc(100% + 8px); margin: 0; min-width: 240px;
   display: grid; gap: 4px; padding: 12px; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-bg-raise);
@@ -139,6 +143,9 @@ export const COMPARE_CSS = `
 .jtnq-cmp .cmp-table th, .jtnq-cmp .cmp-table td{
   padding: 12px 6px; border-bottom: 1px solid var(--c-line-soft); vertical-align: middle; text-align: center;
 }
+/* Detailed on the futures table has one column more since 10/12/2026 (eval and funded consistency apart). */
+.jtnq-cmp .cmp-view-detailed.cmp-fam-futures .cmp-table td:not(.cmp-firm-col){ padding-left: 4px; padding-right: 4px; }
+.jtnq-cmp .cmp-view-detailed.cmp-fam-futures .cmp-table th:not(.cmp-firm-col) .cmp-sort{ padding-left: 4px; padding-right: 4px; }
 .jtnq-cmp .cmp-table tbody tr:last-child > *{ border-bottom: none; }
 .jtnq-cmp .cmp-table tbody tr{ transition: background .15s ease; }
 .jtnq-cmp .cmp-table tbody tr:hover > *{ background: color-mix(in oklab, var(--c-bg-raise) 96%, var(--c-text) 4%); }
@@ -183,7 +190,7 @@ export const COMPARE_CSS = `
 /* Every short value reads in the data face, so a column never mixes two fonts (« None / 40% », « 21% / — »). */
 .jtnq-cmp .cmp-val .ft-word, .jtnq-cmp .cmp-val .none{ font-family: var(--f-sans); }
 /* Sentences (a split that changes after 30 days, a payout rule) wrap instead of widening the table. */
-.jtnq-cmp :is(.cmp-c-split, .cmp-c-minPayout, .cmp-c-maxPayout, .cmp-c-payoutFreq, .cmp-c-consistency, .cmp-c-contracts){
+.jtnq-cmp :is(.cmp-c-split, .cmp-c-minPayout, .cmp-c-maxPayout, .cmp-c-payoutFreq, .cmp-c-evalConsistency, .cmp-c-fundedConsistency, .cmp-c-contracts){
   white-space: normal; min-width: 84px; max-width: 140px;
 }
 .jtnq-cmp .cmp-val{ display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -381,6 +388,9 @@ export const COMPARE_CSS = `
 }
 .jtnq-cmp .cmp-opt:hover{ color: var(--c-accent); }
 .jtnq-cmp .cmp-opt[aria-pressed="true"]{ color: var(--c-accent); border-color: var(--c-accent); }
+/* The one-click filters: a row of their own in the bar. */
+.jtnq-cmp .cmp-toggles{ display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; flex-basis: 100%; }
+.jtnq-cmp .cmp-toggles .cmp-opt{ padding: 8px 16px; }
 
 /* Slider of a plan sold in many combinations (Vest 1-Step): the value picked, a rail with one stop per
    value, the lowest and highest under its ends. The thumb's centre runs from 8px to width - 8px, so the
