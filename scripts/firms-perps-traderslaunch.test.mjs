@@ -43,7 +43,7 @@ test('les 3 comptes du 11/12/2026 : prix, objectif, drawdown, levier, symboles',
   assert.equal(TL_PERPS_LEVERAGE, 5);
 });
 
-test('un programme par couple objectif / drawdown en %, le drawdown en dollars en ligne, aucune remise inventée', () => {
+test('un programme par couple objectif / drawdown en %, le drawdown en dollars en ligne ; sans taux donné, aucune remise', () => {
   const r = tradersLaunchPerpsFromSnapshot(SNAP);
   assert.deepEqual(
     r.programs.map((p) => [p.name, p.profitTarget, p.maxDrawdown, p.split, p.ddType, p.dailyLoss, p.plans.map((x) => [x.size, x.price, x.promoPrice, x.lines[0].value])]),
@@ -53,10 +53,22 @@ test('un programme par couple objectif / drawdown en %, le drawdown en dollars e
       ['Crypto · 7.5% Max', '7.5%', '7.5%', '80%', 'EOD Trailing', null, [[20000, 199, null, '$1,500']]],
     ],
   );
-  // Leur page n'affiche aucune remise : promo null, et le prix est celui de la firme.
+  // Leur page n'affiche aucune remise et aucun taux n'est donné : promo null, promoPrice null.
   assert.equal(r.promo, null);
   assert.deepEqual(r.pairs, { count: 4, title: 'BTC · ETH · SOL · XRP' });
   for (const p of r.programs) assert.equal(p.steps, '1 step');
+});
+
+test('le taux de l entrée précédente (20 %, comme les futures) donne promo et prix JTNQ au centime', () => {
+  const PROMO = { code: 'JTNQ', discountPct: 20, endsAt: null, lastChecked: '2026-12-10' };
+  const r = tradersLaunchPerpsFromSnapshot(SNAP, { checkedOn: '2026-12-11', promo: PROMO });
+  assert.deepEqual(r.promo, { code: 'JTNQ', discountPct: 20, endsAt: null, lastChecked: '2026-12-11' });
+  assert.deepEqual(
+    r.programs.flatMap((p) => p.plans.map((x) => [x.size, x.price, x.promoPrice])),
+    [[5000, 20, 16], [10000, 69, 55.2], [20000, 199, 159.2]],
+  );
+  // Les prix catalogue ne bougent pas.
+  assert.deepEqual(r.programs.flatMap((p) => p.plans.map((x) => x.price)), [20, 69, 199]);
 });
 
 test('la note d un compte ne reprend que les mots de sa carte', () => {
@@ -70,7 +82,9 @@ test('la note d un compte ne reprend que les mots de sa carte', () => {
 test('le lecteur est branché sur la synchro : traders-launch-perps lit et applique', () => {
   const reader = READERS['traders-launch-perps'];
   assert.equal(typeof reader.read, 'function');
-  assert.deepEqual(reader.apply(SNAP, { id: 'traders-launch-perps' }, '2026-12-11'), tradersLaunchPerpsFromSnapshot(SNAP));
+  const promo = { code: 'JTNQ', discountPct: 20, endsAt: null, lastChecked: '2026-12-10' };
+  assert.deepEqual(reader.apply(SNAP, { id: 'traders-launch-perps', promo }, '2026-12-11'), tradersLaunchPerpsFromSnapshot(SNAP, { checkedOn: '2026-12-11', promo }));
+  assert.equal(reader.apply(SNAP, { id: 'traders-launch-perps', promo: null }, '2026-12-11').promo, null);
 });
 
 test('une page qui ne dit plus la même chose arrête la firme plutôt que de publier un prix mal attribué', () => {

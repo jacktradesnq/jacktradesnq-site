@@ -38,8 +38,11 @@
  * Règles du site appliquées ici :
  *  - un compte que la firme ajoute ou retire apparaît / disparaît seul (Angelo, 21/10/2026 : « tant que y a sur
  *    leur site faut que ca sois sur nôtre site aussi ») ;
- *  - rien d'inventé : aucune remise n'est affichée sur ces pages, donc `promo` reste null et le prix est celui de la
- *    firme (l'affiliation de Traders Launch est une remise du lien, lue nulle part sur leurs pages crypto) ;
+ *  - la remise : leurs pages crypto n'affichent aucune remise (le prix lu est le prix catalogue), le taux de ton
+ *    code vient de l'entrée précédente du JSON (option `promo`, comme Vest) : 20 % comme les futures de la même firme
+ *    (vault partnerships/traderslaunch.md, 21/10/2026 : « 20% off pour l'audience » ; futures.ts codeDiscountPct 20 ;
+ *    Angelo, 11/12/2026 : « 20% off c des math logiques », il part du principe que son code vaut partout, 11/10/2026).
+ *    promoPrice = prix × (1 − taux) au centime ; sans `promo`, promoPrice reste null ;
  *  - pas de daily loss : leurs cartes et leurs règles crypto n'en citent aucune, la ligne n'existe donc pas
  *    (`dailyLoss: null`, Angelo, 21/10/2026 : « pourquoi mettre un truc qui n'existe pas ? ») ;
  *  - objectif et drawdown sont en dollars sur leurs cartes et ne suivent pas la taille (4 %, 5 %, 7,5 %) : un
@@ -52,6 +55,8 @@ import { fetchPageText } from '../cf-fetch.mjs';
 
 export const TL_PERPS_SOURCE = 'https://traderslaunch.com/crypto';
 export const TL_PERPS_RULES = 'https://traderslaunch.com/crypto/rules';
+/** Le code imprimé : toujours JTNQ (CLAUDE.md du site). */
+export const TL_PERPS_CODE = 'JTNQ';
 /** Le levier que perps.ts (DETAILS['traders-launch-perps']) affiche, « Up to 5x ». */
 export const TL_PERPS_LEVERAGE = 5;
 /** Le nom de programme sans pourcentage : la clé de DETAILS / FUNDED dans perps.ts (premier mot du nom). */
@@ -284,11 +289,13 @@ export function tradersLaunchPerpsCatalogue(snapshot) {
 /**
  * Instantané -> { programs, promo, pairs }, forme exacte de l'entrée traders-launch-perps de perps-firms.json.
  * Un programme par couple (objectif, drawdown) en % : « Crypto · 4% Max », « Crypto · 5% Max », « Crypto · 7.5% Max »
- * (le 11/12/2026, un compte chacun) ; `lines` : le drawdown en dollars, celui de leur carte. `promo` : null, aucune
- * remise n'est affichée sur leurs pages crypto.
+ * (le 11/12/2026, un compte chacun) ; `lines` : le drawdown en dollars, celui de leur carte. `promo` : le taux de
+ * l'entrée précédente (option `promo`), sans fin ; null s'il n'y en a pas.
  */
-export function tradersLaunchPerpsFromSnapshot(snapshot) {
+export function tradersLaunchPerpsFromSnapshot(snapshot, { checkedOn = new Date().toISOString().slice(0, 10), promo = null } = {}) {
   const { cards: list, symbols } = tradersLaunchPerpsCatalogue(snapshot);
+  const pctOff = Number.isFinite(promo?.discountPct) && promo.discountPct > 0 ? promo.discountPct : null;
+  const discounted = (price) => (pctOff == null ? null : Math.round(price * (100 - pctOff)) / 100);
   const groups = new Map();
   for (const c of [...list].sort((a, b) => a.size - b.size)) {
     const key = `${pct(c.target, c.size)}|${pct(c.drawdown, c.size)}|${c.split}|${c.ddType}`;
@@ -310,13 +317,14 @@ export function tradersLaunchPerpsFromSnapshot(snapshot) {
       plans: cs.map((c) => ({
         size: c.size,
         price: c.price,
-        promoPrice: null,
+        promoPrice: discounted(c.price),
         lines: [{ label: 'Max drawdown', value: usd(c.drawdown) }],
         note: planNote(c),
       })),
     };
   });
-  return { programs, promo: null, pairs: { count: symbols.length, title: symbols.join(' · ') } };
+  const out = pctOff == null ? null : { code: TL_PERPS_CODE, discountPct: pctOff, endsAt: null, lastChecked: checkedOn };
+  return { programs, promo: out, pairs: { count: symbols.length, title: symbols.join(' · ') } };
 }
 
 /**

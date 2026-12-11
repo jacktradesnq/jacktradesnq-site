@@ -4870,7 +4870,12 @@
       "markets": [
         "Crypto"
       ],
-      "promo": null,
+      "promo": {
+        "code": "JTNQ",
+        "discountPct": 20,
+        "endsAt": null,
+        "lastChecked": "2026-12-11"
+      },
       "programs": [
         {
           "name": "Crypto · 4% Max",
@@ -4885,7 +4890,7 @@
             {
               "size": 5000,
               "price": 20,
-              "promoPrice": null,
+              "promoPrice": 16,
               "lines": [
                 {
                   "label": "Max drawdown",
@@ -4909,7 +4914,7 @@
             {
               "size": 10000,
               "price": 69,
-              "promoPrice": null,
+              "promoPrice": 55.2,
               "lines": [
                 {
                   "label": "Max drawdown",
@@ -4933,7 +4938,7 @@
             {
               "size": 20000,
               "price": 199,
-              "promoPrice": null,
+              "promoPrice": 159.2,
               "lines": [
                 {
                   "label": "Max drawdown",

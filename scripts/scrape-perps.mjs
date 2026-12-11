@@ -61,7 +61,7 @@ export const READERS = {
   },
   'traders-launch-perps': {
     read: (ctx) => readTradersLaunchPerps({ fetchText: ctx.fetchText }),
-    apply: (snap) => tradersLaunchPerpsFromSnapshot(snap),
+    apply: (snap, firm, checkedOn) => tradersLaunchPerpsFromSnapshot(snap, { checkedOn, promo: firm.promo }),
   },
 };
 
