@@ -4860,6 +4860,96 @@
         }
       ],
       "stale": true
+    },
+    {
+      "id": "traders-launch-perps",
+      "name": "Traders Launch",
+      "logo": "/logos/traders-launch.png",
+      "url": "https://app.traderslaunch.com/auth/purchasing-signup?ref=a3c0661ed05708abe4eceb42&coupon=JTNQ",
+      "lastChecked": "2026-12-11",
+      "markets": [
+        "Crypto"
+      ],
+      "promo": null,
+      "programs": [
+        {
+          "name": "Crypto · 4% Max",
+          "steps": "1 step",
+          "split": "80%",
+          "profitTarget": "4%",
+          "maxDrawdown": "4%",
+          "ddType": "EOD Trailing",
+          "dailyLoss": null,
+          "note": "",
+          "plans": [
+            {
+              "size": 5000,
+              "price": 20,
+              "promoPrice": null,
+              "lines": [
+                {
+                  "label": "Max drawdown",
+                  "value": "$200"
+                }
+              ],
+              "note": "Evaluation: best day under 25% of profit, 4 trading days minimum, 60 days to pass. The drawdown is end of day, locks at the starting balance and resets daily at 4:00pm EST. Funded: payouts any day after the $200 buffer, at least 1 trade a week."
+            }
+          ]
+        },
+        {
+          "name": "Crypto · 5% Max",
+          "steps": "1 step",
+          "split": "80%",
+          "profitTarget": "5%",
+          "maxDrawdown": "5%",
+          "ddType": "EOD Trailing",
+          "dailyLoss": null,
+          "note": "",
+          "plans": [
+            {
+              "size": 10000,
+              "price": 69,
+              "promoPrice": null,
+              "lines": [
+                {
+                  "label": "Max drawdown",
+                  "value": "$500"
+                }
+              ],
+              "note": "Evaluation: best day under 25% of profit, 4 trading days minimum, 60 days to pass. The drawdown is end of day, locks at the starting balance and resets daily at 4:00pm EST. Funded: payouts any day after the $500 buffer, at least 1 trade a week."
+            }
+          ]
+        },
+        {
+          "name": "Crypto · 7.5% Max",
+          "steps": "1 step",
+          "split": "80%",
+          "profitTarget": "7.5%",
+          "maxDrawdown": "7.5%",
+          "ddType": "EOD Trailing",
+          "dailyLoss": null,
+          "note": "",
+          "plans": [
+            {
+              "size": 20000,
+              "price": 199,
+              "promoPrice": null,
+              "lines": [
+                {
+                  "label": "Max drawdown",
+                  "value": "$1,500"
+                }
+              ],
+              "note": "Evaluation: best day under 25% of profit, 4 trading days minimum, 60 days to pass. The drawdown is end of day, locks at the starting balance and resets daily at 4:00pm EST. Funded: payouts any day after the $1,500 buffer, at least 1 trade a week."
+            }
+          ]
+        }
+      ],
+      "pairs": {
+        "count": 4,
+        "title": "BTC · ETH · SOL · XRP"
+      },
+      "stale": false
     }
   ]
 }

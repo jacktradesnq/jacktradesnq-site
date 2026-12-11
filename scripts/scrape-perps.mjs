@@ -5,7 +5,7 @@
  *
  * Avant le 28/11/2026 ce fichier était écrit à la main et rien ne le relisait (Angelo, 28/11 : « le sync
  * est où la ») : Vest affichait encore un 2-Step retiré depuis le 23/11. Chaque firme a maintenant son
- * lecteur (scripts/lib/firms/perps-<firme>.mjs ; Propr depuis le 02/12/2026) qui relit LEUR site et rend ses programmes et sa promo
+ * lecteur (scripts/lib/firms/perps-<firme>.mjs ; Propr depuis le 02/12/2026, Traders Launch Crypto depuis le 11/12/2026) qui relit LEUR site et rend ses programmes et sa promo
  * entiers : un compte que la firme ajoute ou retire apparaît / disparaît seul (Angelo, 28/11/2026 ; règle
  * du 21/10 : « tant que y a sur leur site faut que ca sois sur nôtre site aussi »).
  *
@@ -29,6 +29,7 @@ import { readMfpPerps, mfpPerpsFromSnapshot } from './lib/firms/perps-mfp.mjs';
 import { readE8Perps, e8PerpsFromSnapshot } from './lib/firms/perps-e8.mjs';
 import { readTradeifyPerps, tradeifyPerpsFromSnapshot } from './lib/firms/perps-tradeify-perps.mjs';
 import { readProprPerps, proprPerpsFromSnapshot } from './lib/firms/perps-propr.mjs';
+import { readTradersLaunchPerps, tradersLaunchPerpsFromSnapshot } from './lib/firms/perps-traderslaunch.mjs';
 
 const DATA_URL = new URL('../public/data/perps-firms.json', import.meta.url);
 
@@ -57,6 +58,10 @@ export const READERS = {
   propr: {
     read: (ctx) => readProprPerps({ fetchText: ctx.fetchText }),
     apply: (snap, firm, checkedOn) => proprPerpsFromSnapshot(snap, { checkedOn, previous: firm }),
+  },
+  'traders-launch-perps': {
+    read: (ctx) => readTradersLaunchPerps({ fetchText: ctx.fetchText }),
+    apply: (snap) => tradersLaunchPerpsFromSnapshot(snap),
   },
 };
 

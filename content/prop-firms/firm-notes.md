@@ -66,3 +66,8 @@ Tradeify is a top prop firm, each and every plan is amazing. My favorite is the 
 ### intro
 
 ### take
+
+## traders-launch-perps
+### intro
+
+### take

@@ -214,6 +214,15 @@ const DETAILS: Record<string, Record<string, { split?: string; leverage: string;
     Pro: { leverage: 'Up to 10x', leverageTitle: PROPR_LEVERAGE },
     'Classic 2-Step': { leverage: 'Up to 10x', leverageTitle: PROPR_LEVERAGE },
   },
+  // Traders Launch Crypto, traderslaunch.com/crypto and /crypto/rules, read 11/12/2026 (« Last reviewed
+  // December 8, 2026 »): « Trade BTC, ETH, SOL and XRP around the clock with up to 5x leverage », every card
+  // « 5x leverage on BTC, ETH, SOL, XRP », the rules table « Leverage 5x ». Split, sizes, targets and drawdowns
+  // come from their site every day (scripts/lib/firms/perps-traderslaunch.mjs, which stops on any other leverage),
+  // so no split here. Its own id: traders-launch is the futures firm, and one id in both families would open
+  // #compare=traders-launch on the wrong table (same as e8-perps).
+  'traders-launch-perps': {
+    Crypto: { leverage: 'Up to 5x' },
+  },
 };
 
 // Payout pace of a firm with no funded rules written below. Vest, docs.vestmarkets.com/vest-capital,
@@ -392,6 +401,21 @@ const FUNDED: Record<string, Record<string, Funded>> = {
       rows: [],
     },
   },
+  // Traders Launch Crypto, traderslaunch.com/crypto and /crypto/rules, read 11/12/2026: each card's SimFunded
+  // face « Consistency Rule None », « Activation Fee None »; the rules page « No 25%/consistency rule once
+  // funded », « One payout request every 24 hours per trader, across all accounts »; the page's
+  // « No Payout Caps, Withdraw your profits in full ». The buffer before the first payout (« After the $200
+  // buffer ») and « At least 1 trade a week » change with the account and live in each plan's note.
+  'traders-launch-perps': {
+    Crypto: {
+      pills: [
+        { label: 'Consistency', value: 'None' },
+        { label: 'Payout request', value: 'One every 24 hours per trader' },
+        { label: 'Payout cap', value: 'None' },
+      ],
+      rows: [],
+    },
+  },
 };
 
 const SUMMARY: Record<string, string> = {
@@ -408,6 +432,8 @@ const SUMMARY: Record<string, string> = {
   // www.propr.xyz, 02/12/2026: « Keep 80% of all of your rewards. The same split applies across all
   // account sizes and all challenge types. »
   propr: '80% split',
+  // traderslaunch.com/crypto, 11/12/2026: « 80% Profit Split on every crypto account size ».
+  'traders-launch-perps': '80% split',
 };
 
 const STEPS = (s: string) => (/^instant/i.test(s) ? 'Instant' : /^2/.test(s) ? '2 Steps' : /^1/.test(s) ? '1 Step' : s);
